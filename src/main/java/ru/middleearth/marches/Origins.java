@@ -32,16 +32,46 @@ final class Origins {
             if(!level.getWorldBorder().isWithinBounds(pos) || !level.getFluidState(pos.below()).isEmpty()
                     || !level.getBlockState(pos.below()).isFaceSturdy(level,pos.below(),net.minecraft.core.Direction.UP)
                     || !level.getBlockState(pos).isAir() || !level.getBlockState(pos.above()).isAir()) continue;
-            player.closeContainer();
             player.teleportTo(level,pos.getX()+.5,pos.getY(),pos.getZ()+.5,0,0);
+            require(player.serverLevel()==level && player.blockPosition().equals(pos),"Переход прерван. Попробуйте снова.");
+            player.closeContainer();
             player.setRespawnPosition(level.dimension(),pos,0,true,false);
             citizen.race=choice.race; citizen.origin=choice.waypoint; citizen.choosingOrigin=false;
-            if(citizen.oath.isEmpty()) citizen.oath=choice.faction;
+            setFaction(player,citizen,choice);
             citizen.note("Родина · "+choice.label); data.setDirty();
             SettlementAtlas.visit(player,data);
             return;
         }
         throw new IllegalArgumentException("Рядом с меткой нет безопасного места. Выберите другой старт.");
+    }
+
+    static void restoreFaction(ServerPlayer player, Citizen citizen) {
+        if(citizen.origin.isEmpty() || citizen.originFactionSynced || !ModList.get().isLoaded("lotr")) return;
+        ALL.stream().filter(choice->choice.waypoint.equals(citizen.origin)).findFirst()
+                .ifPresent(choice->setFaction(player,citizen,choice));
+    }
+
+    private static void setFaction(ServerPlayer player,Citizen citizen,Choice choice) {
+        citizen.oath=choice.faction;
+        String faction=MarketCommands.PEOPLES.get(choice.faction);
+        String race=switch(choice.race) {
+            case "Человек" -> "human"; case "Хоббит" -> "hobbit"; case "Гном" -> "dwarf";
+            case "Эльф" -> "elf"; case "Орк" -> "orc"; default -> throw new IllegalArgumentException("Неизвестный народ.");
+        };
+        var character=lotr.modern.character.Characters.e(player);
+        if(!lotr.modern.character.Characters.r(player)) {
+            // The final flag disables LOTR's second teleport. Marches owns the arrival point.
+            lotr.modern.character.Characters.a(player,race,faction,"scout",0,false);
+        } else if(!race.equals(character.getString("race")) || !faction.equals(character.getString("faction"))) {
+            // Existing characters retain their path and inventory without receiving starter gear twice.
+            character.putString("race",race);
+            character.putString("faction",faction);
+            character.putInt("skin",0);
+            lotr.modern.character.Characters.o(player);
+            lotr.modern.character.CharacterPackets.l(player);
+        }
+        if(!faction.equals(lotr.modern.army.Pledge.m(player))) lotr.modern.army.Pledge.e(player,faction);
+        citizen.originFactionSynced=true;
     }
 
     static void found(ServerPlayer p) {

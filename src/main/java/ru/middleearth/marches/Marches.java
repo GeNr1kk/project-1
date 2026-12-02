@@ -46,10 +46,10 @@ public final class Marches {
         NeoForge.EVENT_BUS.addListener(Marches::interact);
         NeoForge.EVENT_BUS.addListener(Marches::fight);
         NeoForge.EVENT_BUS.addListener(Marches::fire);
-        NeoForge.EVENT_BUS.addListener(Marches::login);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST,Marches::login);
         NeoForge.EVENT_BUS.addListener(Scenery::breakBlock);
         NeoForge.EVENT_BUS.addListener(Scenery::placeBlock);
-        LogUtils.getLogger().info("Marches 0.3.0 loaded");
+        LogUtils.getLogger().info("Marches {} loaded",ModList.get().getModContainerById("marches").orElseThrow().getModInfo().getVersion());
     }
     static class Ledger extends SavedData {
         private static final Gson JSON=new Gson();
@@ -97,7 +97,12 @@ public final class Marches {
                 d.realm.citizen(p.getStringUUID()).choosingOrigin=ModList.get().isLoaded("lotr"); d.setDirty();
                 MarketCommands.link(p,"Открыть путеводитель по трактам Средиземья","/marches");
             }
-            if(d.realm.citizen(p.getStringUUID()).choosingOrigin) TownWindow.open(p,TownWindow.Page.ORIGIN);
+            var citizen=d.realm.citizen(p.getStringUUID());
+            if(!citizen.origin.isEmpty() && !citizen.originFactionSynced) {
+                Origins.restoreFaction(p,citizen);
+                if(citizen.originFactionSynced) d.setDirty();
+            }
+            if(citizen.origin.isEmpty() && ModList.get().isLoaded("lotr") && (citizen.choosingOrigin || !lotr.modern.character.Characters.r(p))) TownWindow.open(p,TownWindow.Page.ORIGIN);
         }
     }
     static void interact(PlayerInteractEvent.EntityInteract e) {

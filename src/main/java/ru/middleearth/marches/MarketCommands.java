@@ -15,7 +15,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import static ru.middleearth.marches.Realm.*;
 
 final class MarketCommands {
-    static final List<String> ACTIONS=List.of("window","start","found","caravans","map","market","buy","sell","journal","news","routes","send","escort","guards","land","claim","open","hire","manage","work","deposit","take","contract","invest","loan","repay","mint","bank","factions","oath","aid","war","beacon","repair","restore","companion","scout","fair","evacuate","treaty");
+    static final List<String> ACTIONS=List.of("window","start","found","caravans","map","market","buy","sell","journal","news","routes","send","escort","guards","land","claim","open","hire","manage","work","deposit","take","contract","invest","loan","repay","mint","bank","factions","aid","war","beacon","repair","restore","companion","scout","fair","evacuate","treaty");
     static void register(RegisterCommandsEvent e) {
         e.getDispatcher().register(Commands.literal("marches")
             .executes(c->run(c.getSource().getPlayerOrException(),""))
@@ -202,12 +202,12 @@ final class MarketCommands {
             case "factions" -> {
                 say(p,t.name+" · народ "+t.culture+" · власть "+t.ruler+" · гарнизон "+t.guards+" · лошади "+t.mounts+" · пошлина "+t.tax+" · недовольство "+t.unrest);
                 say(p,"Служба "+(allegiance(p,c).isEmpty()?"свободен":allegiance(p,c))+" · доверие "+c.trust.getOrDefault(t.id,0)+" · репутация "+standing(p,c,t));
-                row(p,"Служба","Присяга","oath","Снабжение","aid","Огонь Гондора","beacon","Нанять спутника","companion");
+                row(p,"Служба","Снабжение","aid","Огонь Гондора","beacon","Нанять спутника","companion");
                 for(Town v:r.towns.values()) if(v!=t && !v.ruler.equals(t.ruler))
                     row(p,v.name+" · отношения "+r.relations(t.ruler,v.ruler),"Посольство","treaty "+v.id);
                 for(Town other:r.towns.values()) if(other!=t && r.relations(t.ruler,other.ruler)<0) link(p,"Поход на "+other.name,"/marches war "+other.id);
             }
-            case "oath" -> { require(allegiance(p,c).isEmpty()||allegiance(p,c).equals(t.ruler),"Вы уже принесли присягу другой стороне."); c.oath=t.ruler; c.note("Присяга местному гарнизону — "+t.ruler+"."); say(p,"Присяга гарнизону принята."); }
+            case "oath" -> say(p,c.origin.isEmpty()?"Выберите фракцию в окне /marches start.":"Верность фракции определена при выборе происхождения.");
             case "aid" -> { remove(p,Items.BREAD,4); t.add(Good.BREAD,4); t.localSupport=Math.min(6,t.localSupport+1); c.credit(t,3); say(p,"Дозор получил провиант. Доверие выросло."); }
             case "war" -> {
                 require(allegiance(p,c).equals(t.ruler) && standing(p,c,t)>=6,"Нужны присяга и 6 репутации.");
@@ -237,8 +237,13 @@ final class MarketCommands {
             default -> throw new IllegalArgumentException("Откройте /marches для выбора действия.");
         }
     }
-    private static final Map<String,String> PEOPLES=Map.of("gondor","GONDOR","bree","BREE","shire","HOBBIT","dwarves","BLUE_MOUNTAINS","mordor","MORDOR");
+    static final Map<String,String> PEOPLES=Map.ofEntries(
+        Map.entry("gondor","GONDOR"),Map.entry("bree","BREE"),Map.entry("shire","HOBBIT"),
+        Map.entry("dwarves","BLUE_MOUNTAINS"),Map.entry("mordor","MORDOR"),Map.entry("rohan","ROHAN"),
+        Map.entry("east","RHUDEL"),Map.entry("harad","NEAR_HARAD"),Map.entry("erebor","DURINS_FOLK"),
+        Map.entry("elven","HIGH_ELF"),Map.entry("wood_elves","WOOD_ELF"),Map.entry("isengard","ISENGARD"));
     static String allegiance(ServerPlayer p,Citizen c) {
+        if(!c.origin.isEmpty()) return c.oath;
         String nativeOath=p.getPersistentData().getCompound("lotr_reputation").getString("pledge");
         if(nativeOath.isEmpty()) return c.oath;
         return PEOPLES.entrySet().stream().filter(e->e.getValue().equalsIgnoreCase(nativeOath)).map(Map.Entry::getKey).findFirst().orElse(nativeOath);

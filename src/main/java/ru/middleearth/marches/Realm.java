@@ -81,7 +81,7 @@ final class Realm {
     static class Citizen {
         int coins=100, skill, sorties;
         String oath="", escort="", companion="", race="", origin="", founded="";
-        boolean choosingOrigin;
+        boolean choosingOrigin, originFactionSynced;
         Set<String> discovered=new LinkedHashSet<>();
         Map<String,Integer> debts=new HashMap<>();
         Map<String,Integer> trust=new HashMap<>(), standing=new HashMap<>(), investments=new HashMap<>();

@@ -11,6 +11,9 @@ $neo = Join-Path $libraries 'net/neoforged/neoforge/21.1.250'
 $game = Join-Path $libraries 'net/minecraft/server/1.21.1-20240808.144430'
 $jars = @("$neo/neoforge-21.1.250-server.jar", "$game/server-1.21.1-20240808.144430-srg.jar", "$neo/neoforge-21.1.250-universal.jar")
 $jars += @(Get-ChildItem -LiteralPath $libraries -Filter '*.jar' -Recurse | Where-Object { $_.FullName -notmatch '[\\/]net[\\/]minecraft[\\/]server[\\/]' } | ForEach-Object FullName)
+$client = Join-Path $env:APPDATA '.minecraft/libraries/net/minecraft/client/1.21.1/client-1.21.1-official.jar'
+if (!(Test-Path $client)) { throw 'Install the Minecraft 1.21.1 NeoForge client for the origin screen.' }
+$jars += $client
 $mill = Join-Path $ServerDir 'mods/millenaire-9.1.1.jar'
 if (!(Test-Path $mill)) { throw 'Place Millenaire 9.1.1 in the test server mods directory for compilation.' }
 $lotr = Join-Path $ServerDir 'mods/lotr-Release.jar'
@@ -26,7 +29,7 @@ function Compile-Sources($src, $dest, $cp) {
     if ($LASTEXITCODE) { throw 'Java compilation failed' }
 }
 Compile-Sources 'src/main/java' $out $classpath
-& "$Jdk/bin/jar.exe" --create --file build/libs/middle-earth-marches-0.3.0.jar -C $out . -C src/main/resources .
+& "$Jdk/bin/jar.exe" --create --file build/libs/middle-earth-marches-0.3.1.jar -C $out . -C src/main/resources .
 if ($LASTEXITCODE) { throw 'JAR packaging failed' }
 if (Test-Path 'src/test/java/ru/middleearth/marches/EconomyTest.java') {
     New-Item -Type Directory -Force build/tests | Out-Null

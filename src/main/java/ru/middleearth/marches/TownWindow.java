@@ -45,7 +45,7 @@ final class TownWindow extends ChestMenu {
     }
     private static void show(ServerPlayer p,Page page,String speaker,String speech) {
         p.openMenu(new SimpleMenuProvider((id,inventory,viewer)->new TownWindow(id,p,page,new SimpleContainer(54),speaker,speech),
-                Component.literal(page.title)));
+                page==Page.ORIGIN ? Component.translatableWithFallback("marches.screen.origin",page.title) : Component.literal(page.title)));
     }
     private TownWindow(int id,ServerPlayer p,Page page,SimpleContainer icons,String speaker,String speech) {
         super(MenuType.GENERIC_9x6,id,p.getInventory(),icons,6);
@@ -87,6 +87,8 @@ final class TownWindow extends ChestMenu {
                     for(int i=0;i<Origins.ALL.size();i++) {
                         var choice=Origins.ALL.get(i);
                         icon(i,Items.COMPASS,choice.race()+" · "+choice.label(),()->Origins.start(player,choice));
+                        var site=SettlementAtlas.index().byId().get(choice.waypoint());
+                        if(site!=null) icons.getItem(i).set(DataComponents.LORE,new net.minecraft.world.item.component.ItemLore(List.of(Component.literal(site.name()))));
                     }
                 }
                 case TRADE -> {
@@ -146,7 +148,7 @@ final class TownWindow extends ChestMenu {
                 case COUNCIL -> {
                     var t=MarketCommands.local(player,realm);
                     icon(4,Items.WHITE_BANNER,t.name+" · гарнизон "+t.guards,null);
-                    icon(12,Items.SHIELD,"Присягнуть гарнизону",()->command("oath"));
+
                     icon(14,Items.BREAD,"Передать четыре хлеба",()->command("aid"));
                 }
                 case TALK -> {
@@ -163,7 +165,7 @@ final class TownWindow extends ChestMenu {
                 }
             }
         } catch(IllegalArgumentException e) {feedback=e.getMessage();}
-        if(page!=Page.HOME)link(49,Page.HOME,Items.BOOK);
+        if(page!=Page.HOME && page!=Page.ORIGIN)link(49,Page.HOME,Items.BOOK);
         if(!feedback.isEmpty())icon(53,Items.PAPER,feedback,null);
     }
     private void transact(Realm realm,Good good,boolean buy) {
