@@ -1,0 +1,290 @@
+package ru.middleearth.marches;
+
+import java.util.*;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.animal.horse.AbstractChestedHorse;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import static ru.middleearth.marches.Realm.*;
+
+final class Scenery {
+    record Actor(String key,String type,String name,int x,int z,String group) {}
+    static void update(MinecraftServer s,Marches.Ledger d,double fraction) {
+        Realm r=d.realm;
+        for(ServerLevel level:s.getAllLevels()) {
+            if(!level.dimension().location().toString().equals(r.dimension) || level.players().isEmpty()) continue;
+            Map<String,Actor> actors=new HashMap<>();
+            if(s.getTickCount()%100==0) for(ServerPlayer p:level.players()) SettlementAtlas.visit(p,d);
+            boolean millenaire=net.neoforged.fml.ModList.get().isLoaded("millenaire");
+            if(millenaire && s.getTickCount()%100==0) for(ServerPlayer p:level.players()) MillenaireTrade.discover(p,d);
+            for(Town t:r.towns.values()) {
+                boolean atKeep=t.id.equals("helms_deep") && near(level,SettlementAtlas.HORNBURG_X,SettlementAtlas.HORNBURG_Z,112);
+                if(!atKeep && !near(level,t.x,t.z,112)) continue;
+                if(t.external) {
+                    if(millenaire && t.lastExchange<r.hour) { MillenaireTrade.exchange(level,r,t); d.setDirty(); }
+                    continue;
+                }
+                var site=r.dimension.equals("lotr:middle_earth") ? SettlementAtlas.index().byId().get(t.id) : null;
+                boolean onAtlas=site!=null;
+                if(onAtlas) {
+                    int pairs=switch(site.plan()) {
+                        case CITY, NATIVE, PORT -> 5;
+                        case FORT, HALL, GATE -> 3;
+                        default -> 2;
+                    };
+                    int cx=t.id.equals("helms_deep")?SettlementAtlas.HORNBURG_X:t.x;
+                    int cz=t.id.equals("helms_deep")?SettlementAtlas.HORNBURG_Z:t.z;
+                    for(int i=0;i<pairs;i++) {
+                        int offset=12+8*i;
+                        int dx=(i%2==0?offset:-offset), dz=(i%3-1)*8;
+                        add(actors,"market_"+t.id+i,localType(t,"farmer"),"Житель · "+t.name,cx+dx,cz+dz,"town_"+t.id);
+                        boolean patrol=t.guards>i && (t.id.equals("helms_deep") || i%2==0);
+                        add(actors,"street_"+t.id+i,patrol?guardType(t.ruler):localType(t,"smith"),
+                                patrol?"Дозор · "+t.name:"Ремесленник · "+t.name,cx+dz,cz-dx,"town_"+t.id);
+                    }
+                }
+                if(!t.fixedCity && t.built<t.projects && s.getTickCount()%100==0 && build(level,r,t)) {
+                    t.built++;
+                    if(t.residents.size()<t.housing) {
+                        var jobs=List.of("builder","miller","smith","farmer");
+                        var names=List.of("Ива","Торен","Элла","Бран");
+                        int i=Math.floorMod(t.built-1,jobs.size());
+                        t.residents.add(new Resident("r"+(++r.serial),names.get(i),jobs.get(i),t.residents.size()));
+                        r.report(t.name+": мастерская готова, прибыл новый житель.");
+                    }
+                    d.setDirty();
+                }
+                if(!onAtlas) banner(level,t);
+                if(t.warehouseY!=Integer.MIN_VALUE && millenaire && t.lastExchange<r.hour) {
+                    MillenaireTrade.localWarehouse(level,t,r.hour); d.setDirty();
+                }
+                if(t.fixedCity && !t.cityCache && s.getTickCount()%100==0 && CityStores.place(level,r,t)) {
+                    t.cityCache=true; d.setDirty();
+                }
+                add(actors,"merchant_"+t.id,localType(t,"smith"),"Купец · "+t.name,t.x+3,t.z,"town_"+t.id);
+                if(t.fixedCity) add(actors,"leader_"+t.id,guardType(t.ruler),"Наместник · "+t.name,t.x-3,t.z,"town_"+t.id);
+                for(Resident v:t.residents) {
+                    int dx=(v.home%4)*3-6, dz=4+(v.home/4)*4;
+                    if(r.hour%24>=19 || r.hour%24<6) dz+=5;
+                    int x=t.x+dx,z=t.z+dz;
+                    if(!v.employer.isEmpty()) {
+                        var owner=r.citizens.get(v.employer);
+                        if(owner!=null) for(Plot p:owner.plots) if(p.worker.equals(v.id)) { x=p.x; z=p.z; }
+                    }
+                    add(actors,"local_"+v.id,localType(t,v.job),v.name+" · "+role(v.job),x,z,"town_"+t.id);
+                }
+                for(int i=0;i<Math.min(4,(t.guards+2)/3);i++) add(actors,"guard_"+t.id+i,guardType(t.ruler),
+                        "Стража · "+t.ruler,t.x+5+i*2,t.z-3,"town_"+t.id);
+                if(t.beaconUntil>r.hour) {
+                    BlockPos at=surface(level,t.x,t.z);
+                    if(at!=null) level.sendParticles(ParticleTypes.CAMPFIRE_SIGNAL_SMOKE,at.getX()+.5,at.getY()+1,at.getZ()+.5,4,.1,.3,.1,.04);
+                }
+            }
+            for(Trip j:r.trips) {
+                int[] pos=position(r,j,fraction); int x=pos[0],z=pos[1];
+                if(!near(level,x,z,88)) continue;
+                String group="trip_"+j.id;
+                boolean army=j.kind==Passage.ARMY || j.kind==Passage.RELIEF;
+                add(actors,group+"_driver",army?guardType(j.faction):"minecraft:wandering_trader",j.driver,x,z,group);
+                if(j.kind==Passage.RIVER) add(actors,group+"_boat","minecraft:chest_boat","Баржа · "+j.good.label,x+1,z,group);
+                if(j.kind==Passage.ROAD) add(actors,group+"_pony","minecraft:donkey","Вьючный пони · "+j.good.label+" ×"+j.load,x+2,z,group);
+                for(int i=0;i<Math.min(j.guards,4);i++) add(actors,group+"_guard"+i,guardType(j.faction),"Дружинник",x-2-i,z+1,group);
+                if(!j.escort.isEmpty()) {
+                    var p=s.getPlayerList().getPlayer(UUID.fromString(j.escort));
+                    if(p!=null && p.serverLevel()==level && Math.hypot(p.getX()-x,p.getZ()-z)<72) {
+                        if(!j.escorted && j.progress(r.hour+fraction)>.3) { j.escorted=true; d.setDirty(); }
+                        if(j.progress(r.hour+fraction)>.75 && r.citizen(j.escort).sorties!=j.id) {
+                            r.citizen(j.escort).sorties=j.id; d.setDirty();
+                        }
+                    }
+                }
+            }
+            for(ServerPlayer p:level.players()) {
+                Citizen c=r.citizens.get(p.getStringUUID());
+                if(c!=null && !c.companion.isEmpty()) {
+                    add(actors,"companion_"+p.getStringUUID(),c.companion.equals("Орри")?"lotr:dwarf_warrior":"lotr:bree_guard",
+                            c.companion+" · спутник",p.getBlockX()-2,p.getBlockZ()+1,"companion");
+                }
+            }
+            reconcile(level,actors);
+        }
+    }
+    static int[] position(Realm r,Trip j,double fraction) {
+        var a=r.towns.get(j.from); var b=r.towns.get(j.to);
+        double f=j.progress(r.hour+fraction);
+        int bend=j.end-j.start>8?24:(j.kind==Passage.RIVER?-12:0);
+        return new int[]{(int)Math.round(a.x+(b.x-a.x)*f),(int)Math.round(a.z+(b.z-a.z)*f+Math.sin(Math.PI*f)*bend)};
+    }
+    private static String role(String job) {
+        return switch(job) { case "captain"->"комендант"; case "smith"->"кузнец"; case "builder"->"строитель"; case "miller"->"мельник"; default->"земледелец"; };
+    }
+    private static String localType(Town t,String job) {
+        if(job.equals("captain")) return guardType(t.ruler);
+        return switch(t.culture) {
+            case "shire"->"lotr:hobbit_farmer"; case "dwarves"->job.equals("smith")?"lotr:blue_dwarf_smith":"lotr:blue_dwarf_miner";
+            case "mordor"->"lotr:mordor_orc"; case "gondor"->"lotr:gondor_baker";
+            case "rohan"->job.equals("smith")?"lotr:rohan_blacksmith":"lotr:rohan_farmer";
+            case "elven"->job.equals("smith")?"lotr:high_elf_smith":"lotr:high_elf";
+            case "east"->job.equals("smith")?"lotr:easterling_blacksmith":"lotr:easterling_farmer";
+            case "harad"->job.equals("smith")?"lotr:near_harad_blacksmith":"lotr:gulf_farmer";
+            case "jungle"->job.equals("smith")?"lotr:tauredain_smith":"lotr:tauredain_farmer";
+            default->job.equals("smith")?"lotr:bree_blacksmith":"lotr:bree_farmer";
+        };
+    }
+    private static String guardType(String faction) {
+        return switch(faction) {
+            case "gondor"->"lotr:gondor_soldier"; case "mordor"->"lotr:mordor_orc"; case "dwarves"->"lotr:blue_dwarf_warrior";
+            case "rohan"->"lotr:rohirrim"; case "elven"->"lotr:high_elf_warrior"; case "east"->"lotr:easterling_warrior";
+            case "harad"->"lotr:near_haradrim_warrior"; case "jungle"->"lotr:tauredain_warrior"; default->"lotr:bree_guard";
+        };
+    }
+    static BlockPos surface(ServerLevel level,int x,int z) {
+        if(!level.hasChunk(x>>4,z>>4)) return null;
+        return level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,new BlockPos(x,0,z));
+    }
+    private static boolean near(ServerLevel level,int x,int z,int distance) {
+        return level.players().stream().anyMatch(p->Math.hypot(p.getX()-x,p.getZ()-z)<distance);
+    }
+    private static void add(Map<String,Actor> map,String key,String type,String name,int x,int z,String group) {
+        map.put("mar_"+key,new Actor("mar_"+key,type,name,x,z,"marches_"+group));
+    }
+    private static void reconcile(ServerLevel level,Map<String,Actor> desired) {
+        Set<Entity> visible=new HashSet<>();
+        for(ServerPlayer p:level.players()) visible.addAll(level.getEntities((Entity)null,p.getBoundingBox().inflate(112,300,112),e->e.getTags().contains("marches_actor")));
+        Map<String,Entity> existing=new HashMap<>();
+        for(Entity e:visible) {
+            String id=e.getTags().stream().filter(t->t.startsWith("mar_")).findFirst().orElse("");
+            if(!desired.containsKey(id) || existing.putIfAbsent(id,e)!=null) e.discard();
+        }
+        int spawnBudget=8;
+        for(Actor a:desired.values()) {
+            BlockPos at=surface(level,a.x,a.z);
+            if(at==null || !near(level,a.x,a.z,92)) continue;
+            Entity e=existing.get(a.key);
+            if(e==null) {
+                if(spawnBudget==0) continue;
+                var type=BuiltInRegistries.ENTITY_TYPE.getOptional(ResourceLocation.parse(a.type)).orElse(EntityType.VILLAGER);
+                e=type.create(level); if(e==null) continue;
+                e.addTag(a.key); e.addTag(a.group); e.addTag("marches_actor");
+                e.setCustomName(Component.literal(a.name)); e.setCustomNameVisible(true); e.setInvulnerable(true);
+                if(e instanceof Mob mob) { mob.setPersistenceRequired(); }
+                if(e instanceof AbstractChestedHorse horse) horse.setChest(true);
+                e.moveTo(at.getX()+.5,at.getY(),at.getZ()+.5,0,0); if(!level.addFreshEntity(e)) continue;
+                spawnBudget--;
+            }
+            if(e instanceof Mob mob) {
+                if(mob.isNoAi()) mob.setNoAi(false); // Residents loaded from 0.2.0.
+                if(mob.getTarget()!=null) continue;
+                boolean local=a.group.startsWith("marches_town_");
+                int limit=local?28:12;
+                if(mob.blockPosition().distSqr(at)>limit*limit) {
+                    if(!local && mob.blockPosition().distSqr(at)>48*48)
+                        mob.teleportTo(at.getX()+.5,at.getY(),at.getZ()+.5);
+                    else mob.getNavigation().moveTo(at.getX()+.5,at.getY(),at.getZ()+.5,1);
+                } else if(local && mob.getNavigation().isDone()) {
+                    int phase=(int)(level.getGameTime()/100)+a.key.hashCode();
+                    int dx=switch(Math.floorMod(phase,4)){case 0->6;case 2->-6;default->0;};
+                    int dz=switch(Math.floorMod(phase,4)){case 1->6;case 3->-6;default->0;};
+                    BlockPos to=surface(level,a.x+dx,a.z+dz);
+                    if(to!=null && mob.blockPosition().distSqr(to)>4 && level.getFluidState(to.below()).isEmpty())
+                        mob.getNavigation().moveTo(to.getX()+.5,to.getY(),to.getZ()+.5,.85);
+                }
+            } else if(e.distanceToSqr(at.getX()+.5,at.getY(),at.getZ()+.5)>1.2)
+                e.teleportTo(at.getX()+.5,at.getY(),at.getZ()+.5);
+        }
+    }
+    private static void banner(ServerLevel l,Town t) {
+        BlockPos pos=surface(l,t.x-3,t.z-4); if(pos==null) return;
+        pos=new BlockPos(pos.getX(),t.bannerY==Integer.MIN_VALUE?pos.getY():t.bannerY,pos.getZ());
+        Block b=switch(t.ruler) { case "mordor"->Blocks.BLACK_BANNER; case "gondor"->Blocks.WHITE_BANNER; case "dwarves"->Blocks.BLUE_BANNER; default->Blocks.GREEN_BANNER; };
+        var old=l.getBlockState(pos);
+        if(old.is(b)) return;
+        if((old.isAir() || old.getBlock() instanceof AbstractBannerBlock) && l.getBlockState(pos.below()).isSolidRender(l,pos.below())) {
+            l.setBlockAndUpdate(pos,b.defaultBlockState()); t.bannerY=pos.getY();
+        }
+    }
+    private static boolean build(ServerLevel l,Realm r,Town t) {
+        if(t.fixedCity || t.external) return false;
+        int margin=SettlementAtlas.index().byId().containsKey(t.id)?42:14;
+        for(int attempt=0;attempt<24;attempt++) {
+            int side=attempt%4, spread=10+(attempt/4)*7;
+            int dx=side==0?margin:side==2?-margin:spread;
+            int dz=side==1?margin:side==3?-margin:spread;
+            BlockPos pos=surface(l,t.x+dx,t.z+dz);
+            if(pos==null || !near(l,pos.getX(),pos.getZ(),96) || !buildable(l,r,pos)) continue;
+            Block wall=switch(t.culture) {
+                case "dwarves","mordor" -> Blocks.DEEPSLATE_BRICKS;
+                case "gondor" -> Blocks.STONE_BRICKS;
+                case "harad" -> Blocks.CUT_SANDSTONE;
+                default -> Blocks.OAK_PLANKS;
+            };
+            for(int x=0;x<5;x++) for(int z=0;z<6;z++) {
+                var at=pos.offset(x,0,z);
+                for(int y=-2;y<0;y++) if(l.getBlockState(at.above(y)).canBeReplaced()) l.setBlockAndUpdate(at.above(y),Blocks.COBBLESTONE.defaultBlockState());
+                l.setBlockAndUpdate(at.below(),Blocks.SPRUCE_PLANKS.defaultBlockState());
+                boolean edge=x==0 || x==4 || z==0 || z==5;
+                for(int y=0;y<3;y++) {
+                    Block block=edge?wall:Blocks.AIR;
+                    if(z==0 && x==2 && y<2) block=Blocks.AIR;
+                    if(y==1 && (x==0||x==4) && z==3) block=Blocks.GLASS_PANE;
+                    l.setBlockAndUpdate(at.above(y),block.defaultBlockState());
+                }
+                int ridge=3+Math.min(x,4-x);
+                if(z==0 || z==5) for(int y=3;y<ridge;y++)l.setBlockAndUpdate(at.above(y),wall.defaultBlockState());
+                l.setBlockAndUpdate(at.above(ridge),Blocks.SPRUCE_SLAB.defaultBlockState());
+            }
+            Block station=switch(t.built%4) {
+                case 0->Blocks.BARREL; case 1->Blocks.GRINDSTONE; case 2->Blocks.SMITHING_TABLE; default->Blocks.LOOM;
+            };
+            l.setBlockAndUpdate(pos.offset(3,0,4),station.defaultBlockState());
+            if(t.warehouseY==Integer.MIN_VALUE) {
+                BlockPos store=pos.offset(1,0,2);
+                l.setBlockAndUpdate(store,Blocks.CHEST.defaultBlockState());
+                t.warehouseX=store.getX(); t.warehouseY=store.getY(); t.warehouseZ=store.getZ();
+            }
+            return true;
+        }
+        return false;
+    }
+    private static boolean buildable(ServerLevel level,Realm realm,BlockPos origin) {
+        for(int x=0;x<5;x++) for(int z=0;z<6;z++) {
+            var pos=origin.offset(x,0,z);
+            if(!level.hasChunkAt(pos) || claimed(realm,pos,null)) return false;
+            var ground=level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,pos).below();
+            if(Math.abs(ground.getY()-origin.getY()+1)>1) return false;
+            var state=level.getBlockState(ground);
+            if(!state.is(net.minecraft.tags.BlockTags.DIRT) && !state.is(Blocks.STONE)
+                    && !state.is(Blocks.SAND) && !state.is(Blocks.GRAVEL)) return false;
+            for(int y=ground.getY()+1;y<=origin.getY()+5;y++) {
+                var above=level.getBlockState(new BlockPos(pos.getX(),y,pos.getZ()));
+                if(!above.canBeReplaced() || !above.getFluidState().isEmpty()) return false;
+            }
+        }
+        return true;
+    }
+    static boolean claimed(Realm r,BlockPos pos,String except) {
+        for(var entry:r.citizens.entrySet()) if(!entry.getKey().equals(except)) for(var p:entry.getValue().plots)
+            if(Math.abs(pos.getX()-p.x)<=6 && Math.abs(pos.getZ()-p.z)<=6) return true;
+        return false;
+    }
+    static void breakBlock(BlockEvent.BreakEvent e) {
+        if(e.getPlayer() instanceof ServerPlayer p && protectedAt(p,e.getPos())) e.setCanceled(true);
+    }
+    static void placeBlock(BlockEvent.EntityPlaceEvent e) {
+        if(e.getEntity() instanceof ServerPlayer p && protectedAt(p,e.getPos())) e.setCanceled(true);
+    }
+    static boolean protectedAt(ServerPlayer p,BlockPos pos) {
+        Realm r=Marches.ledger(p.server).realm;
+        return p.serverLevel().dimension().location().toString().equals(r.dimension) && claimed(r,pos,p.getStringUUID());
+    }
+}

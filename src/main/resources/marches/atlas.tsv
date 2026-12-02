@@ -1,0 +1,44 @@
+# Architecture, settlement plan and exact LOTR waypoint IDs. NATIVE sites use the port's own buildings.
+SHIRE NATIVE hobbiton
+SHIRE VILLAGE bywater brockenborings bucklebury deephallow frogmorton greenholm haysend little_delving longbottom needlehole nobottle oatbarton overhill scary stock tighfield tuckborough waymeet whitfurrows willowbottom
+SHIRE CITY michel_delving
+NORTH NATIVE bree archet combe staddle dale_city tharbad annuminas fornost
+NORTH PORT dale_port long_lake
+NORTH VILLAGE beorn dale_crossroads forsaken_inn
+NORTH RUIN framsburg old_rhovanion
+ROHAN NATIVE edoras helms_deep
+ROHAN CITY aldburg
+ROHAN VILLAGE grimslade wold dwarrowvale north_dunland south_dunland
+ROHAN FORT dunharrow wulfburg freca_hold
+GONDOR NATIVE minas_tirith osgiliath_east osgiliath_west dol_amroth cair_andros
+GONDOR PORT pelargir linhir anduin_mouth
+GONDOR CITY tarnost
+GONDOR VILLAGE calembel ethring imloth_melui emyn_arnen
+GONDOR FORT henneth_annun amon_din
+ELVEN NATIVE rivendell caras_galadhon thranduil_halls
+ELVEN PORT mithlond_north mithlond_south forlond harlond dorwinion_port
+ELVEN CITY dorwinion_court
+ELVEN RUIN ost_in_edhil edhellond lond_daer taurelonde
+ELVEN VILLAGE rhosgobel river_gate wellinghall
+DWARVEN NATIVE erebor belegost nogrod baraz_dum west_gate dimrill_dale
+DWARVEN HALL thorin_halls thrain_halls west_peak
+DWARVEN RUIN dains_halls arvedui_mines
+SHADOW NATIVE minas_morgul isengard
+SHADOW GATE barad_dur cirith_ungol morannon mount_gundabad
+SHADOW FORT amon_angren eastern_guard morigost nargroth seregost thaurband durthang carach_angren dol_guldur
+SHADOW CITY carn_dum shadow_point
+SHADOW HALL goblin_town mount_gram
+EAST CITY bazylan balcaras rhun_capital rhun_east_city rhun_sea_city
+EAST PORT rhun_north_city
+EAST VILLAGE border_town rhun_east_town
+EAST FORT khamul_tower
+HARAD CITY ain_al_harad coast_city fertile_valley gulf_city gulf_north_town
+HARAD PORT coast_river_town gulf_east_port harnen_sea_town umbar_city
+HARAD VILLAGE desert_river_town desert_town south_desert_town gulf_trade_town harnen_road_town harnen_river_town harnen_black_town sandhill_town town_bones
+HARAD FORT coast_fortress gate_herumor gate_fuinur
+JUNGLE CITY jungle_city_capital jungle_city_stone
+JUNGLE VILLAGE jungle_city_trade
+JUNGLE FORT jungle_city_north jungle_city_east jungle_city_watch
+JUNGLE RUIN jungle_city_old jungle_city_deep old_jungle_ruin
+JUNGLE HALL jungle_city_caves
+SNOW VILLAGE south_forochel

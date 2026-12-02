@@ -1,0 +1,143 @@
+package ru.middleearth.marches;
+
+import com.google.gson.Gson;
+import com.mojang.logging.LogUtils;
+import java.nio.charset.StandardCharsets;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+@Mod("marches")
+public final class Marches {
+    static final DeferredRegister.Items ITEMS=DeferredRegister.createItems("marches");
+    static final DeferredRegister<net.minecraft.world.level.levelgen.feature.Feature<?>> FEATURES=
+            DeferredRegister.create(net.minecraft.core.registries.Registries.FEATURE,"marches");
+    static {
+        FEATURES.register("atlas_settlement",AtlasFeature::new);
+        ITEMS.register("flour",()->new Item(new Item.Properties()));
+        ITEMS.register("ledger",()->new Item(new Item.Properties().stacksTo(1)) {
+            @Override public net.minecraft.world.InteractionResultHolder<net.minecraft.world.item.ItemStack> use(
+                    net.minecraft.world.level.Level level,net.minecraft.world.entity.player.Player player,InteractionHand hand) {
+                if(player instanceof ServerPlayer p) TownWindow.open(p,TownWindow.Page.HOME);
+                return net.minecraft.world.InteractionResultHolder.sidedSuccess(player.getItemInHand(hand),level.isClientSide);
+            }
+        });
+    }
+    public Marches(IEventBus bus) {
+        ITEMS.register(bus);
+        FEATURES.register(bus);
+        NeoForge.EVENT_BUS.addListener(MarketCommands::register);
+        NeoForge.EVENT_BUS.addListener(Marches::tick);
+        NeoForge.EVENT_BUS.addListener(Marches::interact);
+        NeoForge.EVENT_BUS.addListener(Marches::fight);
+        NeoForge.EVENT_BUS.addListener(Marches::fire);
+        NeoForge.EVENT_BUS.addListener(Marches::login);
+        NeoForge.EVENT_BUS.addListener(Scenery::breakBlock);
+        NeoForge.EVENT_BUS.addListener(Scenery::placeBlock);
+        LogUtils.getLogger().info("Marches 0.3.0 loaded");
+    }
+    static class Ledger extends SavedData {
+        private static final Gson JSON=new Gson();
+        Realm realm=new Realm();
+        @Override public CompoundTag save(CompoundTag tag,HolderLookup.Provider lookup) {
+            tag.putByteArray("ledger",JSON.toJson(realm).getBytes(StandardCharsets.UTF_8)); return tag;
+        }
+        static Ledger read(CompoundTag tag,HolderLookup.Provider lookup) {
+            Ledger data=new Ledger();
+            data.realm=JSON.fromJson(new String(tag.getByteArray("ledger"),StandardCharsets.UTF_8),Realm.class);
+            if(data.realm==null || data.realm.schema!=1) throw new IllegalStateException("Unsupported Marches ledger");
+            if("lotr:middle_earth".equals(data.realm.dimension)) {
+                for(var town:data.realm.towns.values()) {
+                    var site=SettlementAtlas.index().byId().get(town.id);
+                    if(site!=null) town.fixedCity=SettlementAtlas.fixed(site);
+                }
+            }
+            return data;
+        }
+    }
+    static Ledger ledger(MinecraftServer s) {
+        Ledger d=s.overworld().getDataStorage().computeIfAbsent(new SavedData.Factory<>(Ledger::new,Ledger::read),"marches_economy");
+        if(d.realm.towns.isEmpty()) {
+            boolean lotr=ModList.get().isLoaded("lotr");
+            var pos=s.overworld().getSharedSpawnPos();
+            d.realm.found(lotr,lotr?64:pos.getX(),lotr?64:pos.getZ());
+            d.realm.lastTick=s.overworld().getGameTime(); d.setDirty();
+        }
+        if(!d.realm.towns.containsKey("quay")) { d.realm.addHarbour(); d.setDirty(); }
+        return d;
+    }
+    private static void tick(ServerTickEvent.Post e) {
+        MinecraftServer s=e.getServer();
+        if(s.getTickCount()%20!=0) return;
+        Ledger d=ledger(s); Realm r=d.realm;
+        long time=s.overworld().getGameTime();
+        while(time-r.lastTick>=1000) { WorldEconomy.advance(r); r.lastTick+=1000; d.setDirty(); }
+        Scenery.update(s,d,(time-r.lastTick)/1000.0);
+    }
+    static Item item(String id) { return BuiltInRegistries.ITEM.get(ResourceLocation.parse(id)); }
+    static void login(PlayerEvent.PlayerLoggedInEvent e) {
+        if(e.getEntity() instanceof ServerPlayer p) {
+            var d=ledger(p.server);
+            if(!d.realm.citizens.containsKey(p.getStringUUID())) {
+                d.realm.citizen(p.getStringUUID()).choosingOrigin=ModList.get().isLoaded("lotr"); d.setDirty();
+                MarketCommands.link(p,"Открыть путеводитель по трактам Средиземья","/marches");
+            }
+            if(d.realm.citizen(p.getStringUUID()).choosingOrigin) TownWindow.open(p,TownWindow.Page.ORIGIN);
+        }
+    }
+    static void interact(PlayerInteractEvent.EntityInteract e) {
+        if(e.getHand()!=InteractionHand.MAIN_HAND || !(e.getEntity() instanceof ServerPlayer p)) return;
+        var tags=e.getTarget().getTags();
+        if(!tags.contains("marches_actor")) return;
+        e.setCancellationResult(InteractionResult.SUCCESS); e.setCanceled(true);
+        var d=ledger(p.server);
+        for(String tag:tags) if(tag.startsWith("marches_trip_")) {
+            int id=Integer.parseInt(tag.substring("marches_trip_".length()));
+            TownWindow.open(p,TownWindow.Page.TRIPS); return;
+        }
+        if(tags.stream().anyMatch(t->t.startsWith("mar_leader_"))) TownWindow.open(p,TownWindow.Page.COUNCIL);
+        else if(tags.stream().anyMatch(t->t.startsWith("mar_merchant_"))) TownWindow.open(p,TownWindow.Page.TRADE);
+        else TownWindow.talk(p,e.getTarget());
+    }
+    static void fire(PlayerInteractEvent.RightClickBlock e) {
+        if(!(e.getEntity() instanceof ServerPlayer p) || e.getHand()!=InteractionHand.MAIN_HAND) return;
+        var level=p.serverLevel();
+        if(!level.getBlockState(e.getPos()).is(net.minecraft.world.level.block.Blocks.CAMPFIRE)
+                || !e.getItemStack().is(net.minecraft.world.item.Items.FLINT_AND_STEEL)) return;
+        var d=ledger(p.server); var t=d.realm.nearest(e.getPos().getX(),e.getPos().getZ());
+        if(!level.dimension().location().toString().equals(d.realm.dimension) || t.distance(e.getPos().getX(),e.getPos().getZ())>40 || !t.ruler.equals("gondor")) return;
+        try { WorldEconomy.signal(d.realm,t); d.setDirty(); MarketCommands.say(p,"На соседней заставе ответили. Подкрепление в пути."); }
+        catch(IllegalArgumentException ex) { MarketCommands.say(p,ex.getMessage()); }
+    }
+    static void fight(net.neoforged.neoforge.event.entity.player.AttackEntityEvent e) {
+        if(!(e.getEntity() instanceof ServerPlayer p) || !e.getTarget().getTags().contains("marches_actor")) return;
+        e.setCanceled(true);
+        var d=ledger(p.server); var r=d.realm; var c=r.citizen(p.getStringUUID());
+        for(Realm.Trip j:r.trips) {
+            if(j.kind!=Realm.Passage.ARMY || !e.getTarget().getTags().contains("marches_trip_"+j.id)) continue;
+            var defending=r.towns.get(j.to);
+            if(!MarketCommands.allegiance(p,c).equals(defending.ruler)) return;
+            if(p.getMainHandItem().isEmpty() || p.getAttackStrengthScale(.5f)<.95f) return;
+            p.resetAttackStrengthTicker(); p.hurt(p.damageSources().mobAttack((net.minecraft.world.entity.LivingEntity)e.getTarget()),3);
+            j.guards--; c.credit(defending,1);
+            if(j.guards<=0) { r.trips.remove(j); defending.truceUntil=r.hour+48; r.report("Ополчение рассеяло отряд у "+defending.name+"."); }
+            MarketCommands.say(p,"В походном отряде осталось "+j.guards+" бойцов.");
+            d.setDirty(); return;
+        }
+    }
+}

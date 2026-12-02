@@ -1,0 +1,10 @@
+.lab/
+.gradle/
+build/
+run/
+*.log
+/Тракты Средиземья/
+.env
+.env.*
+.idea/
+*.iml

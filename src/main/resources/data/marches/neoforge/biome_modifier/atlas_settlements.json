@@ -1,0 +1,7 @@
+{
+  "neoforge:conditions": [{"type":"neoforge:mod_loaded","modid":"lotr"}],
+  "type": "neoforge:add_features",
+  "biomes": {"type":"neoforge:any"},
+  "features": "marches:atlas_settlement",
+  "step": "top_layer_modification"
+}

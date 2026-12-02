@@ -1,0 +1,180 @@
+package ru.middleearth.marches;
+
+import java.util.*;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.*;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.*;
+import net.minecraft.world.item.*;
+import static ru.middleearth.marches.Realm.*;
+
+/** A server-owned, read-only inventory window. Every selectable icon is a server action. */
+final class TownWindow extends ChestMenu {
+    enum Page {
+        HOME("Путеводитель"), ORIGIN("Выбор происхождения"), TRADE("Торговые ряды"),
+        TRIPS("Караваны"), SHIP("Отправка груза"), FOUND("Основать поселение"),
+        COUNCIL("Совет наместника"), TALK("Разговор"), DISCOVERY("Открытые места");
+        final String title;
+        Page(String title){this.title=title;}
+    }
+    private static final List<String> SAYINGS=List.of("Доброго пути, странник.","К полудню на рынке людно.",
+            "Слыхали колокольчик? Скоро прибудет обоз.","Если ищете работу, загляните на площадь.","Пора домой, пока светло.");
+    private static final List<String> WATCH=List.of("На стене смена на рассвете.","У ворот держите дорогу свободной.",
+            "Ночью мы ходим дозором по двое.","С башни обоз видно раньше, чем слышно.","За этой площадью начинается мой обход.");
+    private static final List<String> WORKSHOP=List.of("У горна сегодня жарко.","Доброе железо зря не трачу.",
+            "К вечеру закончу заказ.","Обоз привёз новые инструменты.","Мастерская открыта с рассвета.");
+    private List<String> lines=SAYINGS;
+    final ServerPlayer player;
+    final SimpleContainer icons;
+    final Map<Integer,Runnable> actions=new HashMap<>();
+    Page page;
+    int offset, quantity=1;
+    Good cargo=Good.GRAIN;
+    boolean river;
+    String speaker="",speech="",feedback="";
+    static void open(ServerPlayer p,Page page) { show(p,page,"",""); }
+    static void talk(ServerPlayer p,Entity npc) {
+        String name=npc.getName().getString();
+        var pool=name.contains("Дозор") || name.contains("Стража") || name.contains("комендант")?WATCH:
+                name.contains("Ремесленник") || name.contains("кузнец")?WORKSHOP:SAYINGS;
+        show(p,Page.TALK,name,pool.get(p.getRandom().nextInt(pool.size())));
+        if(p.containerMenu instanceof TownWindow menu) menu.lines=pool;
+    }
+    private static void show(ServerPlayer p,Page page,String speaker,String speech) {
+        p.openMenu(new SimpleMenuProvider((id,inventory,viewer)->new TownWindow(id,p,page,new SimpleContainer(54),speaker,speech),
+                Component.literal(page.title)));
+    }
+    private TownWindow(int id,ServerPlayer p,Page page,SimpleContainer icons,String speaker,String speech) {
+        super(MenuType.GENERIC_9x6,id,p.getInventory(),icons,6);
+        this.icons=icons; this.player=p; this.page=page; this.speaker=speaker; this.speech=speech; draw();
+    }
+    void icon(int slot,Item item,String text,Runnable action) {
+        ItemStack stack=new ItemStack(item); stack.set(DataComponents.CUSTOM_NAME,Component.literal(text));
+        icons.setItem(slot,stack); if(action!=null) actions.put(slot,action);
+    }
+    void navigate(Page next) { open(player,next); }
+    void link(int slot,Page next,Item item){icon(slot,item,next.title,()->navigate(next));}
+    void command(String args) {
+        MarketCommands.runChecked(player,args);
+        feedback="Готово.";
+    }
+    @Override public ItemStack quickMoveStack(Player p,int slot) {return ItemStack.EMPTY;}
+    @Override public void clicked(int slot,int button,ClickType type,Player p) {
+        if(p!=player || p.containerMenu!=this) return;
+        Runnable action=actions.get(slot);
+        if(type==ClickType.PICKUP && button==0 && action!=null) {
+            feedback="";
+            try { action.run(); } catch(IllegalArgumentException e){feedback=e.getMessage();}
+        }
+        if(p.containerMenu==this){draw();sendAllDataToRemote();}
+    }
+    void draw() {
+        icons.clearContent(); actions.clear();
+        var realm=Marches.ledger(player.server).realm;
+        var citizen=realm.citizen(player.getStringUUID());
+        try {
+            switch(page) {
+                case HOME -> {
+                    link(10,Page.TRADE,Items.EMERALD);link(12,Page.TRIPS,Items.LEAD);
+                    link(14,Page.FOUND,Items.OAK_DOOR);link(16,Page.DISCOVERY,Items.MAP);
+                    if(citizen.origin.isEmpty())link(22,Page.ORIGIN,Items.COMPASS);
+                }
+                case ORIGIN -> {
+                    require(citizen.origin.isEmpty(),"Родина уже выбрана.");
+                    for(int i=0;i<Origins.ALL.size();i++) {
+                        var choice=Origins.ALL.get(i);
+                        icon(i,Items.COMPASS,choice.race()+" · "+choice.label(),()->Origins.start(player,choice));
+                    }
+                }
+                case TRADE -> {
+                    Town town=MarketCommands.local(player,realm);
+                    for(Good good:Good.values()) {
+                        int i=good.ordinal(); Item item=Marches.item(good.item);
+                        icon(i,item,"Купить "+good.label+" · "+town.quote(good,citizen.skill,true,realm.hour)+" серебра",
+                            ()->transact(realm,good,true));
+                        icon(i+18,item,"Продать "+good.label+" · "+town.quote(good,citizen.skill,false,realm.hour)+" серебра",
+                            ()->transact(realm,good,false));
+                    }
+                    icon(40,Items.GOLD_NUGGET,town.name+" · кошелёк: "+citizen.coins,null);
+                    link(43,Page.SHIP,Items.CHEST_MINECART);
+                    icon(28,Items.GOLD_INGOT,"Внести серебряную монету",()->command("bank 1"));
+                    icon(29,Items.GOLD_NUGGET,"Получить серебряную монету",()->command("mint 1"));
+                    icon(30,Items.WRITABLE_BOOK,"Взять кредит",()->command("loan"));
+                    icon(31,Items.BOOK,"Вернуть долг",()->command("repay"));
+                    icon(32,Items.SUNFLOWER,"Купить долю трактира · 30 серебра",()->command("invest"));
+                    if(town.fairUntil>realm.hour)icon(33,Items.EMERALD,"Товар ярмарки · 12 серебра",()->command("fair"));
+                    if(town.floodUntil>realm.hour)icon(34,Items.OAK_LOG,"Починить мост · 6 брёвен",()->command("repair"));
+                    if(town.id.equals("watch") && town.restoration<3)icon(35,Items.STONE_BRICKS,"Восстановить заставу",()->command("restore"));
+                }
+                case TRIPS -> {
+                    var trips=List.copyOf(realm.trips);
+                    int start=pageStart(trips.size(),18);
+                    for(int i=start;i<Math.min(start+18,trips.size());i++) {
+                        Trip t=trips.get(i); int slot=i-start;
+                        String summary="№"+t.id+" "+realm.towns.get(t.from).name+" → "+realm.towns.get(t.to).name+" · "+t.good.label+" ×"+t.load;
+                        icon(slot,Items.LEAD,summary+" · сопровождать",()->command("escort "+t.id));
+                        if(player.getStringUUID().equals(t.owner)) icon(slot+18,Items.SHIELD,"Охрана №"+t.id+" · 5 серебра",()->command("guards "+t.id));
+                    }
+                    if(trips.isEmpty()) icon(4,Items.CLOCK,"Обозы готовятся к отправлению",null);
+                    link(41,Page.SHIP,Items.CHEST_MINECART);
+                }
+                case SHIP -> {
+                    Town from=MarketCommands.local(player,realm);
+                    for(Good good:Good.values()) icon(good.ordinal(),Marches.item(good.item),
+                            (good==cargo?"✓ ":"")+good.label,()->cargo=good);
+                    icon(10,Items.BUNDLE,"Груз ×"+quantity+" · изменить",()->quantity=quantity==1?4:quantity==4?16:1);
+                    icon(12,river?Items.OAK_BOAT:Items.SADDLE,river?"Баржа · сменить":"Обоз · сменить",()->{river=!river;offset=0;});
+                    var towns=realm.towns.values().stream().filter(t->t!=from && (!river || t.riverside && from.riverside)
+                            && realm.relations(from.ruler,t.ruler)>=0).toList();
+                    int start=pageStart(towns.size(),18);
+                    for(int i=start;i<Math.min(start+18,towns.size());i++) {
+                        Town to=towns.get(i);
+                        icon(18+i-start,Items.MAP,"Отправить "+cargo.label+" ×"+quantity+" → "+to.name,
+                                ()->command("send "+to.id+" "+cargo+" "+quantity+(river?" river":" road")));
+                    }
+                    link(42,Page.TRIPS,Items.LEAD);
+                }
+                case FOUND -> {
+                    if(citizen.founded.isEmpty()) {
+                        icon(12,Items.OAK_SIGN,"Выберите свободную площадку в 256 блоках от поселений",null);
+                        icon(22,Items.BELL,"Основать здесь управляемую норманнскую деревню Millénaire",()->{Origins.found(player);feedback="Деревня основана.";});
+                    } else icon(22,Items.BELL,"Ваше поселение · "+citizen.founded,null);
+                }
+                case COUNCIL -> {
+                    var t=MarketCommands.local(player,realm);
+                    icon(4,Items.WHITE_BANNER,t.name+" · гарнизон "+t.guards,null);
+                    icon(12,Items.SHIELD,"Присягнуть гарнизону",()->command("oath"));
+                    icon(14,Items.BREAD,"Передать четыре хлеба",()->command("aid"));
+                }
+                case TALK -> {
+                    icon(4,Items.NAME_TAG,speaker,null);
+                    icon(22,Items.PAPER,speech,()->speech=lines.get(player.getRandom().nextInt(lines.size())));
+                }
+                case DISCOVERY -> {
+                    var known=new ArrayList<>(citizen.discovered);
+                    int start=pageStart(known.size(),36);
+                    for(int i=start;i<Math.min(start+36,known.size());i++) {
+                        var s=SettlementAtlas.index().byId().get(known.get(i));
+                        if(s!=null) icon(i-start,Items.FILLED_MAP,s.name()+" · X "+s.x()+" Z "+s.z(),null);
+                    }
+                }
+            }
+        } catch(IllegalArgumentException e) {feedback=e.getMessage();}
+        if(page!=Page.HOME)link(49,Page.HOME,Items.BOOK);
+        if(!feedback.isEmpty())icon(53,Items.PAPER,feedback,null);
+    }
+    private void transact(Realm realm,Good good,boolean buy) {
+        var d=Marches.ledger(player.server);
+        MarketCommands.trade(player,realm,MarketCommands.local(player,realm),realm.citizen(player.getStringUUID()),good,1,buy);
+        d.setDirty(); feedback=(buy?"Куплено: ":"Продано: ")+good.label;
+    }
+    private int pageStart(int size,int step) {
+        offset=Math.min(offset,Math.max(0,(size-1)/step*step));
+        if(offset>0)icon(45,Items.ARROW,"Назад",()->offset-=step);
+        if(offset+step<size)icon(51,Items.ARROW,"Далее",()->offset+=step);
+        return offset;
+    }
+}

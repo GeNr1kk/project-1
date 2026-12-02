@@ -1,0 +1,306 @@
+package ru.middleearth.marches;
+
+import java.util.*;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.ChatFormatting;
+import net.minecraft.commands.Commands;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.*;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.*;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import static ru.middleearth.marches.Realm.*;
+
+final class MarketCommands {
+    static final List<String> ACTIONS=List.of("window","start","found","caravans","map","market","buy","sell","journal","news","routes","send","escort","guards","land","claim","open","hire","manage","work","deposit","take","contract","invest","loan","repay","mint","bank","factions","oath","aid","war","beacon","repair","restore","companion","scout","fair","evacuate","treaty");
+    static void register(RegisterCommandsEvent e) {
+        e.getDispatcher().register(Commands.literal("marches")
+            .executes(c->run(c.getSource().getPlayerOrException(),""))
+            .then(Commands.literal("atlas").executes(c->SettlementAtlas.describe(c.getSource(),""))
+                .then(Commands.argument("waypoint",StringArgumentType.word())
+                    .suggests((c,b)->net.minecraft.commands.SharedSuggestionProvider.suggest(SettlementAtlas.index().byId().keySet(),b))
+                    .executes(c->SettlementAtlas.describe(c.getSource(),StringArgumentType.getString(c,"waypoint")))))
+            .then(Commands.literal("status").executes(c->{
+                Realm r=Marches.ledger(c.getSource().getServer()).realm;
+                c.getSource().sendSuccess(()->Component.literal("Marches: towns="+r.towns.size()+" hour="+r.hour+" trips="+r.trips.size()+" dimension="+r.dimension),false); return 1;
+            }))
+            .then(Commands.argument("action",StringArgumentType.greedyString()).suggests((ctx,b)->{
+                for(String a:ACTIONS) if(a.startsWith(b.getRemaining())) b.suggest(a);
+                return b.buildFuture();
+            }).executes(c->run(c.getSource().getPlayerOrException(),StringArgumentType.getString(c,"action")))));
+    }
+    static void say(ServerPlayer p,String text) { p.sendSystemMessage(Component.literal(text)); }
+    static void link(ServerPlayer p,String label,String command) {
+        p.sendSystemMessage(Component.literal("› "+label).withStyle(s->s.withColor(ChatFormatting.GOLD)
+            .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND,command))
+            .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,Component.literal(command)))));
+    }
+    static void row(ServerPlayer p,String title,String... entries) {
+        var line=Component.literal(title+"  ").withStyle(ChatFormatting.GRAY);
+        for(int i=0;i<entries.length;i+=2) {
+            String command="/marches "+entries[i+1];
+            line.append(Component.literal("["+entries[i]+"] ").withStyle(s->s.withColor(ChatFormatting.GOLD)
+                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND,command))
+                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,Component.literal(command)))));
+        }
+        p.sendSystemMessage(line);
+    }
+    static void menu(ServerPlayer p,Realm r) {
+        Citizen c=r.citizen(p.getStringUUID());
+        link(p,"Открыть окно поселения и караванов","/marches window");
+        say(p,"ТРАКТЫ СРЕДИЗЕМЬЯ  ·  день "+(r.hour/24+1)+"  ·  "+c.coins+" серебра");
+        row(p,"Путеводитель","Карта","map","Караваны","routes","Слухи","news","Алая книга","journal");
+        if(r.dimension.equals("lotr:middle_earth")) link(p,"Поселения на карте LOTR","/marches atlas");
+        row(p,"Управление","Рынок","market","Земля и дело","land","Договоры","contract","Фракции","factions");
+        String nearest=here(p,r)?r.nearest(p.getBlockX(),p.getBlockZ()).name:"Средиземье за порталом LOTR";
+        say(p,"Ближайший ориентир — "+nearest+".");
+    }
+    static boolean here(ServerPlayer p,Realm r) { return p.serverLevel().dimension().location().toString().equals(r.dimension); }
+    static Town local(ServerPlayer p,Realm r) {
+        require(here(p,r),"Действие доступно в "+r.dimension+".");
+        Town t=r.nearest(p.getBlockX(),p.getBlockZ());
+        require(t.distance(p.getBlockX(),p.getBlockZ())<=64,"Доберитесь до рынка. Координаты есть в /marches map.");
+        return t;
+    }
+    static int number(String[] a,int i,int min,int max) {
+        require(i<a.length,"Не хватает числового параметра.");
+        int v;
+        try { v=Integer.parseInt(a[i]); } catch(NumberFormatException e) { throw new IllegalArgumentException("Введите целое число."); }
+        require(v>=min && v<=max,"Допустимый диапазон "+min+"–"+max+"."); return v;
+    }
+    static <T extends Enum<T>> T kind(Class<T> type,String[] a,int index) {
+        require(index<a.length,"Выберите вариант: "+Arrays.toString(type.getEnumConstants()));
+        try { return Enum.valueOf(type,a[index].toUpperCase(Locale.ROOT)); }
+        catch(IllegalArgumentException ex) { throw new IllegalArgumentException("Варианты: "+Arrays.toString(type.getEnumConstants())); }
+    }
+    static Town destination(Realm r,String[] a,int i) {
+        require(i<a.length && r.towns.containsKey(a[i]),"Укажите поселение из /marches map."); return r.towns.get(a[i]);
+    }
+    static Plot plot(Citizen c,Town t) {
+        return c.plots.stream().filter(p->p.town.equals(t.id)).findFirst().orElseThrow(()->new IllegalArgumentException("Сначала приобретите участок у этого поселения."));
+    }
+    static void spend(Citizen c,int n) { require(c.coins>=n,"Не хватает серебра."); c.coins-=n; }
+
+    static int run(ServerPlayer p,String args) {
+        try { return runChecked(p,args); }
+        catch(IllegalArgumentException ex) { say(p,"✦ "+ex.getMessage()); return 0; }
+    }
+    static int runChecked(ServerPlayer p,String args) {
+        var d=Marches.ledger(p.server); Realm r=d.realm;
+        String uuid=p.getStringUUID(); Citizen c=r.citizen(uuid);
+        String[] a=args.trim().toLowerCase(Locale.ROOT).split("\\s+");
+        switch(a[0]) {
+            case "" -> menu(p,r);
+            case "window" -> TownWindow.open(p,TownWindow.Page.HOME);
+            case "start" -> {require(c.origin.isEmpty(),"Место старта уже выбрано."); TownWindow.open(p,TownWindow.Page.ORIGIN);}
+            case "found" -> TownWindow.open(p,TownWindow.Page.FOUND);
+            case "market" -> TownWindow.open(p,TownWindow.Page.TRADE);
+            case "caravans" -> TownWindow.open(p,TownWindow.Page.TRIPS);
+            case "map" -> {
+                say(p,"Торговые дворы · "+r.dimension+" · координаты X, Z");
+                for(Town v:r.towns.values()) say(p,v.name+" ("+v.id+") — "+v.x+", "+v.z+" · "+v.ruler+(v.riverside?" · пристань":""));
+            }
+            case "journal" -> {
+                say(p,"Алая книга · "+c.coins+" серебра · торговый опыт "+c.skill);
+                c.journal.forEach(s->say(p,s));
+                for(Contract k:c.contracts) say(p,"№"+k.id+" · "+r.towns.get(k.town).name+" · "+k.good.label+" ×"+k.quantity+" · следующая поставка в час "+k.next+" · срывы "+k.missed);
+                if(!c.companion.isEmpty()) say(p,"Спутник — "+c.companion);
+            }
+            case "news" -> { say(p,"Трактирные вести"); r.news.stream().skip(Math.max(0,r.news.size()-7)).forEach(s->say(p,s)); }
+            case "routes" -> {
+                for(Trip j:r.trips) inspectTrip(p,r,j);
+                if(r.trips.isEmpty()) say(p,"Обозы готовятся к отправлению.");
+                if(here(p,r)) {
+                    Town v=r.nearest(p.getBlockX(),p.getBlockZ());
+                    if(v.distance(p.getBlockX(),p.getBlockZ())<=64) for(Town to:r.towns.values()) if(to!=v && r.relations(to.ruler,v.ruler)>=0)
+                        if(v.riverside && to.riverside) row(p,to.name,"Обоз с зерном","send "+to.id+" grain 4 road","Баржа с лесом","send "+to.id+" wood 4 river");
+                        else row(p,to.name,"Везти 4 зерна","send "+to.id+" grain 4 road");
+                }
+            }
+            case "escort" -> enroll(p,r,c,a);
+            case "scout" -> { require(here(p,r),"Перейдите в Средиземье."); scout(p,r,c); }
+            default -> act(p,r,local(p,r),c,uuid,a);
+        }
+        d.setDirty(); return 1;
+    }
+    static void inspectTrip(ServerPlayer p,Realm r,Trip j) {
+        int[] at=Scenery.position(r,j,(p.server.overworld().getGameTime()-r.lastTick)/1000d);
+        say(p,"№"+j.id+" "+j.driver+" · "+r.towns.get(j.from).name+" → "+r.towns.get(j.to).name+" · "+j.good.label+" ×"+j.load
+            +" · позиция "+at[0]+", "+at[1]+" · осталось "+(j.end-r.hour)+" ч.");
+        if(j.kind==Passage.ROAD || j.kind==Passage.RIVER) link(p,"Сопровождать рейс №"+j.id,"/marches escort "+j.id);
+        if(j.owner.equals(p.getStringUUID())) link(p,"Нанять охранника за 5 серебра","/marches guards "+j.id);
+    }
+
+    private static void act(ServerPlayer p,Realm r,Town t,Citizen c,String uuid,String[] a) {
+        switch(a[0]) {
+            case "market" -> {
+                say(p,t.name+" · склад и прилавки. Малый остаток повышает цену.");
+                for(Good g:Good.values()) row(p,g.label+" · "+t.get(g),
+                        "купить "+t.quote(g,c.skill,true,r.hour),"buy "+g+" 1","продать "+t.quote(g,c.skill,false,r.hour),"sell "+g+" 1");
+                say(p,"Кошельки: мельник "+t.wallets.get("miller")+", кузнец "+t.wallets.get("smith")+", трактирщик "+t.wallets.get("innkeeper")+".");
+                row(p,"Лавка","Вложить 30 серебра","invest","Кредит","loan","Вернуть долг","repay","Внести монету","bank 1","Забрать монету","mint 1");
+                if(t.fairUntil>r.hour) link(p,"Ярмарочный мастер · купить за 12 серебра","/marches fair");
+                if(t.floodUntil>r.hour) link(p,"Починить мост · 6 брёвен","/marches repair");
+                if(t.id.equals("watch") && t.restoration<3) link(p,"Восстановить заставу · этап "+(t.restoration+1),"/marches restore");
+            }
+            case "fair" -> {
+                require(t.fairUntil>r.hour && t.fairStock>0,"Мастер уже свернул прилавок.");
+                Item item=Marches.item(t.culture.equals("shire")?"lotr:hobbit_pipe":"lotr:dwarf_steel_ingot");
+                if(item==Items.AIR) item=Items.EMERALD;
+                spend(c,12); t.wallets.merge("innkeeper",12,Integer::sum); t.fairStock--; give(p,item,1); say(p,"Покупка на ярмарке завершена.");
+            }
+            case "restore" -> {
+                require(t.id.equals("watch") && t.restoration<3,"Здесь нет незавершённой заставы.");
+                if(t.restoration==0) { remove(p,Items.OAK_LOG,6); t.projects++; t.wallets.merge("innkeeper",30,Integer::sum); }
+                if(t.restoration==1) {
+                    remove(p,Items.IRON_INGOT,4);
+                    t.residents.add(new Resident("r"+(++r.serial),"Берен","smith",t.residents.size()));
+                }
+                if(t.restoration==2) { require(!c.companion.isEmpty(),"Для командования нужен нанятый спутник."); t.guards+=2; t.garrisonBonus+=2;
+                    t.residents.add(new Resident("r"+(++r.serial),c.companion,"captain",t.residents.size())); c.companion=""; }
+                t.restoration++; c.credit(t,2); c.note("Восстановление заставы · этап "+t.restoration+" из 3."); say(p,c.journal.getLast());
+            }
+            case "buy","sell" -> trade(p,r,t,c,kind(Good.class,a,1),number(a,2,1,64),a[0].equals("buy"));
+            case "bank","mint" -> {
+                int n=number(a,1,1,64); Item coin=Marches.item("lotr:silver_coin");
+                require(coin!=Items.AIR,"Для обмена физических монет нужен LOTR DL.");
+                if(a[0].equals("bank")) { remove(p,coin,n); c.coins+=n; }
+                else { spend(c,n); give(p,coin,n); }
+                say(p,"Баланс — "+c.coins+" серебра.");
+            }
+            case "invest" -> {
+                int shares=c.investments.getOrDefault(t.id,0); require(shares<5,"Вы приобрели все доступные доли.");
+                spend(c,30); c.investments.put(t.id,shares+1); t.wallets.merge("innkeeper",30,Integer::sum);
+                say(p,"Куплена доля трактира. Выплата приходит после продажи еды жителям.");
+            }
+            case "loan" -> {
+                require(c.trust.getOrDefault(t.id,0)>=4 && c.debts.getOrDefault(t.id,0)==0,"Для кредита нужно 4 доверия и погашенный долг.");
+                require(t.treasury>=30,"В казне мало серебра."); t.treasury-=30; c.coins+=30; c.debts.put(t.id,33);
+                c.note("Заём в "+t.name+" — вернуть 33 серебра."); say(p,"Вы получили 30 серебра.");
+            }
+            case "repay" -> {
+                int debt=c.debts.getOrDefault(t.id,0); require(debt>0,"Здесь нет долга.");
+                spend(c,debt); t.treasury+=debt; c.debts.remove(t.id); c.credit(t,1); say(p,"Долг погашен.");
+            }
+            case "land","claim","open","hire","manage","work","deposit","take","contract" -> Estates.act(p,r,t,c,a);
+            case "send" -> {
+                Town dest=destination(r,a,1); Good g=kind(Good.class,a,2); int n=number(a,3,1,48);
+                Passage mode=kind(Passage.class,a,4);
+                require(mode==Passage.ROAD || mode==Passage.RIVER,"Выберите ROAD или RIVER.");
+                require(count(p,Marches.item(g.item))>=n,"Возьмите груз с собой.");
+                Plot manifest=new Plot(); manifest.add(g,n);
+                Trip trip=WorldEconomy.dispatch(r,t,dest,g,n,mode,uuid,manifest);
+                remove(p,Marches.item(g.item),n); say(p,"Нанят возница "+trip.driver+". Номер рейса "+trip.id+".");
+            }
+            case "guards" -> {
+                Trip j=findTrip(r,a); require(uuid.equals(j.owner)&&j.from.equals(t.id)&&j.guards<4 && t.guards>2,"Нельзя назначить стражу.");
+                spend(c,5); t.guards--; j.guards++; say(p,"Боец присоединился к обозу.");
+            }
+            case "factions" -> {
+                say(p,t.name+" · народ "+t.culture+" · власть "+t.ruler+" · гарнизон "+t.guards+" · лошади "+t.mounts+" · пошлина "+t.tax+" · недовольство "+t.unrest);
+                say(p,"Служба "+(allegiance(p,c).isEmpty()?"свободен":allegiance(p,c))+" · доверие "+c.trust.getOrDefault(t.id,0)+" · репутация "+standing(p,c,t));
+                row(p,"Служба","Присяга","oath","Снабжение","aid","Огонь Гондора","beacon","Нанять спутника","companion");
+                for(Town v:r.towns.values()) if(v!=t && !v.ruler.equals(t.ruler))
+                    row(p,v.name+" · отношения "+r.relations(t.ruler,v.ruler),"Посольство","treaty "+v.id);
+                for(Town other:r.towns.values()) if(other!=t && r.relations(t.ruler,other.ruler)<0) link(p,"Поход на "+other.name,"/marches war "+other.id);
+            }
+            case "oath" -> { require(allegiance(p,c).isEmpty()||allegiance(p,c).equals(t.ruler),"Вы уже принесли присягу другой стороне."); c.oath=t.ruler; c.note("Присяга местному гарнизону — "+t.ruler+"."); say(p,"Присяга гарнизону принята."); }
+            case "aid" -> { remove(p,Items.BREAD,4); t.add(Good.BREAD,4); t.localSupport=Math.min(6,t.localSupport+1); c.credit(t,3); say(p,"Дозор получил провиант. Доверие выросло."); }
+            case "war" -> {
+                require(allegiance(p,c).equals(t.ruler) && standing(p,c,t)>=6,"Нужны присяга и 6 репутации.");
+                WorldEconomy.muster(r,t,destination(r,a,1),false); say(p,"Гарнизон выступил.");
+            }
+            case "treaty" -> {
+                Town other=destination(r,a,1); require(!t.ruler.equals(other.ruler),"Выберите другую фракцию.");
+                require(c.trust.getOrDefault(t.id,0)>=4 && allegiance(p,c).equals(t.ruler),"Послу нужны местное доверие 4 и присяга.");
+                int previous=r.relations(t.ruler,other.ruler); require(previous<75,"Отношения уже союзные.");
+                spend(c,20); other.treasury+=20; r.diplomacy.put(r.key(t.ruler,other.ruler),Math.min(80,previous+25));
+                r.report(t.name+" отправило посольство в "+other.name+". Отношения улучшились."); say(p,r.news.getLast());
+            }
+            case "evacuate" -> {
+                Town dest=destination(r,a,1); require(t!=dest && dest.residents.size()<dest.housing,"В принимающем поселении нужно жильё.");
+                require(t.unrest>0 || r.trips.stream().anyMatch(j->j.kind==Passage.ARMY && j.to.equals(t.id)),"Поселение сейчас в безопасности.");
+                Resident v=t.residents.stream().filter(n->n.employer.isEmpty()).findFirst().orElseThrow(()->new IllegalArgumentException("Нет свободных переселенцев."));
+                remove(p,Items.BREAD,3); t.residents.remove(v); v.home=dest.residents.size(); dest.residents.add(v); c.credit(t,2);
+                c.note(v.name+" получил кров в "+dest.name+"."); say(p,c.journal.getLast());
+            }
+            case "beacon" -> { WorldEconomy.signal(r,t); say(p,"На огонь ответила союзная застава."); }
+            case "repair" -> { require(t.floodUntil>r.hour,"Переправа открыта."); remove(p,Items.OAK_LOG,6); t.floodUntil=r.hour; c.credit(t,4); say(p,"Мост восстановлен. Новые обозы идут прямой дорогой."); }
+            case "companion" -> {
+                require(c.companion.isEmpty(),"Спутник уже в вашем отряде."); require(t.guards>=2,"Нет свободного бойца.");
+                spend(c,18); t.guards--; c.companion=t.culture.equals("dwarves")?"Орри":"Следопыт Алвин";
+                c.note(c.companion+" присоединился в "+t.name+"."); say(p,c.companion+" теперь сопровождает вас. /marches scout — разведка.");
+            }
+            default -> throw new IllegalArgumentException("Откройте /marches для выбора действия.");
+        }
+    }
+    private static final Map<String,String> PEOPLES=Map.of("gondor","GONDOR","bree","BREE","shire","HOBBIT","dwarves","BLUE_MOUNTAINS","mordor","MORDOR");
+    static String allegiance(ServerPlayer p,Citizen c) {
+        String nativeOath=p.getPersistentData().getCompound("lotr_reputation").getString("pledge");
+        if(nativeOath.isEmpty()) return c.oath;
+        return PEOPLES.entrySet().stream().filter(e->e.getValue().equalsIgnoreCase(nativeOath)).map(Map.Entry::getKey).findFirst().orElse(nativeOath);
+    }
+    static int standing(ServerPlayer p,Citizen c,Town t) {
+        return c.standing.getOrDefault(t.ruler,0)+(int)p.getPersistentData().getCompound("lotr_reputation").getFloat(PEOPLES.getOrDefault(t.ruler,t.ruler));
+    }
+    static void scout(ServerPlayer p,Realm r,Citizen c) {
+        require(!c.companion.isEmpty(),"Нужен спутник.");
+        Town t=r.nearest(p.getBlockX(),p.getBlockZ());
+        if(c.companion.equals("Орри")) {
+            var origin=p.blockPosition();
+            for(var pos:BlockPos.betweenClosed(origin.offset(-6,-8,-6),origin.offset(6,0,6)))
+                if(p.level().getBlockState(pos).is(net.minecraft.tags.BlockTags.IRON_ORES)) { say(p,"Орри распознал рудную жилу у "+pos.toShortString()+"."); return; }
+            say(p,"Орри осмотрел кладку. Железа поблизости не видно.");
+        } else {
+            Trip best=null; double distance=Double.MAX_VALUE;
+            for(Trip j:r.trips) { int[] pos=Scenery.position(r,j,0); double n=Math.hypot(pos[0]-p.getX(),pos[1]-p.getZ()); if(n<distance){best=j;distance=n;} }
+            if(best==null) say(p,"Следов свежего обоза у "+t.name+" нет."); else inspectTrip(p,r,best);
+        }
+    }
+    static void enroll(ServerPlayer p,Realm r,Citizen c,String[] a) {
+        Trip j=findTrip(r,a);
+        require(j.kind==Passage.ROAD || j.kind==Passage.RIVER,"Здесь нет торгового обоза.");
+        require(c.escort.isEmpty() && j.escort.isEmpty(),"Охрана уже назначена.");
+        int[] pos=Scenery.position(r,j,(p.server.overworld().getGameTime()-r.lastTick)/1000d);
+        require(here(p,r) && Math.hypot(pos[0]-p.getX(),pos[1]-p.getZ())<72,"Доберитесь до обоза.");
+        c.escort=""+j.id; j.escort=p.getStringUUID(); say(p,"Вы в охране. Для выплаты встретьте обоз на последнем участке пути.");
+    }
+    static Trip findTrip(Realm r,String[] a) {
+        int id=number(a,1,1,Integer.MAX_VALUE);
+        return r.trips.stream().filter(j->j.id==id).findFirst().orElseThrow(()->new IllegalArgumentException("Рейс завершён или неизвестен."));
+    }
+    static int count(ServerPlayer p,Item item) {
+        return p.getInventory().items.stream().filter(s->s.is(item)&&s.getComponentsPatch().isEmpty()).mapToInt(ItemStack::getCount).sum();
+    }
+    static void remove(ServerPlayer p,Item item,int n) {
+        require(count(p,item)>=n,"В инвентаре нужно "+n+" обычных предметов.");
+        int left=n;
+        for(ItemStack s:p.getInventory().items) if(s.is(item)&&s.getComponentsPatch().isEmpty()) {
+            int take=Math.min(left,s.getCount()); s.shrink(take); left-=take; if(left==0) break;
+        }
+        p.getInventory().setChanged();
+    }
+    static void give(ServerPlayer p,Item item,int n) {
+        ItemStack stack=new ItemStack(item,n);
+        if(!p.getInventory().add(stack)) p.drop(stack,false);
+    }
+    static void trade(ServerPlayer p,Realm r,Town t,Citizen c,Good g,int n,boolean buying) {
+        Item item=Marches.item(g.item); String shop=t.merchant(g);
+        require(!buying || t.get(g)>=n,"На прилавке мало товара.");
+        require(buying || count(p,item)>=n,"Возьмите товар с собой.");
+        int total=0,initial=t.get(g);
+        // Quote each marginal unit so splitting a stack yields the same price.
+        for(int i=0;i<n;i++) { total+=t.quote(g,c.skill,buying,r.hour); t.add(g,buying?-1:1); }
+        t.goods.put(g,initial);
+        if(buying) {
+            spend(c,total); t.wallets.merge(shop,total,Integer::sum); t.add(g,-n); give(p,item,n);
+        } else {
+            require(t.wallets.get(shop)>=total,"У этого купца закончились деньги.");
+            remove(p,item,n); t.add(g,n); t.wallets.merge(shop,-total,Integer::sum); c.coins+=total;
+        }
+        c.skill=Math.min(60,c.skill+1); say(p,(buying?"Куплено":"Продано")+" — "+g.label+" ×"+n+" за "+total+". Баланс "+c.coins+".");
+    }
+}

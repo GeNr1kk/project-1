@@ -1,0 +1,37 @@
+param(
+    [string]$ServerDir = '.lab',
+    [string]$Jdk = $env:JAVA_HOME
+)
+$ErrorActionPreference = 'Stop'
+if (!$Jdk) { $Jdk = Join-Path $env:APPDATA '.minecraft/runtime/java-runtime-delta/windows/java-runtime-delta' }
+$project = Split-Path -Parent $PSScriptRoot
+Set-Location -LiteralPath $project
+$libraries = Join-Path (Resolve-Path -LiteralPath $ServerDir) 'libraries'
+$neo = Join-Path $libraries 'net/neoforged/neoforge/21.1.250'
+$game = Join-Path $libraries 'net/minecraft/server/1.21.1-20240808.144430'
+$jars = @("$neo/neoforge-21.1.250-server.jar", "$game/server-1.21.1-20240808.144430-srg.jar", "$neo/neoforge-21.1.250-universal.jar")
+$jars += @(Get-ChildItem -LiteralPath $libraries -Filter '*.jar' -Recurse | Where-Object { $_.FullName -notmatch '[\\/]net[\\/]minecraft[\\/]server[\\/]' } | ForEach-Object FullName)
+$mill = Join-Path $ServerDir 'mods/millenaire-9.1.1.jar'
+if (!(Test-Path $mill)) { throw 'Place Millenaire 9.1.1 in the test server mods directory for compilation.' }
+$lotr = Join-Path $ServerDir 'mods/lotr-Release.jar'
+$classpath = ($jars + (Resolve-Path $mill).Path + (Resolve-Path $lotr).Path) -join [IO.Path]::PathSeparator
+$out = 'build/classes-local'
+New-Item -ItemType Directory -Force $out,build/libs | Out-Null
+function Compile-Sources($src, $dest, $cp) {
+    $files = @(Get-ChildItem -Path $src -Recurse -Filter '*.java' | ForEach-Object { '"' + $_.FullName.Replace('\','/') + '"' })
+    $params = @('--release','21','-encoding','UTF-8','-proc:none','-d',$dest,'-classpath',('"' + $cp.Replace('\','/') + '"')) + $files
+    # JDK argument files use the system locale on Windows; use relative paths for project sources.
+    $params | ForEach-Object { $_.Replace(($project.Replace('\','/')+'/'),'') } | Set-Content -Encoding utf8NoBOM build/javac.args
+    & "$Jdk/bin/javac.exe" '@build/javac.args'
+    if ($LASTEXITCODE) { throw 'Java compilation failed' }
+}
+Compile-Sources 'src/main/java' $out $classpath
+& "$Jdk/bin/jar.exe" --create --file build/libs/middle-earth-marches-0.3.0.jar -C $out . -C src/main/resources .
+if ($LASTEXITCODE) { throw 'JAR packaging failed' }
+if (Test-Path 'src/test/java/ru/middleearth/marches/EconomyTest.java') {
+    New-Item -Type Directory -Force build/tests | Out-Null
+    Compile-Sources 'src/test/java' 'build/tests' "$out;$classpath"
+    $gson = (Get-ChildItem -Path "$libraries/com/google/code/gson/gson/*/gson-*.jar" | Select-Object -First 1).FullName
+    & "$Jdk/bin/java.exe" -ea -cp "build/tests;$out;$gson" ru.middleearth.marches.EconomyTest
+    if ($LASTEXITCODE) { throw 'Economy regression failed' }
+}

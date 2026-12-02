@@ -1,0 +1,169 @@
+package ru.middleearth.marches;
+
+import java.util.*;
+
+final class Realm {
+    enum Good {
+        GRAIN("зерно", "minecraft:wheat", 4), FLOUR("мука", "marches:flour", 7),
+        BREAD("хлеб", "minecraft:bread", 10), WOOD("брёвна", "minecraft:oak_log", 5),
+        STONE("камень", "minecraft:cobblestone", 3), ORE("руда", "minecraft:raw_iron", 8),
+        TOOLS("инструменты", "minecraft:iron_ingot", 12), WOOL("шерсть", "minecraft:white_wool", 6),
+        LEATHER("кожа", "minecraft:leather", 8);
+        final String label, item;
+        final int base;
+        Good(String label, String item, int base) { this.label=label; this.item=item; this.base=base; }
+    }
+    enum Trade {
+        MILL("мельница", Good.GRAIN, Good.FLOUR, "grindstone"),
+        FORGE("кузница", Good.ORE, Good.TOOLS, "blast_furnace"),
+        SHOP("лавка", Good.FLOUR, Good.BREAD, "barrel"),
+        STABLE("конюшня", Good.GRAIN, null, "hay_block"),
+        INN("постоялый двор", Good.BREAD, null, "smoker");
+        final String label, station;
+        final Good input, output;
+        Trade(String label, Good input, Good output, String station) {
+            this.label=label; this.input=input; this.output=output; this.station=station;
+        }
+    }
+    static class Stock {
+        Map<Good,Integer> goods = new EnumMap<>(Good.class);
+        int get(Good g) { return goods.getOrDefault(g,0); }
+        void add(Good g,int n) {
+            int total = Math.addExact(get(g),n);
+            require(total >= 0, "На складе мало товара.");
+            goods.put(g,total);
+        }
+    }
+    static class Resident {
+        String id, name, job, employer="";
+        int home;
+        Resident(String id,String name,String job,int home) {
+            this.id=id; this.name=name; this.job=job; this.home=home;
+        }
+    }
+    static class Town extends Stock {
+        String id, name, culture, ruler;
+        int x,z, guards=8, treasury=600, projects, built, garrisonBonus, tax=1, housing=6;
+        int floodUntil, fairUntil, harvest=0, mine, unrest, truceUntil, beaconUntil, localSupport;
+        int bannerY=Integer.MIN_VALUE; boolean riverside, external, fixedCity, cityCache; int warehouseX, warehouseY=Integer.MIN_VALUE, warehouseZ; int lastExchange=-1, restoration, fairStock, mounts;
+        List<Resident> residents=new ArrayList<>();
+        Map<String,Integer> wallets=new HashMap<>();
+        private Town() {} // Gson applies field defaults to older saves.
+        Town(String id,String name,String culture,int x,int z,boolean river) {
+            this.id=id; this.name=name; this.culture=culture; ruler=culture; this.x=x; this.z=z; riverside=river;
+            for (Good g:Good.values()) add(g,18);
+            for (String role: List.of("miller","smith","innkeeper")) wallets.put(role,160);
+        }
+        int distance(int px,int pz) { return (int)Math.hypot((double)x-px,(double)z-pz); }
+        String merchant(Good g) {
+            return switch(g) { case GRAIN,FLOUR -> "miller"; case TOOLS,STONE,ORE -> "smith"; default -> "innkeeper"; };
+        }
+        int quote(Good g,int skill,boolean buy,int hour) {
+            int scarcity=Math.clamp(35-get(g),-24,36);
+            int price=Math.max(2,g.base+(g.base*scarcity)/48);
+            if(buy) return Math.max(2,price+2+tax-Math.min(2,skill/20)-(fairUntil>hour?1:0));
+            return Math.max(1,price-2+Math.min(1,skill/20));
+        }
+    }
+    static class Plot extends Stock {
+        String town, worker="";
+        int x,y,z; boolean watermill;
+        Trade trade;
+        boolean manager;
+    }
+    enum Terms { SUPPLY, PURCHASE, FREIGHT }
+    static class Contract {
+        int id, quantity, price, next, period, ends, delivered, missed;
+        String town;
+        Good good;
+        Terms terms;
+    }
+    static class Citizen {
+        int coins=100, skill, sorties;
+        String oath="", escort="", companion="", race="", origin="", founded="";
+        boolean choosingOrigin;
+        Set<String> discovered=new LinkedHashSet<>();
+        Map<String,Integer> debts=new HashMap<>();
+        Map<String,Integer> trust=new HashMap<>(), standing=new HashMap<>(), investments=new HashMap<>();
+        List<Plot> plots=new ArrayList<>();
+        List<Contract> contracts=new ArrayList<>();
+        List<String> journal=new ArrayList<>();
+        void note(String s) { append(journal,s,18); }
+        void credit(Town t,int v) {
+            trust.merge(t.id,v,(a,b)->Math.clamp(a+b,-100,100));
+            standing.merge(t.ruler,v,(a,b)->Math.clamp(a+b,-100,100));
+        }
+    }
+    enum Passage { ROAD, RIVER, ARMY, RELIEF }
+    static class Trip {
+        int id,start,end,load,guards,price,paid,leg;
+        String from,to,owner="",driver,escort="", faction="";
+        boolean riskResolved, escorted;
+        Good good;
+        Passage kind;
+        double progress(double hour) { return Math.clamp((hour-start)/(end-start),0,1); }
+    }
+
+    int hour, serial, schema=1;
+    long lastTick;
+    String dimension;
+    Map<String,Town> towns=new LinkedHashMap<>();
+    Map<String,Citizen> citizens=new HashMap<>();
+    List<Trip> trips=new ArrayList<>();
+    Map<String,Integer> diplomacy=new HashMap<>();
+    List<String> news=new ArrayList<>();
+    static void require(boolean condition,String message) { if(!condition) throw new IllegalArgumentException(message); }
+    static void append(List<String> list,String s,int limit) {
+        if(list.size()>=limit) list.removeFirst();
+        list.add(s);
+    }
+    void report(String s) { append(news,"День "+(hour/24+1)+", "+hour%24+" ч. "+s,24); }
+    Citizen citizen(String uuid) { return citizens.computeIfAbsent(uuid,k->new Citizen()); }
+    Town nearest(int x,int z) { return towns.values().stream().min(Comparator.comparingInt(t->t.distance(x,z))).orElseThrow(); }
+    String key(String a,String b) { return a.compareTo(b)<0?a+"|"+b:b+"|"+a; }
+    int relations(String a,String b) { return a.equals(b)?100:diplomacy.getOrDefault(key(a,b),a.equals("mordor")||b.equals("mordor")?-60:20); }
+    void found(boolean middleEarth,int x,int z) {
+        dimension=middleEarth?"lotr:middle_earth":"minecraft:overworld";
+        town("shire","Ширский рынок","shire",x,z,0,0,true);
+        town("bree","Торжище Бри","bree",x,z,middleEarth?13440:180,middleEarth?512:32,false);
+        town("halls","Чертоги Синих гор","dwarves",x,z,middleEarth?-23680:-160,middleEarth?-14080:96,false);
+        town("ford","Гондорская переправа","gondor",x,z,middleEarth?79360:320,middleEarth?75520:112,true);
+        town("watch","Дозор Итилиэна","gondor",x,z,middleEarth?80640:396,middleEarth?74880:32,false);
+        town("ash","Мордорский редут","mordor",x,z,middleEarth?98560:512,middleEarth?62720:128,false);
+        towns.get("shire").add(Good.GRAIN,60);
+        towns.get("bree").fixedCity=middleEarth;
+        towns.get("bree").add(Good.TOOLS,28);
+        towns.get("halls").add(Good.ORE,35);
+        addHarbour();
+        report("Из Шира в Бри отправляют хлебное зерно.");
+    }
+    void addHarbour() {
+        if(towns.containsKey("quay")) return;
+        Town ford=towns.get("ford");
+        boolean real=dimension.equals("lotr:middle_earth");
+        town("quay","Пристань Андуина","gondor",ford.x,ford.z,real?1152:40,real?1792:120,true);
+        towns.get("shire").riverside=false;
+    }
+    void openMine() {
+        if(towns.containsKey("mine")) return;
+        Town halls=towns.get("halls");
+        town("mine","Лагерь старателей","dwarves",halls.x,halls.z,96,72,false);
+        Town camp=towns.get("mine"); camp.goods.clear(); camp.add(Good.ORE,24);
+        camp.housing=4; camp.guards=2; camp.treasury=300;
+        camp.residents.removeIf(v->v.job.equals("miller") || v.job.equals("smith"));
+    }
+    void town(String id,String name,String culture,int x,int z,int dx,int dz,boolean river) {
+        Town t=new Town(id,name,culture,x+dx,z+dz,river);
+        towns.put(id,t);
+        String[] names=switch(culture) {
+            case "shire" -> new String[]{"Мило","Белла","Роза","Том"};
+            case "dwarves" -> new String[]{"Борин","Диса","Нарви","Фрар"};
+            case "mordor" -> new String[]{"Луг","Музг","Шаграт","Гриш"};
+            default -> new String[]{"Эдрик","Ивор","Алвин","Мара"};
+        };
+        String[] jobs={"farmer","builder","miller","smith"};
+        for(int i=0;i<jobs.length;i++) t.residents.add(new Resident("r"+(++serial),names[i],jobs[i],i));
+    }
+}
+
+
