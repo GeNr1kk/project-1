@@ -41,12 +41,13 @@ public final class AtlasFeature extends Feature<NoneFeatureConfiguration> {
         if(!level.getLevel().dimension().location().toString().equals("lotr:middle_earth")) return false;
         int cx=ctx.origin().getX()>>4, cz=ctx.origin().getZ()>>4;
         var sites=SettlementAtlas.index().byChunk().get(net.minecraft.world.level.ChunkPos.asLong(cx,cz));
-        if(sites==null || SettlementAtlas.nativeChunk(cx,cz)) return false;
-        for(Site site:sites) new District(ctx,site).placeChunk(cx,cz);
+        boolean underground=Underways.place(ctx,cx,cz);
+        if(sites==null || SettlementAtlas.nativeChunk(cx,cz) || lotr.modern.world.l.R(cx,cz)) return underground;
+        for(Site site:sites) if(StaticMap.villageAllowed(site)) new District(ctx,site).placeChunk(cx,cz);
         return true;
     }
 
-    record Terrain(int rotation,int centerY,double slopeX,double slopeZ) {}
+    record Terrain(int rotation,int centerY) {}
     private static final Map<ServerLevel,Map<Site,Terrain>> terrainByLevel=new WeakHashMap<>();
     private static synchronized Map<Site,Terrain> terrainCache(ServerLevel level) {
         return terrainByLevel.computeIfAbsent(level,key->new ConcurrentHashMap<>());
@@ -57,12 +58,11 @@ public final class AtlasFeature extends Feature<NoneFeatureConfiguration> {
         final Site site;
         final Materials m;
         final int radius,rotation,centerY;
-        final double slopeX,slopeZ;
         final BlockPos.MutableBlockPos pos=new BlockPos.MutableBlockPos();
         District(FeaturePlaceContext<?> ctx,Site site) {
             this.world=ctx.level(); this.site=site; m=PALETTES.get(site.style()); radius=site.plan().radius;
             Terrain terrain=terrainCache(world.getLevel()).computeIfAbsent(site,key->sample(ctx));
-            rotation=terrain.rotation; centerY=terrain.centerY; slopeX=terrain.slopeX; slopeZ=terrain.slopeZ;
+            rotation=terrain.rotation; centerY=terrain.centerY;
         }
         private Terrain sample(FeaturePlaceContext<?> ctx) {
             int direction=Math.floorMod(site.id().hashCode(),4);
@@ -78,21 +78,15 @@ public final class AtlasFeature extends Feature<NoneFeatureConfiguration> {
                 }
             }
             int center=height(ctx,site.x(),site.z());
-            double sx=slope(height(ctx,site.x()+radius,site.z())-height(ctx,site.x()-radius,site.z()));
-            double sz=slope(height(ctx,site.x(),site.z()+radius)-height(ctx,site.x(),site.z()-radius));
-            return new Terrain(direction,center,sx,sz);
+            return new Terrain(direction,center);
         }
         int height(FeaturePlaceContext<?> ctx,int x,int z) {
             var level=world.getLevel();
             return Math.clamp(ctx.chunkGenerator().getBaseHeight(x,z,Heightmap.Types.WORLD_SURFACE_WG,world,
                 level.getChunkSource().randomState())-1,world.getMinBuildHeight()+3,world.getMaxBuildHeight()-36);
         }
-        double slope(int delta) { return Math.clamp(delta/(2.0*radius),-.14,.14); }
         int grade(int u,int v) {
-            int dx=switch(rotation){case 1->-v;case 2->-u;case 3->v;default->u;};
-            int dz=switch(rotation){case 1->u;case 2->-v;case 3->-u;default->v;};
-            int descent=site.plan()==Plan.HALL?Math.min(7,Math.max(0,5-v)/2):0;
-            return centerY+(int)Math.round(dx*slopeX+dz*slopeZ)-descent;
+            return centerY-(site.plan()==Plan.HALL?Math.min(7,Math.max(0,5-v)/2):0);
         }
         Direction facing(Direction dir) { for(int i=0;i<rotation;i++) dir=dir.getClockWise(); return dir; }
         void placeChunk(int cx,int cz) {
@@ -128,6 +122,8 @@ public final class AtlasFeature extends Feature<NoneFeatureConfiguration> {
             int au=Math.abs(u),av=Math.abs(v);
             int edge=Math.max(au,av);
             Plan plan=site.plan();
+            if(edge<radius-1 && plan!=Plan.RUIN && plan!=Plan.HALL)
+                base(x,z,grade(u,v),Blocks.GRASS_BLOCK);
             if(plan==Plan.GATE && Math.abs(v-14)<=3 && au<=12) {
                 int sill=grade(0,14);
                 if(au<=3) {
@@ -165,6 +161,11 @@ public final class AtlasFeature extends Feature<NoneFeatureConfiguration> {
             }
             if(au<=6 && av<=6) {
                 int y=grade(u,v); base(x,z,y,m.paving);
+                if((plan==Plan.CITY || plan==Plan.PORT) && au>=3 && au<=5 && av<=2) {
+                    if(au==5 && av==2) fill(x,z,y+1,y+3,m.trim);
+                    put(x,y+4,z,v%2==0?Blocks.WHITE_WOOL:site.style()==Style.GONDOR?Blocks.BLUE_WOOL:Blocks.GREEN_WOOL);
+                    if(au==4 && av<2) put(x,y+1,z,v==0?Blocks.BARREL:Blocks.SPRUCE_SLAB);
+                }
                 if(au==5 && av==5) { fill(x,z,y+1,y+2,m.trim); put(x,y+3,z,Blocks.LANTERN); }
                 return;
             }
@@ -252,7 +253,17 @@ public final class AtlasFeature extends Feature<NoneFeatureConfiguration> {
                     }
                 } else if(!frame && ((au==width && v%4==0)||(av==depth && u%4==0))) put(x,y+2,z,Blocks.GLASS);
             } else if(!hall) {
-                if(u==1-width && v==1-depth) put(x,y+1,z,Blocks.CRAFTING_TABLE);
+                if(u==1-width && v==1-depth) {
+                    Block bench=switch(Math.floorMod(x/7+z/5,5)) {
+                        case 0->Blocks.LOOM;case 1->Blocks.CARTOGRAPHY_TABLE;case 2->Blocks.SMITHING_TABLE;
+                        case 3->Blocks.FLETCHING_TABLE;default->Blocks.CRAFTING_TABLE;
+                    };
+                    put(x,y+1,z,bench);
+                }
+                if(u==width-1 && v==depth-1) {
+                    put(x,y+1,z,Blocks.FURNACE);fill(x,z,y+2,y+eaves+3,m.trim);
+                }
+                if(u==width-2 && v==depth-1) put(x,y+1,z,Blocks.BARREL);
                 if(u==width-1 && v==1-depth) {
                     put(x,y+1,z,Blocks.CHEST);
                     net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(world,world.getRandom(),new BlockPos(x,y+1,z),CityStores.LOOT);

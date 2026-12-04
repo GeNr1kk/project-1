@@ -141,7 +141,7 @@ final class TownWindow extends ChestMenu {
                 }
                 case FOUND -> {
                     if(citizen.founded.isEmpty()) {
-                        icon(12,Items.OAK_SIGN,"Выберите свободную площадку в 256 блоках от поселений",null);
+                        icon(12,Items.OAK_SIGN,"Оставьте 300 блоков до стен города и 256 до соседней деревни",null);
                         icon(22,Items.BELL,"Основать здесь управляемую норманнскую деревню Millénaire",()->{Origins.found(player);feedback="Деревня основана.";});
                     } else icon(22,Items.BELL,"Ваше поселение · "+citizen.founded,null);
                 }

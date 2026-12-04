@@ -110,6 +110,7 @@ final class Scenery {
                 }
             }
             for(ServerPlayer p:level.players()) {
+                if(StaticMap.middleEarth(level)) cityCrowd(level,p,actors);
                 Citizen c=r.citizens.get(p.getStringUUID());
                 if(c!=null && !c.companion.isEmpty()) {
                     add(actors,"companion_"+p.getStringUUID(),c.companion.equals("Орри")?"lotr:dwarf_warrior":"lotr:bree_guard",
@@ -158,6 +159,41 @@ final class Scenery {
     private static void add(Map<String,Actor> map,String key,String type,String name,int x,int z,String group) {
         map.put("mar_"+key,new Actor("mar_"+key,type,name,x,z,"marches_"+group));
     }
+    private static void cityCrowd(ServerLevel level,ServerPlayer player,Map<String,Actor> actors) {
+        int px=player.getBlockX(),pz=player.getBlockZ();
+        for(int gx=Math.floorDiv(px-55,20);gx<=Math.floorDiv(px+55,20);gx++)
+            for(int gz=Math.floorDiv(pz-55,20);gz<=Math.floorDiv(pz+55,20);gz++) {
+                int x=gx*20+8,z=gz*20+8;
+                if(!level.hasChunk(x>>4,z>>4) || Math.hypot(x-px,z-pz)>58)continue;
+                boolean minas=lotr.modern.world.l.R(x>>4,z>>4) && lotr.modern.world.a.B(x,z)>=1;
+                var nativeSite=lotr.modern.world.genst.b.V(x>>4,z>>4);
+                var nearby=SettlementAtlas.index().byChunk().getOrDefault(net.minecraft.world.level.ChunkPos.asLong(x>>4,z>>4),List.of());
+                var site=nearby.stream().filter(t->t.plan()==SettlementAtlas.Plan.CITY || t.plan()==SettlementAtlas.Plan.PORT).findFirst();
+                if(!minas && (nativeSite==null || nativeSite.afb.equals("hobbiton")) && site.isEmpty())continue;
+                String district=minas?"minas_tirith":site.map(SettlementAtlas.Site::id).orElseGet(()->nativeSite.afb);
+                String type=minas?"lotr:gondor_soldier":"minecraft:villager";
+                if(Math.floorMod(gx+gz,4)!=0)type="minecraft:villager";
+                add(actors,"crowd_"+district+"_"+gx+"_"+gz,type,type.equals("minecraft:villager")?"Горожанин":"Дозор",
+                        x,z,"town_"+district);
+            }
+    }
+    private static BlockPos cityStreet(ServerLevel level,int x,int z) {
+        ServerPlayer player=level.players().stream().min(Comparator.comparingDouble(p->Math.hypot(p.getX()-x,p.getZ()-z))).orElse(null);
+        if(player==null)return null;
+        var pos=new BlockPos.MutableBlockPos();
+        for(int dy=0;dy<=12;dy++)for(int sign:dy==0?new int[]{0}:new int[]{-1,1})
+            for(int offset:new int[]{0,-3,3,-6,6}) {
+                int y=player.getBlockY()+dy*sign;
+                pos.set(x+offset,y-1,z);
+                if(!level.hasChunkAt(pos))continue;
+                var floor=level.getBlockState(pos);
+                if(!floor.isFaceSturdy(level,pos,net.minecraft.core.Direction.UP) || floor.is(net.minecraft.tags.BlockTags.LEAVES)
+                        || floor.is(net.minecraft.tags.BlockTags.LOGS) || floor.is(net.minecraft.tags.BlockTags.STAIRS))continue;
+                pos.move(0,1,0);
+                if(level.getBlockState(pos).isAir() && level.getBlockState(pos.above()).isAir())return pos.immutable();
+            }
+        return null;
+    }
     private static void reconcile(ServerLevel level,Map<String,Actor> desired) {
         Set<Entity> visible=new HashSet<>();
         for(ServerPlayer p:level.players()) visible.addAll(level.getEntities((Entity)null,p.getBoundingBox().inflate(112,300,112),e->e.getTags().contains("marches_actor")));
@@ -168,7 +204,7 @@ final class Scenery {
         }
         int spawnBudget=8;
         for(Actor a:desired.values()) {
-            BlockPos at=surface(level,a.x,a.z);
+            BlockPos at=a.key.startsWith("mar_crowd_")?cityStreet(level,a.x,a.z):surface(level,a.x,a.z);
             if(at==null || !near(level,a.x,a.z,92)) continue;
             Entity e=existing.get(a.key);
             if(e==null) {
@@ -215,6 +251,7 @@ final class Scenery {
     }
     private static boolean build(ServerLevel l,Realm r,Town t) {
         if(t.fixedCity || t.external) return false;
+        if(StaticMap.middleEarth(l) && StaticMap.nearCity(t.x-65,t.z-65,t.x+65,t.z+65,300))return false;
         int margin=SettlementAtlas.index().byId().containsKey(t.id)?42:14;
         for(int attempt=0;attempt<24;attempt++) {
             int side=attempt%4, spread=10+(attempt/4)*7;

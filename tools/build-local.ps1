@@ -29,7 +29,7 @@ function Compile-Sources($src, $dest, $cp) {
     if ($LASTEXITCODE) { throw 'Java compilation failed' }
 }
 Compile-Sources 'src/main/java' $out $classpath
-& "$Jdk/bin/jar.exe" --create --file build/libs/middle-earth-marches-0.3.1.jar -C $out . -C src/main/resources .
+& "$Jdk/bin/jar.exe" --create --file build/libs/middle-earth-marches-0.4.0.jar -C $out . -C src/main/resources .
 if ($LASTEXITCODE) { throw 'JAR packaging failed' }
 if (Test-Path 'src/test/java/ru/middleearth/marches/EconomyTest.java') {
     New-Item -Type Directory -Force build/tests | Out-Null

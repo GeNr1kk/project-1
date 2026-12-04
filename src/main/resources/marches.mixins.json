@@ -1,0 +1,3 @@
+{"required":true,"minVersion":"0.8","package":"ru.middleearth.marches.mixin","compatibilityLevel":"JAVA_21","mixins":["MiddleEarthSeed","CityBoundary","OreBoundary","CityFinish","SettlementSpacing","VillageSpacing","LegacyPalette","LegacySettlement"],"injectors":{"defaultRequire":1}}
+
+

@@ -81,7 +81,7 @@ final class Origins {
         require(ModList.get().isLoaded("millenaire"),"Для основания нужен Millénaire.");
         require(r.nearest(p.getBlockX(),p.getBlockZ()).distance(p.getBlockX(),p.getBlockZ())>=256,"Отойдите от поселения минимум на 256 блоков.");
         for(var site:SettlementAtlas.index().byId().values())
-            require(Math.hypot(site.x()-p.getX(),site.z()-p.getZ())>=256,"Слишком близко метка атласа.");
+            require(!StaticMap.villageAllowed(site) || Math.hypot(site.x()-p.getX(),site.z()-p.getZ())>=256,"Слишком близко метка атласа.");
         var level=p.serverLevel(); var pos=p.blockPosition();
         for(int x=(pos.getX()-80)>>4;x<=(pos.getX()+80)>>4;x++) for(int z=(pos.getZ()-80)>>4;z<=(pos.getZ()+80)>>4;z++)
             require(!SettlementAtlas.nativeChunk(x,z),"Здесь находится город LOTR.");

@@ -85,7 +85,7 @@ final class SettlementAtlas {
                 player.sendSystemMessage(Component.literal("Открыто место · ").append(Component.translatable("lotr.waypoint."+site.id)));
                 data.setDirty();
             }
-            if(site.plan==Plan.RUIN || data.realm.towns.containsKey(site.id)) continue;
+            if(!StaticMap.villageAllowed(site) || site.plan==Plan.RUIN || data.realm.towns.containsKey(site.id)) continue;
             String culture=switch(site.style) {
                 case SHIRE -> "shire"; case DWARVEN -> "dwarves"; case SHADOW -> "mordor";
                 case NORTH -> "bree"; default -> site.style.name().toLowerCase(Locale.ROOT);
@@ -105,7 +105,7 @@ final class SettlementAtlas {
             source.sendFailure(Component.literal("Для атласа нужна карта LOTR DL.")); return 0;
         }
         if(value.isBlank() || value.matches("[0-9]{1,3}")) {
-            long generated=sites.values().stream().filter(s->s.plan!=Plan.NATIVE).count();
+            long generated=sites.values().stream().filter(s->s.plan!=Plan.NATIVE && StaticMap.villageAllowed(s)).count();
             int pages=(sites.size()+11)/12, page=value.isBlank()?1:Integer.parseInt(value);
             if(page<1 || page>pages) { source.sendFailure(Component.literal("Страницы 1–"+pages)); return 0; }
             source.sendSuccess(()->Component.literal("Атлас Средиземья · "+sites.size()+" меток, застройка дополнения у "+generated+" · "+page+"/"+pages),false);
@@ -121,7 +121,7 @@ final class SettlementAtlas {
         String plan=switch(site.plan) {
             case NATIVE -> "Застройка LOTR DL";
             case CITY -> "Город за стенами";
-            case VILLAGE -> "Деревня";
+            case VILLAGE -> StaticMap.villageAllowed(site)?"Деревня":"Путевая метка на открытой местности";
             case PORT -> "Порт с причалом";
             case FORT -> "Крепость";
             case GATE -> "Укреплённые ворота";

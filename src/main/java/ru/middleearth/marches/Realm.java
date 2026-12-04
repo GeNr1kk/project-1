@@ -147,7 +147,12 @@ final class Realm {
     void openMine() {
         if(towns.containsKey("mine")) return;
         Town halls=towns.get("halls");
-        town("mine","Лагерь старателей","dwarves",halls.x,halls.z,96,72,false);
+        int dx=96,dz=72;
+        if(dimension.equals("lotr:middle_earth")) {
+            dx=1024; dz=512;
+            while(StaticMap.nearCity(halls.x+dx-65,halls.z+dz-65,halls.x+dx+65,halls.z+dz+65,300))dx+=512;
+        }
+        town("mine","Лагерь старателей","dwarves",halls.x,halls.z,dx,dz,false);
         Town camp=towns.get("mine"); camp.goods.clear(); camp.add(Good.ORE,24);
         camp.housing=4; camp.guards=2; camp.treasury=300;
         camp.residents.removeIf(v->v.job.equals("miller") || v.job.equals("smith"));
