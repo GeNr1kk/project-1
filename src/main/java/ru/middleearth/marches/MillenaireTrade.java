@@ -58,7 +58,17 @@ final class MillenaireTrade {
     static void balance(ServerLevel level,Town t,BuildingInventory inventory) {
         for(Good g:List.of(Good.GRAIN,Good.BREAD,Good.STONE,Good.WOOD,Good.WOOL,Good.ORE)) {
             var item=Marches.item(g.item); int held=inventory.getCount(level,item);
-            if(held<16 && t.get(g)>0) t.add(g,-inventory.add(level,item,Math.min(t.get(g),16-held)));
+            int forBuilding=0;
+            if(t.villageProject!=null && t.villageProject.wood==0) {
+                forBuilding=switch(g) {case WOOD -> 12; case STONE -> 8; case BREAD -> 4; default -> 0;};
+            }
+            if(t.get(g)<forBuilding && held>0) {
+                int drawn=inventory.remove(level,item,Math.min(held,forBuilding-t.get(g)));
+                t.add(g,drawn);
+                held-=drawn;
+            }
+            int surplus=t.get(g)-forBuilding;
+            if(held<16 && surplus>0) t.add(g,-inventory.add(level,item,Math.min(surplus,16-held)));
             if(held>24 && t.get(g)<32) t.add(g,inventory.remove(level,item,Math.min(held-24,32-t.get(g))));
         }
     }

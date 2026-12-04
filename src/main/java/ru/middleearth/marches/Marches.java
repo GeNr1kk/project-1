@@ -3,6 +3,7 @@ package ru.middleearth.marches;
 import com.google.gson.Gson;
 import com.mojang.logging.LogUtils;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -80,6 +81,18 @@ public final class Marches {
             d.realm.lastTick=s.overworld().getGameTime(); d.setDirty();
         }
         if(!d.realm.towns.containsKey("quay")) { d.realm.addHarbour(); d.setDirty(); }
+        if("lotr:middle_earth".equals(d.realm.dimension) && ModList.get().isLoaded("lotr")) {
+            d.realm.localBakeryEnabled=ModList.get().isLoaded("millenaire");
+            for(String id:List.of(MinasBakery.CITY,"bywater")) {
+                if(!d.realm.towns.containsKey(id)) SettlementAtlas.register(SettlementAtlas.index().byId().get(id),d);
+            }
+        }
+        var bywater=d.realm.towns.get("bywater");
+        if(bywater!=null && !bywater.villageProjectsInitialized) {
+            bywater.millOperating=bywater.built>=2;
+            bywater.villageProjectsInitialized=true;
+            d.setDirty();
+        }
         return d;
     }
     private static void tick(ServerTickEvent.Post e) {

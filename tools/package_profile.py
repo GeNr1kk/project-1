@@ -1,11 +1,10 @@
 """Create a local CurseForge import profile. Third-party mod files resolve by project/file ID."""
-import hashlib
 import json
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 
 root = Path(__file__).resolve().parents[1]
-version = "0.4.1"
+version = "0.5.0-pilot.1"
 jar = root / "build" / "libs" / f"middle-earth-marches-{version}.jar"
 manifest = {
     "manifestType": "minecraftModpack",
@@ -36,5 +35,9 @@ with ZipFile(out, "w", ZIP_DEFLATED) as profile:
 with ZipFile(out) as profile:
     assert profile.testzip() is None
     with profile.open(f"overrides/mods/{jar.name}") as embedded, jar.open("rb") as source:
-        assert hashlib.file_digest(embedded, "sha256").digest() == hashlib.file_digest(source, "sha256").digest()
+        while chunk := source.read(1024 * 1024):
+            if embedded.read(len(chunk)) != chunk:
+                raise ValueError("Embedded JAR differs from the build output")
+        if embedded.read(1):
+            raise ValueError("Embedded JAR contains trailing data")
 print(out.name)

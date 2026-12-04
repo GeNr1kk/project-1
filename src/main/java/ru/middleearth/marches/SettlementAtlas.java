@@ -85,15 +85,19 @@ final class SettlementAtlas {
                 player.sendSystemMessage(Component.literal("Открыто место · ").append(Component.translatable("lotr.waypoint."+site.id)));
                 data.setDirty();
             }
-            if(!StaticMap.villageAllowed(site) || site.plan==Plan.RUIN || data.realm.towns.containsKey(site.id)) continue;
-            String culture=switch(site.style) {
-                case SHIRE -> "shire"; case DWARVEN -> "dwarves"; case SHADOW -> "mordor";
-                case NORTH -> "bree"; default -> site.style.name().toLowerCase(Locale.ROOT);
-            };
-            data.realm.town(site.id,site.name,culture,site.x,site.z,0,0,site.plan==Plan.PORT);
-            data.realm.towns.get(site.id).fixedCity=fixed(site);
-            data.setDirty();
+            register(site,data);
         }
+    }
+
+    static void register(Site site,Marches.Ledger data) {
+        if(data.realm.towns.containsKey(site.id) || site.plan==Plan.RUIN || !StaticMap.villageAllowed(site)) return;
+        String culture=switch(site.style) {
+            case SHIRE -> "shire"; case DWARVEN -> "dwarves"; case SHADOW -> "mordor";
+            case NORTH -> "bree"; default -> site.style.name().toLowerCase(Locale.ROOT);
+        };
+        data.realm.town(site.id,site.name,culture,site.x,site.z,0,0,site.plan==Plan.PORT);
+        data.realm.towns.get(site.id).fixedCity=fixed(site);
+        data.setDirty();
     }
 
     static boolean fixed(Site site) {

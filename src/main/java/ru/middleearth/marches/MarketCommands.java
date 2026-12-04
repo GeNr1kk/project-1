@@ -61,6 +61,8 @@ final class MarketCommands {
     static boolean here(ServerPlayer p,Realm r) { return p.serverLevel().dimension().location().toString().equals(r.dimension); }
     static Town local(ServerPlayer p,Realm r) {
         require(here(p,r),"Действие доступно в "+r.dimension+".");
+        Town city=r.towns.get(MinasBakery.CITY);
+        if(city!=null && MinasBakery.STATION.distToCenterSqr(p.getX(),p.getY(),p.getZ())<=24*24) return city;
         Town t=r.nearest(p.getBlockX(),p.getBlockZ());
         require(t.distance(p.getBlockX(),p.getBlockZ())<=64,"Доберитесь до рынка. Координаты есть в /marches map.");
         return t;

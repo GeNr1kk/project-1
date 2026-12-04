@@ -71,6 +71,10 @@ final class TownWindow extends ChestMenu {
         }
         if(p.containerMenu==this){draw();sendAllDataToRemote();}
     }
+    @Override public void broadcastChanges() {
+        if(player!=null && player.tickCount%20==0 && (page==Page.TRADE || page==Page.COUNCIL || page==Page.TRIPS)) draw();
+        super.broadcastChanges();
+    }
     void draw() {
         icons.clearContent(); actions.clear();
         var realm=Marches.ledger(player.server).realm;
@@ -95,7 +99,7 @@ final class TownWindow extends ChestMenu {
                     Town town=MarketCommands.local(player,realm);
                     for(Good good:Good.values()) {
                         int i=good.ordinal(); Item item=Marches.item(good.item);
-                        icon(i,item,"Купить "+good.label+" · "+town.quote(good,citizen.skill,true,realm.hour)+" серебра",
+                        icon(i,item,"Купить "+good.label+" · "+town.quote(good,citizen.skill,true,realm.hour)+" серебра · в наличии "+town.get(good),
                             ()->transact(realm,good,true));
                         icon(i+18,item,"Продать "+good.label+" · "+town.quote(good,citizen.skill,false,realm.hour)+" серебра",
                             ()->transact(realm,good,false));
@@ -127,7 +131,12 @@ final class TownWindow extends ChestMenu {
                     Town from=MarketCommands.local(player,realm);
                     for(Good good:Good.values()) icon(good.ordinal(),Marches.item(good.item),
                             (good==cargo?"✓ ":"")+good.label,()->cargo=good);
-                    icon(10,Items.BUNDLE,"Груз ×"+quantity+" · изменить",()->quantity=quantity==1?4:quantity==4?16:1);
+                    icon(10,Items.BUNDLE,"Груз ×"+quantity+" · изменить",()->quantity=switch(quantity) {
+                        case 1 -> 4;
+                        case 4 -> 16;
+                        case 16 -> 32;
+                        default -> 1;
+                    });
                     icon(12,river?Items.OAK_BOAT:Items.SADDLE,river?"Баржа · сменить":"Обоз · сменить",()->{river=!river;offset=0;});
                     var towns=realm.towns.values().stream().filter(t->t!=from && (!river || t.riverside && from.riverside)
                             && realm.relations(from.ruler,t.ruler)>=0).toList();
@@ -149,6 +158,39 @@ final class TownWindow extends ChestMenu {
                     var t=MarketCommands.local(player,realm);
                     icon(4,Items.WHITE_BANNER,t.name+" · гарнизон "+t.guards,null);
 
+                    for(Good good:Good.values())
+                        icon(18+good.ordinal(),Marches.item(good.item),good.label+" · на складе "+t.get(good),null);
+                    if(t.lastDelivery!=null) {
+                        Delivery receipt=t.lastDelivery;
+                        icon(30,Items.WRITTEN_BOOK,"Рейс №"+receipt.tripId()+" из "+realm.towns.get(receipt.from()).name+
+                                " · "+receipt.good().label+" ×"+receipt.quantity()+" · при разгрузке "+
+                                receipt.stockBefore()+" → "+receipt.stockAfter(),null);
+                    }
+                    if(t.id.equals("bywater")) {
+                        icon(5,Items.OAK_DOOR,"Жителей "+t.residents.size()+" · свободных мест "+(t.housing-t.residents.size()),null);
+                        VillageProject project=t.villageProject;
+                        if(project!=null) {
+                            String purpose=switch(project.use) {
+                                case HOUSE -> "Дом для новых жителей";
+                                case MILL -> "Мельница для зерна";
+                                case GRANARY -> "Амбар для излишков";
+                            };
+                            icon(6,Items.CRAFTING_TABLE,purpose+" · смен "+project.worked+"/3",null);
+                            icon(7,Items.OAK_LOG,"На склад "+t.name+" ещё: брёвна ×"+Math.max(0,12-project.wood-t.get(Good.WOOD))+
+                                    ", камень ×"+Math.max(0,8-project.stone-t.get(Good.STONE))+
+                                    ", хлеб ×"+Math.max(0,4-project.bread-t.get(Good.BREAD)),null);
+                        }
+                    }
+                    if(t.lastBatch!=null) {
+                        Batch batch=t.lastBatch;
+                        icon(31,Items.FURNACE,"Пекарня · час "+batch.hour()+" · с городского склада "+batch.drawn()+
+                                " зерна · в печь "+batch.consumed()+" · на рынок "+batch.loaves()+" хлеба",null);
+                    }
+                    int incoming=0;
+                    for(Trip trip:realm.trips) {
+                        if(trip.to.equals(t.id) && (trip.kind==Passage.ROAD || trip.kind==Passage.RIVER)) incoming++;
+                    }
+                    icon(32,Items.CHEST_MINECART,"Поставок в пути: "+incoming,()->navigate(Page.TRIPS));
                     icon(14,Items.BREAD,"Передать четыре хлеба",()->command("aid"));
                 }
                 case TALK -> {
