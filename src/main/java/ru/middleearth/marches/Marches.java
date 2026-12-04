@@ -45,6 +45,7 @@ public final class Marches {
         NeoForge.EVENT_BUS.addListener(CitySnapshot::install);
         NeoForge.EVENT_BUS.addListener(MarketCommands::register);
         NeoForge.EVENT_BUS.addListener(Marches::tick);
+        NeoForge.EVENT_BUS.addListener(Marches::registerCity);
         NeoForge.EVENT_BUS.addListener(Marches::interact);
         NeoForge.EVENT_BUS.addListener(Marches::fight);
         NeoForge.EVENT_BUS.addListener(Marches::fire);
@@ -119,6 +120,14 @@ public final class Marches {
             if(citizen.origin.isEmpty() && ModList.get().isLoaded("lotr") && (citizen.choosingOrigin || !lotr.modern.character.Characters.r(p))) TownWindow.open(p,TownWindow.Page.ORIGIN);
         }
     }
+    private static void registerCity(net.neoforged.neoforge.event.server.ServerStartedEvent event) {
+        if(!ModList.get().isLoaded("millenaire") || !ModList.get().isLoaded("lotr")) return;
+        var server=event.getServer();
+        for(var level:server.getAllLevels()) if(StaticMap.middleEarth(level)) {
+            var town=ledger(server).realm.towns.get(MinasBakery.CITY);
+            if(town!=null) MinasCity.register(level,town);
+        }
+    }
     static void interact(PlayerInteractEvent.EntityInteract e) {
         if(e.getHand()!=InteractionHand.MAIN_HAND || !(e.getEntity() instanceof ServerPlayer p)) return;
         var tags=e.getTarget().getTags();
@@ -129,7 +138,7 @@ public final class Marches {
             int id=Integer.parseInt(tag.substring("marches_trip_".length()));
             TownWindow.open(p,TownWindow.Page.TRIPS); return;
         }
-        if(tags.stream().anyMatch(t->t.startsWith("mar_leader_"))) TownWindow.open(p,TownWindow.Page.COUNCIL);
+        if(tags.contains("mar_gate_clerk") || tags.stream().anyMatch(t->t.startsWith("mar_leader_"))) TownWindow.open(p,TownWindow.Page.COUNCIL);
         else if(tags.stream().anyMatch(t->t.startsWith("mar_merchant_"))) TownWindow.open(p,TownWindow.Page.TRADE);
         else TownWindow.talk(p,e.getTarget());
     }

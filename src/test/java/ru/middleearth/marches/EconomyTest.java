@@ -39,7 +39,7 @@ public final class EconomyTest {
         Plot manifest=new Plot();
         manifest.add(Good.GRAIN,32);
         int transit=Math.max(6,(int)Math.ceil(village.distance(city.x,city.z)/180.0));
-        r.hour=Math.floorMod(1-transit,6);
+        r.hour=Math.floorMod(0-transit,6);
         int before=city.get(Good.GRAIN);
         Trip trip=WorldEconomy.dispatch(r,village,city,Good.GRAIN,32,Passage.ROAD,"trader",manifest);
         check(manifest.get(Good.GRAIN)==0 && trip.load==32 && city.get(Good.GRAIN)==before,"loading the grain");
@@ -47,7 +47,12 @@ public final class EconomyTest {
         r.hour=trip.end-1;
         WorldEconomy.advance(r);
         city=r.towns.get("minas_tirith");
-        Delivery expected=new Delivery(trip.id,village.id,Good.GRAIN,32,before,before+32,trip.end);
+        check(r.trips.stream().anyMatch(j->j.id==trip.id && j.atCityGate && j.load==32),"missing gate manifest");
+        before=city.get(Good.GRAIN);
+        r=JSON.fromJson(JSON.toJson(r),Realm.class);
+        WorldEconomy.advance(r);
+        city=r.towns.get("minas_tirith");
+        Delivery expected=new Delivery(trip.id,village.id,Good.GRAIN,32,before,before+32,trip.end+1);
         check(expected.equals(city.lastDelivery) && city.get(Good.GRAIN)==before+32,"unloading 32 grain");
         check(r.trips.stream().noneMatch(j->j.id==trip.id),"manifest still in transit");
         int paid=r.citizen("trader").coins;

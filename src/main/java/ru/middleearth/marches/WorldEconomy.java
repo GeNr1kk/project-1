@@ -17,6 +17,11 @@ final class WorldEconomy {
                 }
             }
             if(trip.end<=r.hour) {
+                if(trip.kind==Passage.ROAD && trip.to.equals("minas_tirith") && !trip.atCityGate) {
+                    trip.atCityGate=true;
+                    r.report("Рейс №"+trip.id+" у главных ворот Минас Тирита. Груз готов к разгрузке.");
+                    continue;
+                }
                 r.trips.remove(trip);
                 arrive(r,trip);
             }

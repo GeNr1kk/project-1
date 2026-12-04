@@ -118,7 +118,7 @@ final class Realm {
     static class Trip {
         int id,start,end,load,guards,price,paid,leg;
         String from,to,owner="",driver,escort="", faction="";
-        boolean riskResolved, escorted;
+        boolean riskResolved, escorted, atCityGate;
         Good good;
         Passage kind;
         double progress(double hour) { return Math.clamp((hour-start)/(end-start),0,1); }

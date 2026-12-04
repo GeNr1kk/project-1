@@ -157,6 +157,7 @@ final class TownWindow extends ChestMenu {
                 case COUNCIL -> {
                     var t=MarketCommands.local(player,realm);
                     icon(4,Items.WHITE_BANNER,t.name+" · гарнизон "+t.guards,null);
+                    if(t.id.equals(MinasBakery.CITY)) icon(5,Items.OAK_SIGN,"Главные ворота · приём груза · 78320, 68, 66240",null);
 
                     for(Good good:Good.values())
                         icon(18+good.ordinal(),Marches.item(good.item),good.label+" · на складе "+t.get(good),null);

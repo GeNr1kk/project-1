@@ -1,6 +1,7 @@
 package ru.middleearth.marches;
 
-import java.util.List;
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Mob;
@@ -12,6 +13,8 @@ import static ru.middleearth.marches.Realm.*;
 
 final class MinasBakery {
     static final String CITY="minas_tirith";
+    static final BlockPos GATE=new BlockPos(78320,68,66240);
+    static UUID resident(String actorKey) {return UUID.nameUUIDFromBytes(("marches:minas_tirith/resident/"+actorKey).getBytes(StandardCharsets.UTF_8));}
     static final BlockPos STATION=new BlockPos(78004,189,66128);
     static final BlockPos OVEN=STATION.south(), PANTRY=new BlockPos(78002,189,66129);
 
@@ -30,7 +33,8 @@ final class MinasBakery {
                 || !level.hasChunkAt(PANTRY) || !level.getBlockState(PANTRY).is(Blocks.CHEST)) return false;
         if(level.getEntitiesOfClass(Mob.class,new AABB(STATION).inflate(3),
                 mob->mob.getTags().contains("mar_local_"+baker.id)).isEmpty()) return false;
-        BuildingInventory pantry=new BuildingInventory(List.of(PANTRY));
+        BuildingInventory pantry=MinasCity.pantry(level);
+        if(pantry==null) return false;
         int wheat=pantry.getCount(level,Items.WHEAT);
         int requested=Math.min(city.get(Good.GRAIN),Math.max(0,12-wheat));
         int drawn=pantry.add(level,Items.WHEAT,requested);

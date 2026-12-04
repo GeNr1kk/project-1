@@ -14,7 +14,7 @@ import static ru.middleearth.marches.Realm.*;
 final class MillenaireTrade {
     static void discover(ServerPlayer p,Marches.Ledger d) {
         Village v=VillageSavedData.get(p.serverLevel()).getVillageManager().findNearestVillageExcludingLoneBuildings(p.blockPosition(),96);
-        if(v!=null && v.getTownhall()!=null) register(v,d);
+        if(v!=null && !MinasCity.ID.equals(v.getId()) && v.getTownhall()!=null) register(v,d);
     }
     private static void register(Village v,Marches.Ledger d) {
         Realm r=d.realm;

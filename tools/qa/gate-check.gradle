@@ -1,0 +1,21 @@
+/* Apply with Gradle -I tools/qa/gate-check.gradle. The fixture is a separate JAR. */
+allprojects {
+    afterEvaluate { project ->
+        if (!project.plugins.hasPlugin("java") || !project.file("tools/qa/GateProbe.java").exists()) return
+        def compileProbe = project.tasks.register("compileGateProbe", JavaCompile) {
+            source = project.files("tools/qa/GateProbe.java")
+            classpath = project.sourceSets.main.compileClasspath
+            destinationDirectory = project.layout.buildDirectory.dir("qa/gate-classes")
+            options.release.set(21)
+            options.encoding = "UTF-8"
+            options.compilerArgs.add("-proc:none")
+        }
+        project.tasks.register("gateProbeJar", Jar) {
+            dependsOn compileProbe
+            from compileProbe.flatMap { it.destinationDirectory }
+            from project.file("tools/qa/resources")
+            archiveFileName = "gate-probe.jar"
+            destinationDirectory = project.layout.buildDirectory.dir("qa")
+        }
+    }
+}

@@ -28,6 +28,8 @@ final class Scenery {
             boolean millenaire=net.neoforged.fml.ModList.get().isLoaded("millenaire");
             if(millenaire && s.getTickCount()%100==0) for(ServerPlayer p:level.players()) MillenaireTrade.discover(p,d);
             for(Town t:r.towns.values()) {
+                if(t.id.equals(MinasBakery.CITY) && near(level,MinasBakery.GATE.getX(),MinasBakery.GATE.getZ(),64))
+                    add(actors,"gate_clerk","lotr:gondor_soldier","Приёмщик городского совета",MinasBakery.GATE.getX()+2,MinasBakery.GATE.getZ(),"town_"+t.id);
                 boolean atKeep=t.id.equals("helms_deep") && near(level,SettlementAtlas.HORNBURG_X,SettlementAtlas.HORNBURG_Z,112);
                 boolean bakery=t.id.equals(MinasBakery.CITY) && MinasBakery.near(level);
                 if(!atKeep && !bakery && !near(level,t.x,t.z,112)) continue;
@@ -158,6 +160,12 @@ final class Scenery {
     static int[] position(Realm r,Trip j,double fraction) {
         var a=r.towns.get(j.from); var b=r.towns.get(j.to);
         double f=j.progress(r.hour+fraction);
+        if(j.kind==Passage.ROAD && j.to.equals(MinasBakery.CITY)) {
+            var gate=MinasBakery.GATE;
+            if(f>=0.98) return new int[]{gate.getX()+(int)Math.round(64*(1-f)/0.02),gate.getZ()};
+            double approach=f/0.98;
+            return new int[]{(int)Math.round(a.x+(gate.getX()+64-a.x)*approach),(int)Math.round(a.z+(gate.getZ()-a.z)*approach)};
+        }
         int bend=j.end-j.start>8?24:(j.kind==Passage.RIVER?-12:0);
         return new int[]{(int)Math.round(a.x+(b.x-a.x)*f),(int)Math.round(a.z+(b.z-a.z)*f+Math.sin(Math.PI*f)*bend)};
     }
@@ -235,7 +243,8 @@ final class Scenery {
         Map<String,Entity> existing=new HashMap<>();
         for(Entity e:visible) {
             String id=e.getTags().stream().filter(t->t.startsWith("mar_")).findFirst().orElse("");
-            if(!desired.containsKey(id) || existing.putIfAbsent(id,e)!=null) e.discard();
+            boolean historicalResident=id.startsWith("mar_local_") && e.getTags().contains("marches_town_minas_tirith");
+            if((historicalResident && !e.getUUID().equals(MinasBakery.resident(id))) || !desired.containsKey(id) || existing.putIfAbsent(id,e)!=null) e.discard();
         }
         int spawnBudget=8;
         for(Actor a:desired.values()) {
@@ -247,6 +256,7 @@ final class Scenery {
                 if(spawnBudget==0) continue;
                 var type=BuiltInRegistries.ENTITY_TYPE.getOptional(ResourceLocation.parse(a.type)).orElse(EntityType.VILLAGER);
                 e=type.create(level); if(e==null) continue;
+                if(a.group.equals("marches_town_minas_tirith") && a.key.startsWith("mar_local_")) e.setUUID(MinasBakery.resident(a.key));
                 e.addTag(a.key); e.addTag(a.group); e.addTag("marches_actor");
                 e.setCustomName(Component.literal(a.name)); e.setCustomNameVisible(true); e.setInvulnerable(true);
                 if(e instanceof Mob mob) { mob.setPersistenceRequired(); }
