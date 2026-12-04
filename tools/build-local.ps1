@@ -1,6 +1,7 @@
 param(
     [string]$ServerDir = '.lab',
-    [string]$Jdk = $env:JAVA_HOME
+    [string]$Jdk = $env:JAVA_HOME,
+    [switch]$WithoutAtlas
 )
 $ErrorActionPreference = 'Stop'
 if (!$Jdk) { $Jdk = Join-Path $env:APPDATA '.minecraft/runtime/java-runtime-delta/windows/java-runtime-delta' }
@@ -29,8 +30,12 @@ function Compile-Sources($src, $dest, $cp) {
     if ($LASTEXITCODE) { throw 'Java compilation failed' }
 }
 Compile-Sources 'src/main/java' $out $classpath
-& "$Jdk/bin/jar.exe" --create --file build/libs/middle-earth-marches-0.4.0.jar -C $out . -C src/main/resources .
+& "$Jdk/bin/jar.exe" --create --file build/libs/middle-earth-marches-0.4.1.jar -C $out . -C src/main/resources .
 if ($LASTEXITCODE) { throw 'JAR packaging failed' }
+if (!$WithoutAtlas -and (Test-Path 'build/atlas/marches/atlas/manifest.tsv')) {
+    & "$Jdk/bin/jar.exe" --update --file build/libs/middle-earth-marches-0.4.1.jar -C build/atlas marches
+    if ($LASTEXITCODE) { throw 'City snapshot packaging failed' }
+}
 if (Test-Path 'src/test/java/ru/middleearth/marches/EconomyTest.java') {
     New-Item -Type Directory -Force build/tests | Out-Null
     Compile-Sources 'src/test/java' 'build/tests' "$out;$classpath"

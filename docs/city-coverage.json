@@ -1,0 +1,506 @@
+{
+  "seed": 817933,
+  "unique_chunks": 150241,
+  "sites": {
+    "minas_tirith": {
+      "full_chunks": 4036,
+      "chunks_with_architecture": 1524,
+      "sha256": "b432a686667f2a0d3cdd8b97f9aaef1a96409af013f0466e72fdacec93fdb114"
+    },
+    "amon_sul": {
+      "full_chunks": 1443,
+      "chunks_with_architecture": 211,
+      "sha256": "c0f02dee240fb80d74edf92a4fa39d00e4e33948bad4c73b63171dd7e358e518"
+    },
+    "annuminas": {
+      "full_chunks": 4394,
+      "chunks_with_architecture": 1789,
+      "sha256": "4294b6c203510bce6e433b7c7e8a270ddea6c4ced448bb49cc24a81581b756ba"
+    },
+    "argonath": {
+      "full_chunks": 1496,
+      "chunks_with_architecture": 81,
+      "sha256": "0504dfa39e1b5b1ebd59125603f7d72412042f43269eaebc9328d7f8335db83a"
+    },
+    "barad_dur": {
+      "full_chunks": 224,
+      "chunks_with_architecture": 92,
+      "sha256": "a59145fe5b1c55dc111ca45bf2f77cf3ef30db1a7cd886b33f6f162681a16a11"
+    },
+    "baraz_dum": {
+      "full_chunks": 2736,
+      "chunks_with_architecture": 706,
+      "sha256": "91b8a5c1511d92d4aa7fea41fcd9f5fe7f7733e2218deb2179a5edc6863f0187"
+    },
+    "belegost": {
+      "full_chunks": 7308,
+      "chunks_with_architecture": 2527,
+      "sha256": "e1a8c143c253601fcce6cb5bce8aecb2c2bb6acc73e078972339480efd496a13"
+    },
+    "cair_andros": {
+      "full_chunks": 5487,
+      "chunks_with_architecture": 665,
+      "sha256": "7dd0a9e0fd61ca3a63e0c9f78706d8bc69c10301c566b8fe79cd9521a1e2c6cf"
+    },
+    "caras_galadhon": {
+      "full_chunks": 1287,
+      "chunks_with_architecture": 192,
+      "sha256": "283efdf8284422bcf5d925f3a27d2b4fd1764218a6fbb3ca7a5813be280c393e"
+    },
+    "dale": {
+      "full_chunks": 5160,
+      "chunks_with_architecture": 949,
+      "sha256": "13a24370f8d444c26de03625e74ba887bf3d04b96d043a3abef4380b4dbe2d4c"
+    },
+    "dol_amroth": {
+      "full_chunks": 3420,
+      "chunks_with_architecture": 846,
+      "sha256": "a44f0a5a3e8d5a49e759f9b53bec8b06f96d7f1c9a296320fce2bcc75073b3a8"
+    },
+    "edoras": {
+      "full_chunks": 2600,
+      "chunks_with_architecture": 581,
+      "sha256": "80a0412911e5628c896547bd19f5fce430121104345b4b1ef8ddd046eabac438"
+    },
+    "erebor": {
+      "full_chunks": 2489,
+      "chunks_with_architecture": 655,
+      "sha256": "9ecc4d292f0ac73e7b5d1f5ddcb68e19360eecb70ffbffd032a635758999634c"
+    },
+    "esgaroth": {
+      "full_chunks": 357,
+      "chunks_with_architecture": 187,
+      "sha256": "c60580d208bb861552d49899b524af66f15cb9a88547123a478fb158d391dbea"
+    },
+    "fornost": {
+      "full_chunks": 4096,
+      "chunks_with_architecture": 746,
+      "sha256": "73cb69aad9897f93feabb87630b16518619255709c1171dab6beac74c5bd0525"
+    },
+    "gundabad": {
+      "full_chunks": 1240,
+      "chunks_with_architecture": 189,
+      "sha256": "23e3180f95cb0202b7019080a4c59347f2daa61f168c761fa0c0d81d5a8c29bd"
+    },
+    "helm_s_deep": {
+      "full_chunks": 1935,
+      "chunks_with_architecture": 228,
+      "sha256": "3512839890ed1bfbdcc70f0ef1da8ca410fcc0d95f020e26cf3531c87391c76d"
+    },
+    "hobbiton": {
+      "full_chunks": 3994,
+      "chunks_with_architecture": 475,
+      "sha256": "bdf85982e7330de08b823e9ba782f30a0c337601e34d864b107911b55739d09d"
+    },
+    "isengard": {
+      "full_chunks": 3619,
+      "chunks_with_architecture": 1131,
+      "sha256": "dfd11d4e867e60625978172a945784bf1bfedf5aa7e81b13a27286b1555f53f5"
+    },
+    "kirith_ungol": {
+      "full_chunks": 72,
+      "chunks_with_architecture": 34,
+      "sha256": "5a2b669d8f9078182dc7b28c1bf3387fe50e9ef3b9ac73ccf698ba47da516c6f"
+    },
+    "linhir": {
+      "full_chunks": 2214,
+      "chunks_with_architecture": 637,
+      "sha256": "d3dc8579a9bbf6314128b203ecb9e1c15a7e3c08e6a74d4e649f4e5ce3605fb1"
+    },
+    "minas_morgul": {
+      "full_chunks": 754,
+      "chunks_with_architecture": 636,
+      "sha256": "e54397936adb7a95a8f72978c95941919c4b10773e6a684d6cd4104ca4933e97"
+    },
+    "morannon": {
+      "full_chunks": 4174,
+      "chunks_with_architecture": 374,
+      "sha256": "c9c871f593febe1eed5646f0bf1249eee9168ebcba38791d9e0883bc2e0d8504"
+    },
+    "moria": {
+      "full_chunks": 59821,
+      "chunks_with_architecture": 38891,
+      "sha256": "3f54a36655e63252200894368daa6a0a3dd74207af9cff3d7627da4d15a29521"
+    },
+    "nogrod": {
+      "full_chunks": 5472,
+      "chunks_with_architecture": 2010,
+      "sha256": "a4d878c037c2fefb9560a0124e636b4cb29acaea6623f0a16014ab7be81f2f7d"
+    },
+    "osgiliath": {
+      "full_chunks": 2581,
+      "chunks_with_architecture": 871,
+      "sha256": "d90ac74571f3d5aa5732c88b690a6077d7998aa9eba4c125e64d95e00357d4ec"
+    },
+    "pelargir": {
+      "full_chunks": 4240,
+      "chunks_with_architecture": 1404,
+      "sha256": "851eb47a98d29116933c53d570161ed9f0642f74cfd8d6250f56d2503f70572c"
+    },
+    "rivendell": {
+      "full_chunks": 2940,
+      "chunks_with_architecture": 812,
+      "sha256": "54e1b272ffdb312db1ad0882c8fb5113ef779cb686a2046fc6b35c7e32aba721"
+    },
+    "tharbad": {
+      "full_chunks": 3752,
+      "chunks_with_architecture": 1274,
+      "sha256": "1f229ad299ef65943932f852efc2c3c23421b86f5d236f18f628271910b61c2e"
+    },
+    "thranduil_halls": {
+      "full_chunks": 2496,
+      "chunks_with_architecture": 230,
+      "sha256": "3f234e04f1b2bf9d9d97bed28eb4e1f59b3fbc17b446d2e732ec068b65a406bd"
+    },
+    "michel_delving": {
+      "full_chunks": 100,
+      "chunks_with_architecture": 59,
+      "sha256": "205281587fc68a4c3cf323aee820010d4dd6c26dc6dca1469f8d006ff7e5131f"
+    },
+    "bree": {
+      "full_chunks": 169,
+      "chunks_with_architecture": 21,
+      "sha256": "5853390d246b9b2bb0de5ece78e8ba81785d4f2db0f2a639c42e4ff01a38d242"
+    },
+    "archet": {
+      "full_chunks": 169,
+      "chunks_with_architecture": 28,
+      "sha256": "efdb6057f7d6ac5fb5b5cd0a1dc97f5ee10af41eba827494d482b1b9613feeac"
+    },
+    "combe": {
+      "full_chunks": 169,
+      "chunks_with_architecture": 26,
+      "sha256": "86aed4d179e9fadace41f876e68bcf64b49e69e42a89428ec0817399c564d3a1"
+    },
+    "staddle": {
+      "full_chunks": 169,
+      "chunks_with_architecture": 25,
+      "sha256": "a98bd10274b78a2c0e81571d61b76cc11faeaa41f00309242162c928371306af"
+    },
+    "dale_city": {
+      "full_chunks": 169,
+      "chunks_with_architecture": 169,
+      "sha256": "baad1e084eee9d2c49d5279bcb3ee46b07b2267069cf1ac103f198a45595b84f"
+    },
+    "dale_port": {
+      "full_chunks": 64,
+      "chunks_with_architecture": 37,
+      "sha256": "6d0813ed5c4a4bcbbe991bb2d94fa4c10844916c3760db6f3922d718aa4c54f2"
+    },
+    "long_lake": {
+      "full_chunks": 64,
+      "chunks_with_architecture": 38,
+      "sha256": "406e690f7a9a91e844888bfc5a3476afdd665335b4d76c714701bdc1620448cd"
+    },
+    "helms_deep": {
+      "full_chunks": 169,
+      "chunks_with_architecture": 14,
+      "sha256": "cf0e0a8ded04c27e596facab65eb98a8d8b1a7771a8114c9de09282a763979e8"
+    },
+    "aldburg": {
+      "full_chunks": 100,
+      "chunks_with_architecture": 62,
+      "sha256": "6bfce935465a2ec7ad77428977f512251cb273afd3f22dcc1ec29b2991420d5b"
+    },
+    "dunharrow": {
+      "full_chunks": 36,
+      "chunks_with_architecture": 31,
+      "sha256": "98b6be06f5bc4008381fa70f6425a722f50f01775ce2e4f0c261501b837be3cd"
+    },
+    "wulfburg": {
+      "full_chunks": 36,
+      "chunks_with_architecture": 30,
+      "sha256": "4cc87263e016cde0af5919eff4fad9de6c559d3682d8bd6b6e5572d2734f203e"
+    },
+    "freca_hold": {
+      "full_chunks": 36,
+      "chunks_with_architecture": 30,
+      "sha256": "58f1d27026f006af872d8dcff34d07c4b9746830fe42c2c8d6b9ee2bcbba5139"
+    },
+    "osgiliath_east": {
+      "full_chunks": 169,
+      "chunks_with_architecture": 43,
+      "sha256": "fd6d9efd6759e459bc5aea6f0de41c2eb95701a0b468210d7778952a77ec9475"
+    },
+    "osgiliath_west": {
+      "full_chunks": 169,
+      "chunks_with_architecture": 43,
+      "sha256": "1053a223a8af3a023d02f825740bbdb407da66ff9c2deaab372cd6e019652e8e"
+    },
+    "anduin_mouth": {
+      "full_chunks": 64,
+      "chunks_with_architecture": 60,
+      "sha256": "b3c09bf46fb68d8f34839a987b016ddf29434a86490b68546f0719c5857ae620"
+    },
+    "tarnost": {
+      "full_chunks": 100,
+      "chunks_with_architecture": 100,
+      "sha256": "3b736de1d3198336eb9cd0813d3702f4dc9b97bb215f3eb751fc8ba7bfa7619b"
+    },
+    "henneth_annun": {
+      "full_chunks": 36,
+      "chunks_with_architecture": 36,
+      "sha256": "e09fc3dd77ebee0b1bd632cc98ff277f919826d83afac73d40c73e204ed37516"
+    },
+    "amon_din": {
+      "full_chunks": 36,
+      "chunks_with_architecture": 36,
+      "sha256": "c5184e759d5b31394836d911f837ad6f11be118952bf586fd90709077a30f952"
+    },
+    "mithlond_north": {
+      "full_chunks": 64,
+      "chunks_with_architecture": 62,
+      "sha256": "3a6e806c4e75d94620892c3d50162d5c5040127da1d939213ac92be39ab9f474"
+    },
+    "mithlond_south": {
+      "full_chunks": 64,
+      "chunks_with_architecture": 60,
+      "sha256": "a838f46540f2d6c501429a216342c2ff0be7d096830d48194659b86d3817fb65"
+    },
+    "forlond": {
+      "full_chunks": 64,
+      "chunks_with_architecture": 61,
+      "sha256": "2819e5549d07b0040daf253d8a76c4b0b830ae6d9f08b1728f9b48d02b7410de"
+    },
+    "harlond": {
+      "full_chunks": 64,
+      "chunks_with_architecture": 60,
+      "sha256": "35d570fd5b8b8317ae283c1413a3e1668132499e55d6d71d0cfce3f22a6dbd1c"
+    },
+    "dorwinion_port": {
+      "full_chunks": 64,
+      "chunks_with_architecture": 60,
+      "sha256": "7a306965a91e4689eec3726f9c28a8c94b81c1349093458a1b5ba35ee404804e"
+    },
+    "dorwinion_court": {
+      "full_chunks": 100,
+      "chunks_with_architecture": 98,
+      "sha256": "02b5ac898bc651a107865de789e3798932e2e4c20ef993866bfb7e0efe5967f0"
+    },
+    "west_gate": {
+      "full_chunks": 169,
+      "chunks_with_architecture": 18,
+      "sha256": "1d5a37122d064112303021063e6e3126225053448e7788fea73c0cb3ccd3e0ae"
+    },
+    "dimrill_dale": {
+      "full_chunks": 169,
+      "chunks_with_architecture": 16,
+      "sha256": "abe3ddac75872dd48813b00ec4bfd14e08328600b86946bbcbd1fd2b2194c785"
+    },
+    "thorin_halls": {
+      "full_chunks": 36,
+      "chunks_with_architecture": 36,
+      "sha256": "c294875b506c4e6df5adbbd697115036211859aac1045ed3d200b6c4d58bb3d4"
+    },
+    "thrain_halls": {
+      "full_chunks": 36,
+      "chunks_with_architecture": 36,
+      "sha256": "4ccc813d6e18cc684a844001d24be6c4945878586ae87eedd9c4b05d088444df"
+    },
+    "west_peak": {
+      "full_chunks": 36,
+      "chunks_with_architecture": 36,
+      "sha256": "b7b1532f75c7459fc13f4b182902c68d60b0111ac8de6c8988deb88cdd5cbc3c"
+    },
+    "cirith_ungol": {
+      "full_chunks": 16,
+      "chunks_with_architecture": 16,
+      "sha256": "88e919871afa9a984cc472321092111cf1cf58671e2d8fd1cdf4f701e5e86b99"
+    },
+    "mount_gundabad": {
+      "full_chunks": 16,
+      "chunks_with_architecture": 16,
+      "sha256": "024d31da461e182ff4bcbd5c26cedb7cea0ed88698646b33b0832688dc09b0e3"
+    },
+    "amon_angren": {
+      "full_chunks": 36,
+      "chunks_with_architecture": 36,
+      "sha256": "73af411d790a445b8d1ba5938677b72828257c36823d85a344aabed11205bfd1"
+    },
+    "eastern_guard": {
+      "full_chunks": 36,
+      "chunks_with_architecture": 36,
+      "sha256": "90f5e27ccbbf0a295c05c13436a4492e62f3d28a0bd8b0b6b602257de23ed920"
+    },
+    "morigost": {
+      "full_chunks": 36,
+      "chunks_with_architecture": 36,
+      "sha256": "ab62fb148543b39bd458090878a3a0e41cc7d79161e90a9451cd3e877112152f"
+    },
+    "nargroth": {
+      "full_chunks": 36,
+      "chunks_with_architecture": 36,
+      "sha256": "21874baa0344114ae8228f0faca291ad0591eeba9e8fef7a8c0536ec17de0af9"
+    },
+    "seregost": {
+      "full_chunks": 36,
+      "chunks_with_architecture": 36,
+      "sha256": "3c6f7f47bdc149eceefbae91b60e94c1776a6f98e4e9861b8ad356cef6a7852d"
+    },
+    "thaurband": {
+      "full_chunks": 36,
+      "chunks_with_architecture": 36,
+      "sha256": "f69f257bc09a67b85de8fc47219feab66e8f3da736e4e6839e93ec1c4229aa06"
+    },
+    "durthang": {
+      "full_chunks": 36,
+      "chunks_with_architecture": 36,
+      "sha256": "7ab489db87c514c9720d4a947407ae58e6b23e223e32282ac318d21bc05cc80e"
+    },
+    "carach_angren": {
+      "full_chunks": 36,
+      "chunks_with_architecture": 36,
+      "sha256": "2667da2850763b97be42a5ad73baac8183e597d4000f1a4a4c8780bb60d0b934"
+    },
+    "dol_guldur": {
+      "full_chunks": 36,
+      "chunks_with_architecture": 36,
+      "sha256": "15161592660d93b638c1a324d6e755c2609e5623fac2133efe31f17dc0a2c11e"
+    },
+    "carn_dum": {
+      "full_chunks": 100,
+      "chunks_with_architecture": 100,
+      "sha256": "ac2d59691278292cb0195310a1bb875537e32ee8b5bebc78a94a13fd5f25dc87"
+    },
+    "shadow_point": {
+      "full_chunks": 100,
+      "chunks_with_architecture": 100,
+      "sha256": "f4f7daf3dc8a72ab50e082e31e93cfc4cb7a6c18af5861714773228131424945"
+    },
+    "goblin_town": {
+      "full_chunks": 36,
+      "chunks_with_architecture": 36,
+      "sha256": "ac16817445e3c827118a16b24c73e3e4f973274e15b8901e986c213c658d656d"
+    },
+    "mount_gram": {
+      "full_chunks": 36,
+      "chunks_with_architecture": 36,
+      "sha256": "d5b7d13913e34925ae25060861902b2ebf70c396a84255621232be2077d65855"
+    },
+    "bazylan": {
+      "full_chunks": 100,
+      "chunks_with_architecture": 96,
+      "sha256": "f6afa9c1860cd939114b8ef935320088274d14326ca2bfa138385da5302645e3"
+    },
+    "balcaras": {
+      "full_chunks": 100,
+      "chunks_with_architecture": 96,
+      "sha256": "0e1bc6ce1440a6511ae58287df6874e1c4defcdecd60b03610c571ba72f89405"
+    },
+    "rhun_capital": {
+      "full_chunks": 100,
+      "chunks_with_architecture": 96,
+      "sha256": "6da1786718d75337d4cc148affc0635727fa0bbddb0f90f3d92802821face3bd"
+    },
+    "rhun_east_city": {
+      "full_chunks": 100,
+      "chunks_with_architecture": 96,
+      "sha256": "f85885c30b01b5cd4163d7542e51e239d30c895a127469c3b248041e2c10447e"
+    },
+    "rhun_sea_city": {
+      "full_chunks": 100,
+      "chunks_with_architecture": 96,
+      "sha256": "f829e821485885ac2cd555a731ea91fa44ec6ec26e13124b55223ec16b31d9b5"
+    },
+    "rhun_north_city": {
+      "full_chunks": 64,
+      "chunks_with_architecture": 60,
+      "sha256": "11d843640104c417b6c63e42d74619b4e2c20e6fa015a593cfe1af99de56e49a"
+    },
+    "khamul_tower": {
+      "full_chunks": 36,
+      "chunks_with_architecture": 36,
+      "sha256": "ea847a9b8cd9236c23bf132717a45d79779b0c1c5709aa10cd3ee1edbeac1339"
+    },
+    "ain_al_harad": {
+      "full_chunks": 100,
+      "chunks_with_architecture": 37,
+      "sha256": "72d41dfa7a681b06633171dbbc447410d73b8f69f1188b6911e5048a62ca9ace"
+    },
+    "coast_city": {
+      "full_chunks": 100,
+      "chunks_with_architecture": 29,
+      "sha256": "a30ab57851e52c2afe5514e529f7db85b7c1ed580a8a3814378a3531e577ae63"
+    },
+    "fertile_valley": {
+      "full_chunks": 100,
+      "chunks_with_architecture": 39,
+      "sha256": "29f5aa4ac3588627b88016b330734163c6ff7b037dfa622dfab2a69ca3723e90"
+    },
+    "gulf_city": {
+      "full_chunks": 100,
+      "chunks_with_architecture": 41,
+      "sha256": "cf6df070d489277cd8cfaa0b74cd553aa079567c5cb6791cb43f0ea262132231"
+    },
+    "gulf_north_town": {
+      "full_chunks": 100,
+      "chunks_with_architecture": 37,
+      "sha256": "521462edc9c1e0fa530aee270d7d874807820f70fb9345448d8b8e2d21230fc4"
+    },
+    "coast_river_town": {
+      "full_chunks": 64,
+      "chunks_with_architecture": 22,
+      "sha256": "2fc09a65d08fb9982bb147577bbb3897fc6cdca1e4db4a40a81888fb84013be4"
+    },
+    "gulf_east_port": {
+      "full_chunks": 64,
+      "chunks_with_architecture": 25,
+      "sha256": "c77f484c209b8fd7a4a50b7ff934e75f31bd554c6b24fc2e38efbf488eca0baf"
+    },
+    "harnen_sea_town": {
+      "full_chunks": 64,
+      "chunks_with_architecture": 26,
+      "sha256": "5249556acc1127447eec8e8289c9b4219680ba31ecf078448f96e0a902fc3ded"
+    },
+    "umbar_city": {
+      "full_chunks": 64,
+      "chunks_with_architecture": 30,
+      "sha256": "276eaf8e79cc3039f16f50299f17cdd1d5e65322751fa3449a74d02838362096"
+    },
+    "coast_fortress": {
+      "full_chunks": 36,
+      "chunks_with_architecture": 19,
+      "sha256": "d129d2840dd9eec993625cf3eeaea4bdbd27e7a6f3f5740fd3822537b6005b69"
+    },
+    "gate_herumor": {
+      "full_chunks": 36,
+      "chunks_with_architecture": 15,
+      "sha256": "6fdb82c3c547462fb064316c3cac7b7812ebac3db456abb2052bb4639c7a2565"
+    },
+    "gate_fuinur": {
+      "full_chunks": 36,
+      "chunks_with_architecture": 15,
+      "sha256": "0b143659a6aabf32c831c1369950d0a72f2c485d4e02c526514081531ae0cd6c"
+    },
+    "jungle_city_capital": {
+      "full_chunks": 100,
+      "chunks_with_architecture": 96,
+      "sha256": "c4b4015ec030f0a2dd53675a1d568f9b510340b4e62d4d92bd5ddfb364f0e233"
+    },
+    "jungle_city_stone": {
+      "full_chunks": 100,
+      "chunks_with_architecture": 96,
+      "sha256": "3ef103aa5c96d0d840efa91f9effb54f50be2fbe3e67a788d61bc0737528286c"
+    },
+    "jungle_city_north": {
+      "full_chunks": 36,
+      "chunks_with_architecture": 35,
+      "sha256": "d71cfd3a9fdf94204590ab267b43980a65da0b81d36439a2f3f2f473eb1f8005"
+    },
+    "jungle_city_east": {
+      "full_chunks": 36,
+      "chunks_with_architecture": 35,
+      "sha256": "3f8d9ccb2c432ba66e1e23f5bc08e10cae4a66cdf362514f09b36e87942c257e"
+    },
+    "jungle_city_watch": {
+      "full_chunks": 36,
+      "chunks_with_architecture": 34,
+      "sha256": "7a1e69fcf8c54e43e69016b8dc81a829be2f5008eb3411dba0c677ff77225301"
+    },
+    "jungle_city_caves": {
+      "full_chunks": 36,
+      "chunks_with_architecture": 36,
+      "sha256": "3a36120976e5ba459d7edd87f114f4c3214785cb2132b2360f38b149ded1dc28"
+    }
+  }
+}

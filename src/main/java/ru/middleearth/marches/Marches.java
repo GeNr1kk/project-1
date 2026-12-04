@@ -41,6 +41,7 @@ public final class Marches {
     public Marches(IEventBus bus) {
         ITEMS.register(bus);
         FEATURES.register(bus);
+        NeoForge.EVENT_BUS.addListener(CitySnapshot::install);
         NeoForge.EVENT_BUS.addListener(MarketCommands::register);
         NeoForge.EVENT_BUS.addListener(Marches::tick);
         NeoForge.EVENT_BUS.addListener(Marches::interact);

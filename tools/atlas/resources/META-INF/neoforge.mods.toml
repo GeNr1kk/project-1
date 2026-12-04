@@ -1,0 +1,7 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="All Rights Reserved"
+[[mods]]
+modId="marches_atlas_baker"
+displayName="Marches atlas build tool"
+version="1"

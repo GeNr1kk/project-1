@@ -1,10 +1,11 @@
 """Create a local CurseForge import profile. Third-party mod files resolve by project/file ID."""
+import hashlib
 import json
 from pathlib import Path
-from zipfile import ZIP_DEFLATED, ZipFile
+from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 
 root = Path(__file__).resolve().parents[1]
-version = "0.4.0"
+version = "0.4.1"
 jar = root / "build" / "libs" / f"middle-earth-marches-{version}.jar"
 manifest = {
     "manifestType": "minecraftModpack",
@@ -23,14 +24,17 @@ manifest = {
     "overrides": "overrides",
 }
 with ZipFile(jar) as mod:
+    if "marches/atlas/manifest.tsv" not in mod.namelist():
+        raise ValueError("The city snapshot is missing. Run tools/atlas/bake.ps1 before packaging the profile.")
     assert "META-INF/neoforge.mods.toml" in mod.namelist()
     assert "ru/middleearth/marches/Marches.class" in mod.namelist()
     assert not any(p.startswith(("qa/", "org/millenaire/", "lotr/")) for p in mod.namelist())
 out = jar.with_name(f"Marches-CurseForge-{version}.zip")
 with ZipFile(out, "w", ZIP_DEFLATED) as profile:
     profile.writestr("manifest.json", json.dumps(manifest, ensure_ascii=False, indent=2))
-    profile.write(jar, f"overrides/mods/{jar.name}")
+    profile.write(jar, f"overrides/mods/{jar.name}", compress_type=ZIP_STORED)
 with ZipFile(out) as profile:
     assert profile.testzip() is None
-    assert profile.read(f"overrides/mods/{jar.name}") == jar.read_bytes()
+    with profile.open(f"overrides/mods/{jar.name}") as embedded, jar.open("rb") as source:
+        assert hashlib.file_digest(embedded, "sha256").digest() == hashlib.file_digest(source, "sha256").digest()
 print(out.name)

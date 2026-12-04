@@ -72,8 +72,10 @@ def sections(world, cx, cz):
     return result
 
 
-def check_worlds(first, second, archive):
-    points = [(78016, 66240), (78032, 66240), (40904, 49160), (1344, 64)]
+def check_worlds(first, second, archive, cities_only=False):
+    points = [(78016, 66240), (78032, 66240), (40904, 49160)]
+    if not cities_only:
+        points.append((1344, 64))  # The growing village of Bywater is outside the city snapshot.
     verified = 0
     with ZipFile(archive) as mod:
         prefix = "data/lotr/city/minas_tirith/"
@@ -102,5 +104,6 @@ if __name__ == "__main__":
     parser.add_argument("first_world", type=Path)
     parser.add_argument("second_world", type=Path)
     parser.add_argument("lotr_jar", type=Path)
+    parser.add_argument("--cities-only", action="store_true")
     args = parser.parse_args()
-    check_worlds(args.first_world, args.second_world, args.lotr_jar)
+    check_worlds(args.first_world, args.second_world, args.lotr_jar, args.cities_only)
