@@ -95,7 +95,7 @@ final class Scenery {
                 if(!near(level,x,z,88)) continue;
                 String group="trip_"+j.id;
                 boolean army=j.kind==Passage.ARMY || j.kind==Passage.RELIEF;
-                add(actors,group+"_driver",army?guardType(j.faction):"minecraft:wandering_trader",j.driver,x,z,group);
+                add(actors,group+"_driver",army?guardType(j.faction):localType(r.towns.get(j.from),"driver"),j.driver,x,z,group);
                 if(j.kind==Passage.RIVER) add(actors,group+"_boat","minecraft:chest_boat","Баржа · "+j.good.label,x+1,z,group);
                 if(j.kind==Passage.ROAD) add(actors,group+"_pony","minecraft:donkey","Вьючный пони · "+j.good.label+" ×"+j.load,x+2,z,group);
                 for(int i=0;i<Math.min(j.guards,4);i++) add(actors,group+"_guard"+i,guardType(j.faction),"Дружинник",x-2-i,z+1,group);
@@ -131,6 +131,7 @@ final class Scenery {
     }
     private static String localType(Town t,String job) {
         if(job.equals("captain")) return guardType(t.ruler);
+        if(t.id.equals("minas_tirith")) return job.equals("smith")?"lotr:rohan_blacksmith":"lotr:rohan_man";
         return switch(t.culture) {
             case "shire"->"lotr:hobbit_farmer"; case "dwarves"->job.equals("smith")?"lotr:blue_dwarf_smith":"lotr:blue_dwarf_miner";
             case "mordor"->"lotr:mordor_orc"; case "gondor"->"lotr:gondor_baker";
@@ -171,11 +172,36 @@ final class Scenery {
                 var site=nearby.stream().filter(t->t.plan()==SettlementAtlas.Plan.CITY || t.plan()==SettlementAtlas.Plan.PORT).findFirst();
                 if(!minas && (nativeSite==null || nativeSite.afb.equals("hobbiton")) && site.isEmpty())continue;
                 String district=minas?"minas_tirith":site.map(SettlementAtlas.Site::id).orElseGet(()->nativeSite.afb);
-                String type=minas?"lotr:gondor_soldier":"minecraft:villager";
-                if(Math.floorMod(gx+gz,4)!=0)type="minecraft:villager";
-                add(actors,"crowd_"+district+"_"+gx+"_"+gz,type,type.equals("minecraft:villager")?"Горожанин":"Дозор",
+                boolean guard=minas && Math.floorMod(gx+gz,4)==0;
+                String type=guard?"lotr:gondor_soldier":civilianType(district);
+                add(actors,"crowd_"+district+"_"+gx+"_"+gz,type,guard?"Дозор":"Горожанин",
                         x,z,"town_"+district);
             }
+    }
+    static String civilianType(String district) {
+        if(district.equals("minas_tirith")) return "lotr:rohan_man";
+        String marker=switch(district) {
+            case "helm_s_deep" -> "helms_deep";
+            case "moria" -> "west_gate";
+            case "gundabad" -> "mount_gundabad";
+            case "kirith_ungol" -> "cirith_ungol";
+            case "osgiliath", "argonath" -> "osgiliath_east";
+            default -> district;
+        };
+        var site=SettlementAtlas.index().byId().get(marker);
+        if(site==null) return "lotr:bree_man";
+        return switch(site.style()) {
+            case ROHAN -> "lotr:rohan_man";
+            case GONDOR -> "lotr:gondor_man";
+            case SHIRE -> "lotr:hobbit_farmer";
+            case DWARVEN -> "lotr:blue_dwarf_miner";
+            case ELVEN -> "lotr:high_elf";
+            case SHADOW -> "lotr:mordor_orc";
+            case EAST -> "lotr:easterling_farmer";
+            case HARAD -> "lotr:gulf_farmer";
+            case JUNGLE -> "lotr:tauredain_farmer";
+            default -> "lotr:bree_man";
+        };
     }
     private static BlockPos cityStreet(ServerLevel level,int x,int z) {
         ServerPlayer player=level.players().stream().min(Comparator.comparingDouble(p->Math.hypot(p.getX()-x,p.getZ()-z))).orElse(null);
@@ -207,15 +233,18 @@ final class Scenery {
             BlockPos at=a.key.startsWith("mar_crowd_")?cityStreet(level,a.x,a.z):surface(level,a.x,a.z);
             if(at==null || !near(level,a.x,a.z,92)) continue;
             Entity e=existing.get(a.key);
-            if(e==null) {
+            var type=BuiltInRegistries.ENTITY_TYPE.getOptional(ResourceLocation.parse(a.type)).orElse(null);
+            if(type==null) continue;
+            if(e==null || e.getType()!=type) {
                 if(spawnBudget==0) continue;
-                var type=BuiltInRegistries.ENTITY_TYPE.getOptional(ResourceLocation.parse(a.type)).orElse(EntityType.VILLAGER);
+                Entity previous=e;
                 e=type.create(level); if(e==null) continue;
                 e.addTag(a.key); e.addTag(a.group); e.addTag("marches_actor");
                 e.setCustomName(Component.literal(a.name)); e.setCustomNameVisible(true); e.setInvulnerable(true);
                 if(e instanceof Mob mob) { mob.setPersistenceRequired(); }
                 if(e instanceof AbstractChestedHorse horse) horse.setChest(true);
                 e.moveTo(at.getX()+.5,at.getY(),at.getZ()+.5,0,0); if(!level.addFreshEntity(e)) continue;
+                if(previous!=null) previous.discard();
                 spawnBudget--;
             }
             if(e instanceof Mob mob) {
