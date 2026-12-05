@@ -68,7 +68,7 @@ final class SettlementAtlas {
     }
     static boolean nativeChunk(int cx,int cz) { return lotr.modern.world.genst.b.V(cx,cz)!=null; }
 
-    // The LOTR travel point lies outside the Hornburg. These coordinates are within its native masonry.
+    // Garrison anchor within the native masonry.
     static final int HORNBURG_X=40904, HORNBURG_Z=49160;
     static void visit(ServerPlayer player,Marches.Ledger data) {
         if(!data.realm.dimension.equals("lotr:middle_earth")) return;
@@ -76,10 +76,6 @@ final class SettlementAtlas {
             boolean atMarker=Math.hypot(player.getX()-site.x,player.getZ()-site.z)<=112;
             boolean atKeep=site.id.equals("helms_deep") && Math.hypot(player.getX()-HORNBURG_X,player.getZ()-HORNBURG_Z)<=112;
             if(!atMarker && !atKeep) continue;
-            if(atMarker && site.id.equals("helms_deep") && !player.getTags().contains("marches_hornburg_directions")) {
-                player.sendSystemMessage(Component.literal("Хельмова Падь. От метки идите на северо-восток к стенам Хорнбурга: X "+HORNBURG_X+", Z "+HORNBURG_Z+"."));
-                player.addTag("marches_hornburg_directions");
-            }
             var citizen=data.realm.citizen(player.getStringUUID());
             if(citizen.discovered.add(site.id)) {
                 player.sendSystemMessage(Component.literal("Открыто место · ").append(Component.translatable("lotr.waypoint."+site.id)));
@@ -129,7 +125,7 @@ final class SettlementAtlas {
             case RUIN -> "Руины";
         };
         source.sendSuccess(()->Component.translatable("lotr.waypoint."+site.id).append(" · "+plan+" · X "+site.x+" · Z "+site.z+" · lotr:middle_earth"),false);
-        if(site.id.equals("helms_deep")) source.sendSuccess(()->Component.literal("Стены Хорнбурга · X "+HORNBURG_X+" · Z "+HORNBURG_Z+" · к северо-востоку от метки"),false);
+        if(site.id.equals("helms_deep")) source.sendSuccess(()->Component.literal("Стены Хорнбурга · X "+HORNBURG_X+" · Z "+HORNBURG_Z+" · рядом с площадкой прибытия"),false);
         return 1;
     }
 }

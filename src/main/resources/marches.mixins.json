@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "MiddleEarthSeed",
+    "HornburgWaypoint",
     "CityBoundary",
     "OreBoundary",
     "CityFinish",
