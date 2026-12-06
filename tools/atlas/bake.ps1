@@ -11,7 +11,7 @@ New-Item -Type Directory -Force "$targetDir/mods", "$targetDir/classes" | Out-Nu
 Compile-Sources 'tools/atlas' "$targetDir/classes" "$out;$classpath"
 & "$Jdk/bin/jar.exe" --create --file "$targetDir/mods/atlas-baker.jar" -C "$targetDir/classes" . -C tools/atlas/resources .
 if ($LASTEXITCODE) { throw 'Could not build the atlas baking tool' }
-Copy-Item build/libs/middle-earth-marches-0.5.0-pilot.3.jar,.lab/mods/lotr-Release.jar,.lab/mods/millenaire-9.1.1.jar "$targetDir/mods/"
+Copy-Item build/libs/middle-earth-marches-0.5.0-pilot.4.jar,.lab/mods/lotr-Release.jar,.lab/mods/millenaire-9.1.1.jar "$targetDir/mods/"
 Copy-Item .lab/eula.txt "$targetDir/eula.txt"
 @("level-seed=817933","server-ip=127.0.0.1","server-port=0","view-distance=3","simulation-distance=3") | Set-Content "$targetDir/server.properties"
 (Get-Content .lab/libraries/net/neoforged/neoforge/21.1.250/win_args.txt -Raw).Replace("libraries/","../libraries/").Replace("Directory=libraries","Directory=../libraries") | Set-Content "$targetDir/args.txt" -Encoding ascii

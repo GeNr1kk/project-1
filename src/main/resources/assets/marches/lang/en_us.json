@@ -1,1 +1,7 @@
-{"item.marches.flour":"Flour","item.marches.ledger":"Red Book of the Roads"}
+{
+  "item.marches.flour": "Flour",
+  "item.marches.ledger": "Red Book of the Roads",
+  "marches.title.name": "MIDDLE-EARTH",
+  "marches.title.new": "New Game",
+  "marches.title.load": "Load Game"
+}

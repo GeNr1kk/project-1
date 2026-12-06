@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'ru.middleearth'
-version = '0.5.0-pilot.3'
+version = '0.5.0-pilot.4'
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 repositories {
     maven { url = 'https://cursemaven.com'; content { includeGroup 'curse.maven' } }

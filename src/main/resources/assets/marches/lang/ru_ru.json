@@ -1,1 +1,7 @@
-{"item.marches.flour":"Мука","item.marches.ledger":"Алая книга трактов"}
+{
+  "item.marches.flour": "Мука",
+  "item.marches.ledger": "Алая книга трактов",
+  "marches.title.name": "СРЕДИЗЕМЬЕ",
+  "marches.title.new": "Новая игра",
+  "marches.title.load": "Загрузить игру"
+}
