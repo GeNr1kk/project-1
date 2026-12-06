@@ -9,7 +9,7 @@ public final class EconomyTest {
     static void check(boolean ok,String what) { if(!ok) throw new AssertionError(what); }
 
     public static void main(String[] args) {
-        commerce(); contracts(); soldiers(); growth(); longRun();
+        commerce(); bywaterToMinasTirith(); bywaterBuilding(); protectedBoundary(); permanentCityUnderPressure(); contracts(); soldiers(); growth(); longRun();
         System.out.println("PASS cargo, treasury, price, contracts, wages, reinforcement, capture, persistence, 365-day simulation");
     }
     static void commerce() {
@@ -28,6 +28,82 @@ public final class EconomyTest {
         int after=a.get(Good.GRAIN); b.treasury=0;
         try { WorldEconomy.dispatch(r,a,b,Good.GRAIN,3,Passage.ROAD,"",null); throw new AssertionError("unfunded dispatch"); }
         catch(IllegalArgumentException expected) { check(a.get(Good.GRAIN)==after,"failed dispatch changed stock"); }
+    }
+    static void bywaterToMinasTirith() {
+        Realm r=new Realm();
+        r.found(true,64,64);
+        r.town("bywater","Байоутер","shire",1344,64,0,0,false);
+        r.town("minas_tirith","Минас Тирит","gondor",78016,66240,0,0,false);
+        Town village=r.towns.get("bywater"), city=r.towns.get("minas_tirith");
+        city.fixedCity=true;
+        Plot manifest=new Plot();
+        manifest.add(Good.GRAIN,32);
+        int transit=Math.max(6,(int)Math.ceil(village.distance(city.x,city.z)/180.0));
+        r.hour=Math.floorMod(0-transit,6);
+        int before=city.get(Good.GRAIN);
+        Trip trip=WorldEconomy.dispatch(r,village,city,Good.GRAIN,32,Passage.ROAD,"trader",manifest);
+        check(manifest.get(Good.GRAIN)==0 && trip.load==32 && city.get(Good.GRAIN)==before,"loading the grain");
+        r=JSON.fromJson(JSON.toJson(r),Realm.class);
+        r.hour=trip.end-1;
+        WorldEconomy.advance(r);
+        city=r.towns.get("minas_tirith");
+        check(r.trips.stream().anyMatch(j->j.id==trip.id && j.atCityGate && j.load==32),"missing gate manifest");
+        before=city.get(Good.GRAIN);
+        r=JSON.fromJson(JSON.toJson(r),Realm.class);
+        WorldEconomy.advance(r);
+        city=r.towns.get("minas_tirith");
+        Delivery expected=new Delivery(trip.id,village.id,Good.GRAIN,32,before,before+32,trip.end+1);
+        check(expected.equals(city.lastDelivery) && city.get(Good.GRAIN)==before+32,"unloading 32 grain");
+        check(r.trips.stream().noneMatch(j->j.id==trip.id),"manifest still in transit");
+        int paid=r.citizen("trader").coins;
+        r=JSON.fromJson(JSON.toJson(r),Realm.class);
+        WorldEconomy.advance(r);
+        city=r.towns.get("minas_tirith");
+        check(expected.equals(city.lastDelivery) && city.get(Good.GRAIN)==before+32 &&
+                r.citizen("trader").coins==paid,"replayed delivery after reload");
+    }
+    static void bywaterBuilding() {
+        Realm realm=fresh();
+        realm.town("bywater","Байоутер","shire",1344,64,0,0,false);
+        Town village=realm.towns.get("bywater");
+        Resident builder=village.residents.get(1);
+        village.waitingFamily.add(new Resident("new","Лили","farmer",-1));
+        village.goods.clear();
+        WorldEconomy.planVillage(village,builder,1);
+        check(village.villageProject.use==BuildingUse.HOUSE && village.villageProject.worked==0,"unfunded housing");
+        village.add(Good.WOOD,12); village.add(Good.STONE,8); village.add(Good.BREAD,4);
+        WorldEconomy.planVillage(village,builder,2);
+        WorldEconomy.planVillage(village,builder,2);
+        check(village.get(Good.WOOD)==0 && village.villageProject.worked==1,"duplicate reservation or shift");
+        village=JSON.fromJson(JSON.toJson(village),Town.class);
+        WorldEconomy.planVillage(village,builder,3);
+        WorldEconomy.planVillage(village,builder,4);
+        check(village.projects==1 && village.built==0 && village.villageProject.wood==12,"reserved house after reload");
+        village.villageProject=null; village.waitingFamily.clear(); village.add(Good.GRAIN,64);
+        WorldEconomy.planVillage(village,builder,5);
+        check(village.villageProject.use==BuildingUse.MILL,"grain without a mill");
+        village.villageProject=null; village.millOperating=true;
+        WorldEconomy.planVillage(village,builder,6);
+        check(village.villageProject.use==BuildingUse.GRANARY,"grain surplus without a granary");
+    }
+    static void protectedBoundary() {
+        StaticMap.Area city=new StaticMap.Area(0,0,100,100);
+        check(!city.near(420,40,420,40,300),"village centre outside buffer");
+        check(city.near(396,40,400,45,300),"workshop corner inside buffer");
+        check(!city.near(400,40,404,45,300),"exactly 300 blocks from the outer wall");
+    }
+    static void permanentCityUnderPressure() {
+        Realm realm=fresh();
+        realm.town("minas_tirith","Минас Тирит","gondor",78016,66240,0,0,false);
+        Town city=realm.towns.get("minas_tirith");
+        city.fixedCity=true; city.housing=0;
+        for(Good good:Good.values()) city.add(good,256);
+        for(int shift=0;shift<48;shift++) {
+            WorldEconomy.advance(realm);
+            if(shift==23) realm=JSON.fromJson(JSON.toJson(realm),Realm.class);
+        }
+        city=realm.towns.get("minas_tirith");
+        check(city.fixedCity && city.projects==0 && city.built==0 && city.housing==0,"fixed city planned housing after reload");
     }
     static void contracts() {
         Realm r=fresh(); Town t=r.towns.get("bree"); Citizen c=r.citizen("miller");

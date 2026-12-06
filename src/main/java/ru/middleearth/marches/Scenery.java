@@ -28,8 +28,11 @@ final class Scenery {
             boolean millenaire=net.neoforged.fml.ModList.get().isLoaded("millenaire");
             if(millenaire && s.getTickCount()%100==0) for(ServerPlayer p:level.players()) MillenaireTrade.discover(p,d);
             for(Town t:r.towns.values()) {
+                if(t.id.equals(MinasBakery.CITY) && near(level,MinasBakery.GATE.getX(),MinasBakery.GATE.getZ(),64))
+                    add(actors,"gate_clerk","lotr:gondor_soldier","Приёмщик городского совета",MinasBakery.GATE.getX()+2,MinasBakery.GATE.getZ(),"town_"+t.id);
                 boolean atKeep=t.id.equals("helms_deep") && near(level,SettlementAtlas.HORNBURG_X,SettlementAtlas.HORNBURG_Z,112);
-                if(!atKeep && !near(level,t.x,t.z,112)) continue;
+                boolean bakery=t.id.equals(MinasBakery.CITY) && MinasBakery.near(level);
+                if(!atKeep && !bakery && !near(level,t.x,t.z,112)) continue;
                 if(t.external) {
                     if(millenaire && t.lastExchange<r.hour) { MillenaireTrade.exchange(level,r,t); d.setDirty(); }
                     continue;
@@ -55,11 +58,31 @@ final class Scenery {
                 }
                 if(!t.fixedCity && t.built<t.projects && s.getTickCount()%100==0 && build(level,r,t)) {
                     t.built++;
-                    if(t.residents.size()<t.housing) {
+                    VillageProject completed=t.villageProject;
+                    if(completed!=null) {
+                        switch(completed.use) {
+                            case HOUSE -> {
+                                t.housing+=3;
+                                for(Resident settler:t.waitingFamily) {
+                                    settler.home=t.residents.size();
+                                    settler.homeX=completed.doorX;
+                                    settler.homeZ=completed.doorZ;
+                                    t.residents.add(settler);
+                                }
+                                t.waitingFamily.clear();
+                                t.familySettled=true;
+                            }
+                            case MILL -> t.millOperating=true;
+                            case GRANARY -> t.granaryOperating=true;
+                        }
+                        t.villageProject=null;
+                    }
+                    if(t.residents.size()<t.housing && (completed==null || completed.use==BuildingUse.MILL)) {
                         var jobs=List.of("builder","miller","smith","farmer");
                         var names=List.of("Ива","Торен","Элла","Бран");
                         int i=Math.floorMod(t.built-1,jobs.size());
-                        t.residents.add(new Resident("r"+(++r.serial),names.get(i),jobs.get(i),t.residents.size()));
+                        String job=completed!=null && completed.use==BuildingUse.MILL?"miller":jobs.get(i);
+                        t.residents.add(new Resident("r"+(++r.serial),names.get(i),job,t.residents.size()));
                         r.report(t.name+": мастерская готова, прибыл новый житель.");
                     }
                     d.setDirty();
@@ -68,7 +91,7 @@ final class Scenery {
                 if(t.warehouseY!=Integer.MIN_VALUE && millenaire && t.lastExchange<r.hour) {
                     MillenaireTrade.localWarehouse(level,t,r.hour); d.setDirty();
                 }
-                if(t.fixedCity && !t.cityCache && s.getTickCount()%100==0 && CityStores.place(level,r,t)) {
+                if(t.fixedCity && !t.id.equals(MinasBakery.CITY) && !t.cityCache && s.getTickCount()%100==0 && CityStores.place(level,r,t)) {
                     t.cityCache=true; d.setDirty();
                 }
                 add(actors,"merchant_"+t.id,localType(t,"smith"),"Купец · "+t.name,t.x+3,t.z,"town_"+t.id);
@@ -77,6 +100,20 @@ final class Scenery {
                     int dx=(v.home%4)*3-6, dz=4+(v.home/4)*4;
                     if(r.hour%24>=19 || r.hour%24<6) dz+=5;
                     int x=t.x+dx,z=t.z+dz;
+                    if(v.homeX!=0 && (r.hour%24>=19 || r.hour%24<6)) {
+                        x=v.homeX; z=v.homeZ;
+                    }
+                    if(t.id.equals("bywater") && t.millOperating && t.millX!=0 && v.job.equals("miller")) {
+                        x=t.millX; z=t.millZ;
+                    }
+                    if(millenaire && t.id.equals(MinasBakery.CITY) && v.job.equals("miller") && v.employer.isEmpty()) {
+                        if(bakery) {
+                            add(actors,"local_"+v.id,localType(t,v.job),v.name+" · пекарь",
+                                    MinasBakery.STATION.getX(),MinasBakery.STATION.getZ(),"town_"+t.id);
+                            if(MinasBakery.work(level,t,r.hour,v)) d.setDirty();
+                        }
+                        continue;
+                    }
                     if(!v.employer.isEmpty()) {
                         var owner=r.citizens.get(v.employer);
                         if(owner!=null) for(Plot p:owner.plots) if(p.worker.equals(v.id)) { x=p.x; z=p.z; }
@@ -123,6 +160,12 @@ final class Scenery {
     static int[] position(Realm r,Trip j,double fraction) {
         var a=r.towns.get(j.from); var b=r.towns.get(j.to);
         double f=j.progress(r.hour+fraction);
+        if(j.kind==Passage.ROAD && j.to.equals(MinasBakery.CITY)) {
+            var gate=MinasBakery.GATE;
+            if(f>=0.98) return new int[]{gate.getX()+(int)Math.round(64*(1-f)/0.02),gate.getZ()};
+            double approach=f/0.98;
+            return new int[]{(int)Math.round(a.x+(gate.getX()+64-a.x)*approach),(int)Math.round(a.z+(gate.getZ()-a.z)*approach)};
+        }
         int bend=j.end-j.start>8?24:(j.kind==Passage.RIVER?-12:0);
         return new int[]{(int)Math.round(a.x+(b.x-a.x)*f),(int)Math.round(a.z+(b.z-a.z)*f+Math.sin(Math.PI*f)*bend)};
     }
@@ -226,19 +269,29 @@ final class Scenery {
         Map<String,Entity> existing=new HashMap<>();
         for(Entity e:visible) {
             String id=e.getTags().stream().filter(t->t.startsWith("mar_")).findFirst().orElse("");
-            if(!desired.containsKey(id) || existing.putIfAbsent(id,e)!=null) e.discard();
+            boolean historicalResident=id.startsWith("mar_local_") && e.getTags().contains("marches_town_minas_tirith");
+            if((historicalResident && !e.getUUID().equals(MinasBakery.resident(id))) || !desired.containsKey(id) || existing.putIfAbsent(id,e)!=null) e.discard();
         }
         int spawnBudget=8;
         for(Actor a:desired.values()) {
-            BlockPos at=a.key.startsWith("mar_crowd_")?cityStreet(level,a.x,a.z):surface(level,a.x,a.z);
+            boolean baker=a.group.equals("marches_town_"+MinasBakery.CITY) && a.x==MinasBakery.STATION.getX() && a.z==MinasBakery.STATION.getZ();
+            BlockPos at=baker?MinasBakery.workplace(level):a.key.startsWith("mar_crowd_")?cityStreet(level,a.x,a.z):surface(level,a.x,a.z);
             if(at==null || !near(level,a.x,a.z,92)) continue;
             Entity e=existing.get(a.key);
             var type=BuiltInRegistries.ENTITY_TYPE.getOptional(ResourceLocation.parse(a.type)).orElse(null);
             if(type==null) continue;
-            if(e==null || e.getType()!=type) {
+            UUID residentId=a.group.equals("marches_town_minas_tirith") && a.key.startsWith("mar_local_")
+                    ?MinasBakery.resident(a.key):null;
+            if(e!=null && residentId!=null && residentId.equals(e.getUUID()) && e.getType()!=type) {
+                // Release the old pilot actor's UUID before recreating it on the next update.
+                e.discard();
+                continue;
+            }
+            if(e==null || e.getType()!=type || (residentId!=null && !residentId.equals(e.getUUID()))) {
                 if(spawnBudget==0) continue;
                 Entity previous=e;
                 e=type.create(level); if(e==null) continue;
+                if(residentId!=null) e.setUUID(residentId);
                 e.addTag(a.key); e.addTag(a.group); e.addTag("marches_actor");
                 e.setCustomName(Component.literal(a.name)); e.setCustomNameVisible(true); e.setInvulnerable(true);
                 if(e instanceof Mob mob) { mob.setPersistenceRequired(); }
@@ -251,12 +304,12 @@ final class Scenery {
                 if(mob.isNoAi()) mob.setNoAi(false); // Residents loaded from 0.2.0.
                 if(mob.getTarget()!=null) continue;
                 boolean local=a.group.startsWith("marches_town_");
-                int limit=local?28:12;
+                int limit=baker?2:local?28:12;
                 if(mob.blockPosition().distSqr(at)>limit*limit) {
                     if(!local && mob.blockPosition().distSqr(at)>48*48)
                         mob.teleportTo(at.getX()+.5,at.getY(),at.getZ()+.5);
                     else mob.getNavigation().moveTo(at.getX()+.5,at.getY(),at.getZ()+.5,1);
-                } else if(local && mob.getNavigation().isDone()) {
+                } else if(local && !baker && mob.getNavigation().isDone()) {
                     int phase=(int)(level.getGameTime()/100)+a.key.hashCode();
                     int dx=switch(Math.floorMod(phase,4)){case 0->6;case 2->-6;default->0;};
                     int dz=switch(Math.floorMod(phase,4)){case 1->6;case 3->-6;default->0;};
@@ -312,6 +365,23 @@ final class Scenery {
             Block station=switch(t.built%4) {
                 case 0->Blocks.BARREL; case 1->Blocks.GRINDSTONE; case 2->Blocks.SMITHING_TABLE; default->Blocks.LOOM;
             };
+            if(t.villageProject!=null) station=switch(t.villageProject.use) {
+                case MILL -> Blocks.GRINDSTONE;
+                case GRANARY -> Blocks.BARREL;
+                case HOUSE -> Blocks.CRAFTING_TABLE;
+            };
+            if(t.villageProject!=null && t.villageProject.use==BuildingUse.HOUSE) {
+                t.villageProject.doorX=pos.getX()+2;
+                t.villageProject.doorZ=pos.getZ()-1;
+                var bed=Blocks.WHITE_BED.defaultBlockState().setValue(BedBlock.FACING,net.minecraft.core.Direction.SOUTH);
+                for(int x=1;x<=3;x++) {
+                    l.setBlock(pos.offset(x,0,1),bed,2);
+                    l.setBlock(pos.offset(x,0,2),bed.setValue(BedBlock.PART,net.minecraft.world.level.block.state.properties.BedPart.HEAD),2);
+                }
+            }
+            if(t.villageProject!=null && t.villageProject.use==BuildingUse.MILL) {
+                t.millX=pos.getX()+2; t.millZ=pos.getZ()-1;
+            }
             l.setBlockAndUpdate(pos.offset(3,0,4),station.defaultBlockState());
             if(t.warehouseY==Integer.MIN_VALUE) {
                 BlockPos store=pos.offset(1,0,2);

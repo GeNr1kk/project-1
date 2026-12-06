@@ -16,7 +16,7 @@ public final class StaticMap {
     record Area(int x0,int z0,int x1,int z1) {
         boolean near(int ax,int az,int bx,int bz,int margin) {
             int dx=Math.max(0,Math.max(x0-bx,ax-x1)),dz=Math.max(0,Math.max(z0-bz,az-z1));
-            return (long)dx*dx+(long)dz*dz <= (long)margin*margin;
+            return (long)dx*dx+(long)dz*dz < (long)margin*margin;
         }
     }
     private static class Bounds {

@@ -12,14 +12,18 @@
     "SettlementSpacing",
     "VillageSpacing",
     "LegacyPalette",
-    "LegacySettlement"
+    "LegacySettlement",
+    "HistoricalVillage",
+    "HistoricalBuilding",
+    "HistoricalGrowth",
+    "HistoricalRoads"
   ],
   "injectors": {
     "defaultRequire": 1
   },
   "client": [
-    "PersonalSkin", "CharacterView",
+    "PersonalSkin",
+    "CharacterView",
     "PlayerDetails"
   ]
 }
-

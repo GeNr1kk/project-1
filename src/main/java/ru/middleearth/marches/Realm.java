@@ -37,6 +37,8 @@ final class Realm {
     static class Resident {
         String id, name, job, employer="";
         int home;
+        String origin="";
+        int homeX,homeZ;
         Resident(String id,String name,String job,int home) {
             this.id=id; this.name=name; this.job=job; this.home=home;
         }
@@ -46,6 +48,14 @@ final class Realm {
         int x,z, guards=8, treasury=600, projects, built, garrisonBonus, tax=1, housing=6;
         int floodUntil, fairUntil, harvest=0, mine, unrest, truceUntil, beaconUntil, localSupport;
         int bannerY=Integer.MIN_VALUE; boolean riverside, external, fixedCity, cityCache; int warehouseX, warehouseY=Integer.MIN_VALUE, warehouseZ; int lastExchange=-1, restoration, fairStock, mounts;
+        Delivery lastDelivery;
+        Batch lastBatch;
+        VillageProject villageProject;
+        List<Resident> waitingFamily=new ArrayList<>();
+        boolean familySettled;
+        boolean millOperating, granaryOperating, villageProjectsInitialized;
+        int millX, millZ;
+        int lastBakeryHour=-1;
         List<Resident> residents=new ArrayList<>();
         Map<String,Integer> wallets=new HashMap<>();
         private Town() {} // Gson applies field defaults to older saves.
@@ -94,11 +104,21 @@ final class Realm {
             standing.merge(t.ruler,v,(a,b)->Math.clamp(a+b,-100,100));
         }
     }
+    enum BuildingUse { HOUSE, MILL, GRANARY }
+    static class VillageProject {
+        BuildingUse use;
+        String builder;
+        int wood, stone, bread, worked, lastWorkHour=-1, doorX, doorZ;
+    }
+    record Delivery(int tripId, String from, Good good, int quantity, int stockBefore, int stockAfter, int hour) {}
+
+    record Batch(int hour, int drawn, int consumed, int loaves) {}
+
     enum Passage { ROAD, RIVER, ARMY, RELIEF }
     static class Trip {
         int id,start,end,load,guards,price,paid,leg;
         String from,to,owner="",driver,escort="", faction="";
-        boolean riskResolved, escorted;
+        boolean riskResolved, escorted, atCityGate;
         Good good;
         Passage kind;
         double progress(double hour) { return Math.clamp((hour-start)/(end-start),0,1); }
@@ -106,6 +126,7 @@ final class Realm {
 
     int hour, serial, schema=1;
     long lastTick;
+    transient boolean localBakeryEnabled;
     String dimension;
     Map<String,Town> towns=new LinkedHashMap<>();
     Map<String,Citizen> citizens=new HashMap<>();

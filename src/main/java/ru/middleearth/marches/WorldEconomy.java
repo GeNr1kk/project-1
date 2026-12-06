@@ -17,6 +17,11 @@ final class WorldEconomy {
                 }
             }
             if(trip.end<=r.hour) {
+                if(trip.kind==Passage.ROAD && trip.to.equals("minas_tirith") && !trip.atCityGate) {
+                    trip.atCityGate=true;
+                    r.report("Рейс №"+trip.id+" у главных ворот Минас Тирита. Груз готов к разгрузке.");
+                    continue;
+                }
                 r.trips.remove(trip);
                 arrive(r,trip);
             }
@@ -47,9 +52,11 @@ final class WorldEconomy {
             switch(v.job) {
                 case "farmer" -> {
                     Good g=t.culture.equals("dwarves")?Good.ORE:Good.GRAIN;
-                    if(t.get(g)<180) t.add(g,Math.max(1,5+t.harvest+t.mine));
+                    if(t.get(g)<(t.granaryOperating?240:180)) t.add(g,Math.max(1,5+t.harvest+t.mine));
                 }
                 case "miller" -> {
+                    if(r.localBakeryEnabled && t.id.equals(MinasBakery.CITY)) continue;
+                    if(t.id.equals("bywater") && !t.millOperating) continue;
                     if(t.get(Good.GRAIN)>=3 && t.get(Good.FLOUR)<100) {
                         t.add(Good.GRAIN,-3); t.add(Good.FLOUR,3+(t.projects>0?1:0));
                     }
@@ -61,7 +68,18 @@ final class WorldEconomy {
                 case "builder" -> {
                     if(t.get(Good.WOOD)<100) t.add(Good.WOOD,2);
                     if(t.get(Good.STONE)<100) t.add(Good.STONE,2);
-                    if(!t.fixedCity && r.hour%12==0 && t.projects<4 && t.get(Good.WOOD)>=12 && t.get(Good.STONE)>=8 && t.get(Good.BREAD)>=4) {
+                    if(t.id.equals("bywater") && !t.fixedCity && t.built==t.projects) {
+                        if(t.waitingFamily.isEmpty() && !t.familySettled && t.get(Good.BREAD)>=4) {
+                            for(String[] member:List.of(new String[]{"Лили","farmer"},new String[]{"Нед","builder"},new String[]{"Пип","innkeeper"})) {
+                                Resident settler=new Resident("r"+(++r.serial),member[0],member[1],-1);
+                                settler.origin="shire";
+                                t.waitingFamily.add(settler);
+                            }
+                        }
+                        planVillage(t,v,r.hour);
+                        continue;
+                    }
+                    if(!t.fixedCity && !t.id.equals("bywater") && r.hour%12==0 && t.projects<4 && t.get(Good.WOOD)>=12 && t.get(Good.STONE)>=8 && t.get(Good.BREAD)>=4) {
                         t.add(Good.WOOD,-12); t.add(Good.STONE,-8); t.add(Good.BREAD,-4);
                         t.projects++; t.housing+=2;
                         if(t.culture.equals("gondor")) t.guards++;
@@ -86,6 +104,34 @@ final class WorldEconomy {
             }
         }
     }
+    static void planVillage(Town t,Resident builder,int hour) {
+        VillageProject project=t.villageProject;
+        if(project==null) {
+            BuildingUse use;
+            if(!t.waitingFamily.isEmpty()) use=BuildingUse.HOUSE;
+            else if(!t.millOperating && t.get(Good.GRAIN)>=32) use=BuildingUse.MILL;
+            else if(!t.granaryOperating && t.get(Good.GRAIN)>=64) use=BuildingUse.GRANARY;
+            else return;
+            project=new VillageProject();
+            project.use=use;
+            project.builder=builder.id;
+            t.villageProject=project;
+        }
+        if(!builder.id.equals(project.builder)) {
+            boolean available=t.residents.stream().anyMatch(v->v.id.equals(t.villageProject.builder) && v.employer.isEmpty());
+            if(available) return;
+            project.builder=builder.id;
+        }
+        if(project.wood==0 && t.get(Good.WOOD)>=12 && t.get(Good.STONE)>=8 && t.get(Good.BREAD)>=4) {
+            t.add(Good.WOOD,-12); t.add(Good.STONE,-8); t.add(Good.BREAD,-4);
+            project.wood=12; project.stone=8; project.bread=4;
+        }
+        if(project.wood==0 || project.lastWorkHour==hour) return;
+        project.lastWorkHour=hour;
+        if(project.worked<3) project.worked++;
+        if(project.worked==3) t.projects++;
+    }
+
     static String building(Town t) {
         return switch(t.culture) {
             case "shire" -> t.projects%2==1?"амбар":"мельница";
@@ -160,7 +206,9 @@ final class WorldEconomy {
         }
         a.guards+=j.guards;
         if(!a.ruler.equals(b.ruler)) r.diplomacy.compute(r.key(a.ruler,b.ruler),(key,old)->Math.min(80,(old==null?20:old)+1));
+        int before=b.get(j.good);
         b.add(j.good,j.load);
+        b.lastDelivery=new Delivery(j.id,a.id,j.good,j.load,before,b.get(j.good),r.hour);
         r.report(j.driver+" прибыл в "+b.name+". За "+j.good.label+" здесь давали "+j.price+" серебра.");
         if(j.owner.isEmpty()) a.treasury+=j.paid;
         else {

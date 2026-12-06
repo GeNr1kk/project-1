@@ -61,6 +61,8 @@ final class MarketCommands {
     static boolean here(ServerPlayer p,Realm r) { return p.serverLevel().dimension().location().toString().equals(r.dimension); }
     static Town local(ServerPlayer p,Realm r) {
         require(here(p,r),"Действие доступно в "+r.dimension+".");
+        Town city=r.towns.get(MinasBakery.CITY);
+        if(city!=null && (MinasBakery.STATION.distToCenterSqr(p.getX(),p.getY(),p.getZ())<=24*24 || MinasBakery.GATE.distToCenterSqr(p.getX(),p.getY(),p.getZ())<=24*24)) return city;
         Town t=r.nearest(p.getBlockX(),p.getBlockZ());
         require(t.distance(p.getBlockX(),p.getBlockZ())<=64,"Доберитесь до рынка. Координаты есть в /marches map.");
         return t;
@@ -129,7 +131,7 @@ final class MarketCommands {
     static void inspectTrip(ServerPlayer p,Realm r,Trip j) {
         int[] at=Scenery.position(r,j,(p.server.overworld().getGameTime()-r.lastTick)/1000d);
         say(p,"№"+j.id+" "+j.driver+" · "+r.towns.get(j.from).name+" → "+r.towns.get(j.to).name+" · "+j.good.label+" ×"+j.load
-            +" · позиция "+at[0]+", "+at[1]+" · осталось "+(j.end-r.hour)+" ч.");
+            +" · позиция "+at[0]+", "+at[1]+(j.atCityGate?" · разгрузка у главных ворот":" · осталось "+(j.end-r.hour)+" ч."));
         if(j.kind==Passage.ROAD || j.kind==Passage.RIVER) link(p,"Сопровождать рейс №"+j.id,"/marches escort "+j.id);
         if(j.owner.equals(p.getStringUUID())) link(p,"Нанять охранника за 5 серебра","/marches guards "+j.id);
     }
