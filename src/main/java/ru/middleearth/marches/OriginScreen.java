@@ -11,7 +11,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.ClickType;
-import net.minecraft.world.item.*;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -19,14 +19,12 @@ import net.neoforged.neoforge.client.event.ScreenEvent;
 
 @EventBusSubscriber(modid="marches",value=Dist.CLIENT)
 public final class OriginScreen extends Screen {
-    private record People(String name,Item emblem,int color) {}
-    private static final List<People> PEOPLES=List.of(
-            new People("Человек",Items.IRON_SWORD,0xffebc675), new People("Хоббит",Items.WHEAT,0xffa6c77b),
-            new People("Гном",Items.IRON_PICKAXE,0xffd79a65), new People("Эльф",Items.OAK_SAPLING,0xff81bab1),
-            new People("Орк",Items.IRON_AXE,0xffdc8b78));
+    private static final List<String> PEOPLES=List.of("Человек","Хоббит","Гном","Эльф","Орк");
+    private static final ResourceLocation PAGES=ResourceLocation.parse("marches:textures/gui/origin.png");
+    private static final ResourceLocation BOOK=ResourceLocation.parse("marches:book");
     private final ChestMenu menu;
-    private int race, selected=-1, left, top, span;
-    private static final int GOLD=0xffc6ad78, INK=0xffeee8d7;
+    private int race,selected=-1,left,right,span,step;
+    private static final int WINE=0xff832111,INK=0xff362012,GOLD=0xff946231;
 
     private static java.lang.ref.WeakReference<net.minecraft.client.multiplayer.ClientPacketListener> choosingSession=
             new java.lang.ref.WeakReference<>(null);
@@ -50,98 +48,89 @@ public final class OriginScreen extends Screen {
     private OriginScreen(ChestMenu menu,Component title) {super(title);this.menu=menu;}
 
     @Override protected void init() {
-        span=Math.min(402,width-16);
-        left=(width-span)/2;
-        top=(height-210)/2;
-        var people=PEOPLES.get(race);
-        int half=(span-28)/2;
-        for(int i=0;i<PEOPLES.size();i++) {
+        left=Math.round(width*.32f);
+        right=width-left;
+        span=Math.round(width*.28f);
+        step=Math.round(height*.087f);
+        int top=Math.round(height*.233f);
+        for(int i=0;i<PEOPLES.size();i++){
             int index=i;
-            var entry=PEOPLES.get(i);
-            addRenderableWidget(new Tile(left+10,top+51+21*i,half,19,entry.name,entry.emblem,
-                    race==i,entry.color,()->{race=index;selected=-1;rebuildWidgets();}));
+            addRenderableWidget(new Tile(left,top+i*step,span,PEOPLES.get(i),race==i,()->{
+                if(race!=index){race=index;selected=-1;rebuildWidgets();}
+            }));
         }
         int row=0;
-        for(int i=0;i<Origins.ALL.size();i++) {
+        for(int i=0;i<Origins.ALL.size();i++){
             var choice=Origins.ALL.get(i);
-            if(!choice.race().equals(people.name)) continue;
+            if(!choice.race().equals(PEOPLES.get(race)))continue;
             int slot=i;
-            addRenderableWidget(new Tile(left+span-10-half,top+51+21*row++,half,19,choice.label(),
-                    null,selected==slot,people.color,()->{selected=slot;rebuildWidgets();}));
+            addRenderableWidget(new Tile(right,top+step*row++,span,choice.label(),selected==slot,()->{
+                selected=slot;rebuildWidgets();
+            }));
         }
-        Button start=addRenderableWidget(new Tile(left+span-116,top+176,106,24,"Начать путь",null,
-                true,people.color,()->{
-                    if(selected>=0 && minecraft.gameMode!=null && minecraft.player!=null && minecraft.player.containerMenu==menu)
-                        minecraft.gameMode.handleInventoryMouseClick(menu.containerId,selected,0,ClickType.PICKUP,minecraft.player);
-                }));
+        Button start=addRenderableWidget(new Tile(right,Math.round(height*.752f),span*3/4,"Начать путь",true,()->{
+            if(selected>=0 && minecraft.gameMode!=null && minecraft.player!=null && minecraft.player.containerMenu==menu)
+                minecraft.gameMode.handleInventoryMouseClick(menu.containerId,selected,0,ClickType.PICKUP,minecraft.player);
+        }));
         start.active=selected>=0;
     }
-
-    @Override public void render(GuiGraphics g,int mouseX,int mouseY,float delta) {
-        g.fillGradient(0,0,width,height,0xbb101d1c,0xe8131416);
-        g.fillGradient(left,top,left+span,top+210,0xff22352f,0xff182823);
-        g.renderOutline(left,top,span,210,GOLD);
-        g.renderOutline(left+3,top+3,span-6,204,0xff586350);
-        int motifWidth=Math.min(96,(span-font.width("Выбор происхождения")-42)/2);
-        drawRange(g,left+10,top+29,motifWidth,false);
-        drawRange(g,left+span-10-motifWidth,top+29,motifWidth,true);
-        g.drawCenteredString(font,"Выбор происхождения",width/2,top+15,0xffffdf99);
-        g.fill(left+12,top+32,left+span-12,top+33,0xff697454);
-        g.drawString(font,"Народ",left+12,top+39,GOLD,false);
-        g.drawString(font,"Фракция",left+span-10-(span-28)/2,top+39,GOLD,false);
-        g.fill(left+10,top+163,left+span-10,top+164,0xff697454);
-        g.drawString(font,"Место старта",left+12,top+174,GOLD,false);
+    private void ink(GuiGraphics g,String label,int x,int y,int limit,float scale,int color){
+        var text=Component.literal(label).withStyle(style->style.withFont(BOOK));
+        int length=font.width(text);
+        scale=Math.min(scale,limit/(float)Math.max(1,length));
+        g.pose().pushPose();
+        g.pose().translate(x,y,0);
+        g.pose().scale(scale,scale,1);
+        g.drawString(font,text,-length/2,-4,color,false);
+        g.pose().popPose();
+    }
+    private void rule(GuiGraphics g,int x,int y){
+        for(int d:new int[]{-1,1})g.fill(x+d*5,y,x+d*span/3,y+1,GOLD);
+        for(int j=-2;j<=2;j++)g.fill(x-2+Math.abs(j),y+j,x+3-Math.abs(j),y+j+1,WINE);
+    }
+    @Override public void render(GuiGraphics g,int mx,int my,float delta){
+        g.blit(PAGES,0,0,width,height,0,0,1672,941,1672,941);
+        for(int x:new int[]{left,right}){
+            ink(g,x==left?"Народ":"Фракция",x,Math.round(height*.146f),span*3/4,height*.0069f,WINE);
+            rule(g,x,Math.round(height*.202f));
+            rule(g,x,Math.round(height*.704f));
+        }
         String place="Выберите фракцию";
-        if(selected>=0) {
+        if(selected>=0){
             var lore=menu.getSlot(selected).getItem().get(DataComponents.LORE);
-            if(lore!=null && !lore.lines().isEmpty()) place=lore.lines().getFirst().getString();
+            place=lore!=null&&!lore.lines().isEmpty()?lore.lines().getFirst().getString():Origins.ALL.get(selected).label();
         }
-        g.drawString(font,font.plainSubstrByWidth(place,span-140),left+12,top+188,INK,false);
-        super.render(g,mouseX,mouseY,delta);
+        ink(g,"Место старта",left,Math.round(height*.758f),span,height*.0035f,GOLD);
+        ink(g,place,left,Math.round(height*.814f),span*4/5,height*.0046f,INK);
+        super.render(g,mx,my,delta);
         var error=menu.getSlot(53).getItem();
-        if(!error.isEmpty()) {
-            int y=top+135;
-            g.fill(left+7,y,left+span-7,y+27,0xff3e2928);
-            g.drawWordWrap(font,error.getHoverName(),left+12,y+3,span-24,0xffffccb9);
+        if(!error.isEmpty()){
+            int y=height/2;
+            g.fill(width/8,y-15,width*7/8,y+15,0xff492016);
+            g.drawWordWrap(font,error.getHoverName(),width/8+6,y-10,width*3/4-12,0xffffe4bc);
         }
     }
-    // Screen.render invokes this after our panel is painted. Keep the lettering crisp.
-    @Override public void renderBackground(GuiGraphics graphics,int mouseX,int mouseY,float delta) {}
-
-    private static void drawRange(GuiGraphics g,int x,int baseline,int width,boolean mirror) {
-        int[] heights={2,5,3,10,7,14,9,19,13,7,11,6,8,4,2};
-        for(int i=0;i<width;i++) {
-            double t=(double)i*(heights.length-1)/width;
-            int segment=(int)t;
-            int peak=(int)Math.round(heights[segment]+(heights[segment+1]-heights[segment])*(t-segment));
-            int px=x+(mirror?width-1-i:i);
-            g.fill(px,baseline-peak,px+1,baseline,0xff344a40);
-            int ridge=heights[segment+1]>heights[segment]?0xffb29b68:0xff697e67;
-            g.fill(px,baseline-peak,px+1,baseline-peak+1,ridge);
-        }
-    }
+    @Override public void renderBackground(GuiGraphics g,int mx,int my,float delta){}
     @Override public boolean isPauseScreen(){return false;}
-    @Override public void onClose(){if(minecraft.player!=null) minecraft.player.closeContainer();}
+    @Override public void onClose(){if(minecraft.player!=null)minecraft.player.closeContainer();}
 
-    private static final class Tile extends Button {
-        final ItemStack icon;
-        final boolean selected;
-        final int color;
-        Tile(int x,int y,int w,int h,String label,Item item,boolean selected,int color,Runnable action) {
-            super(x,y,w,h,Component.literal(label),button->action.run(),DEFAULT_NARRATION);
-            this.icon=item==null?ItemStack.EMPTY:new ItemStack(item);
-            this.selected=selected;this.color=color;
+    private final class Tile extends Button {
+        private final boolean chosen;
+        Tile(int center,int y,int w,String label,boolean chosen,Runnable action){
+            super(center-w/2,y,w,OriginScreen.this.step,Component.literal(label),b->action.run(),DEFAULT_NARRATION);
+            this.chosen=chosen;
         }
-        @Override protected void renderWidget(GuiGraphics g,int mouseX,int mouseY,float delta) {
+        @Override protected void renderWidget(GuiGraphics g,int mx,int my,float delta){
             int x=getX(),y=getY(),w=getWidth(),h=getHeight();
-            boolean focus=isHoveredOrFocused() && active;
-            g.fill(x,y,x+w,y+h,!active?0xff29342e:focus?0xff496353:selected?0xff365749:0xff293d34);
-            g.renderOutline(x,y,w,h,focus?INK:selected && active?color:0xff506456);
-            if(selected && active) g.fill(x+1,y+2,x+3,y+h-2,color);
-            if(!icon.isEmpty()) g.renderItem(icon,x+5,y+(h-16)/2);
-            var font=Minecraft.getInstance().font;
-            g.drawString(font,getMessage(),x+(icon.isEmpty()?(w-font.width(getMessage()))/2:25),
-                    y+(h-8)/2,active?INK:0xff97a195,false);
+            boolean hot=active&&isHoveredOrFocused();
+            boolean start=y>OriginScreen.this.height*.7f;
+            if(start||chosen||hot){
+                int fill=start?(active?(hot?0xff982e18:0xff702213):0x26734a27):chosen?0x28a04613:0x148b511c;
+                g.fill(x,y+1,x+w,y+h-1,fill);
+                g.renderOutline(x,y+1,w,h-2,start&&active?0xffbe8e46:0x99845521);
+            }
+            ink(g,getMessage().getString(),x+w/2,y+h/2,w-8,h*.055f,
+                !active?0xff795c40:start?0xffffe4ac:chosen||hot?WINE:INK);
         }
     }
 }
