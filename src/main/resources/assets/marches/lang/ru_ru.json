@@ -1,7 +1,8 @@
 {
   "item.marches.flour": "Мука",
   "item.marches.ledger": "Алая книга трактов",
-  "marches.title.name": "СРЕДИЗЕМЬЕ",
+  "marches.title.access": "Доступность",
+  "marches.title.name": "LOTR+",
   "marches.title.new": "Новая игра",
   "marches.title.load": "Загрузить игру"
 }

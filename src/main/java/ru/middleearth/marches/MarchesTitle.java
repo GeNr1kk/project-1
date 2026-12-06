@@ -16,9 +16,10 @@ import net.neoforged.neoforge.client.event.ScreenEvent;
 
 @EventBusSubscriber(modid="marches",value=Dist.CLIENT)
 public final class MarchesTitle extends TitleScreen {
-    private static final ResourceLocation SKY=ResourceLocation.parse("marches:textures/gui/dusk.png");
+    private static final ResourceLocation DESK=ResourceLocation.parse("marches:textures/gui/dusk.png");
     private final List<Entry> entries=new ArrayList<>();
-    private int center,top,span;
+    private static final ResourceLocation BOOK=ResourceLocation.parse("marches:book");
+    private int center,top,span,deskWidth;
     private float scale;
 
     @SubscribeEvent(priority=net.neoforged.bus.api.EventPriority.LOWEST)
@@ -45,21 +46,25 @@ public final class MarchesTitle extends TitleScreen {
             case "menu.quit" -> 7;
             default -> 3;
         }));
-        span=Math.min(width-12,Math.max(148,width*38/100));
-        center=Math.min(width-span/2-6,width*76/100);
+        // Crop the left edge on narrow screens so the page and hitboxes stay aligned.
+        deskWidth=Math.max(width,Math.round(height*1672f/941f));
+        span=Math.min(width-8,Math.round(deskWidth*.226f));
+        center=Math.max(span/2+4,width-Math.round(deskWidth*.167f));
         int count=actions.size()+1;
-        int step=Math.min(28,(height-66)/count);
-        top=(height-step*count)/2+15;
-        scale=Math.min(1.55f,Math.min(step/15f,span/155f));
+        int step=Math.round(height*.635f/count);
+        top=Math.round(height*.535f)-step*count/2;
+        scale=step*.055f;
         addEntry(Component.translatable("marches.title.new"),step,()->CreateWorldScreen.openFresh(minecraft,this));
         for(Button b:actions){
             Component label=switch(key(b)){
                 case "menu.singleplayer" -> Component.translatable("marches.title.load");
                 case "menu.online" -> Component.literal("Realms");
                 case "narrator.button.language" -> Component.translatable("options.language");
-                case "narrator.button.accessibility" -> Component.translatable("options.accessibility");
+                case "narrator.button.accessibility","options.accessibility" -> Component.translatable("marches.title.access");
                 default -> b.getMessage();
             };
+            if(label.getString().equals(Component.translatable("options.accessibility").getString()))
+                label=Component.translatable("marches.title.access");
             Entry entry=addEntry(label,step,b::onPress);
             entry.active=b.active;
             entry.setTooltip(b.getTooltip());
@@ -74,39 +79,24 @@ public final class MarchesTitle extends TitleScreen {
         return e;
     }
     private void text(GuiGraphics g,String s,int y,float size,int color){
-        size=Math.min(size,(span-18f)/Math.max(1,font.width(s)));
+        var title=Component.literal(s).withStyle(style->style.withFont(BOOK));
+        int length=font.width(title);
+        size=Math.min(size,(span-14f)/Math.max(1,length));
         g.pose().pushPose();
         g.pose().translate(center,y,0);
         g.pose().scale(size,size,1);
-        g.drawCenteredString(font,s,0,-4,color);
+        g.drawString(font,title,-length/2,-4,color,false);
         g.pose().popPose();
     }
     @Override public void render(GuiGraphics g,int mx,int my,float delta){
-        int w=Math.min(width,Math.round(height*1.78f));
-        int h=Math.round(w*941f/1672f);
-        g.fill(0,0,width,height,0xff060e11);
-        int offset=(height-h)/2;
-        g.blit(SKY,0,offset,w,h,0,0,1672,941,1672,941);
-        int fade=Math.min(34,offset);
-        for(int i=0;i<fade;i++){
-            int tint=(((fade-i)*255/fade)<<24)|0x060e11;
-            g.fill(0,offset+i,width,offset+i+1,tint);
-            g.fill(0,offset+h-i-1,width,offset+h-i,tint);
-        }
-        if(w<width)for(int i=0;i<40;i++)g.fill(w-40+i,0,w-39+i,height,((i*255/39)<<24)|0x060e11);
-        double time=System.nanoTime()/1e9;
-        for(int i=0;i<38;i++){
-            double phase=(time*(.018+.003*(i%5))+i*.618)%1;
-            int x=(int)(w*((i*.373)% .59)+4*Math.sin(time*.4+i)),y=(int)(height*(1-phase));
-            g.fill(x,y,x+1,y+1,((int)(155*Math.sin(phase*Math.PI))<<24)|0xffce78);
-        }
-        text(g,Component.translatable("marches.title.name").getString(),top-29,scale*1.6f,0xffebce91);
-        int y=top-12;
+        g.blit(DESK,width-deskWidth,0,deskWidth,height,0,0,1672,941,1672,941);
+        text(g,Component.translatable("marches.title.name").getString(),Math.round(height*.144f),height*.008f,0xff682616);
+        int y=Math.round(height*.199f);
         for(int side:new int[]{-1,1}){
             int x=center+side*span/3;
-            g.fill(center+side*6,y,x,y+1,0xff947946);
+            g.fill(center+side*6,y,x,y+1,0xff946231);
         }
-        diamond(g,center,y,0xffedcd88);
+        diamond(g,center,y,0xff823616);
         for(var entry:entries)entry.render(g,mx,my,delta);
     }
     private static void diamond(GuiGraphics g,int x,int y,int color){
@@ -120,10 +110,10 @@ public final class MarchesTitle extends TitleScreen {
             boolean hot=active && isHoveredOrFocused();
             int y=getY()+getHeight()/2;
             if(hot){
-                diamond(g,getX()+5,y,0xffe5bd74);
-                diamond(g,getX()+getWidth()-5,y,0xffe5bd74);
+                diamond(g,getX()+5,y,0xff94280f);
+                diamond(g,getX()+getWidth()-5,y,0xff94280f);
             }
-            text(g,getMessage().getString(),y,scale*(hot?1.08f:1),!active?0xff8a9291:hot?0xffffda86:0xffe0e1dc);
+            text(g,getMessage().getString(),y,scale*(hot?1.08f:1),!active?0xff846c56:hot?0xff9a230c:0xff372012);
         }
     }
 }
