@@ -9,6 +9,14 @@ public final class EconomyTest {
     static void check(boolean ok,String what) { if(!ok) throw new AssertionError(what); }
 
     public static void main(String[] args) {
+        check(!new Check(1,20,10).passed() && new Check(20,0,30).passed(),"natural extremes");
+        check(new Check(10,2,12).passed() && !new Check(9,2,12).passed(),"DC boundary");
+        check(Check.price(20,15)==17 && Check.price(20,25)==15 && Check.price(2,15)==1,"discount");
+        var dice=new java.util.Random(817933);
+        for(int i=0;i<10000;i++){
+            int face=Check.roll(dice,2,12).face();
+            check(face>=1 && face<=20,"d20 bounds");
+        }
         commerce(); bywaterToMinasTirith(); bywaterBuilding(); protectedBoundary(); permanentCityUnderPressure(); contracts(); soldiers(); growth(); longRun();
         System.out.println("PASS cargo, treasury, price, contracts, wages, reinforcement, capture, persistence, 365-day simulation");
     }

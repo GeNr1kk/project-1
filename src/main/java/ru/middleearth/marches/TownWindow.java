@@ -99,11 +99,12 @@ final class TownWindow extends ChestMenu {
                     Town town=MarketCommands.local(player,realm);
                     for(Good good:Good.values()) {
                         int i=good.ordinal(); Item item=Marches.item(good.item);
-                        icon(i,item,"Купить "+good.label+" · "+town.quote(good,citizen.skill,true,realm.hour)+" серебра · в наличии "+town.get(good),
+                        icon(i,item,"Купить "+good.label+" · "+FateMenu.quote(player,citizen,town,town.quote(good,citizen.skill,true,realm.hour))+" серебра · в наличии "+town.get(good),
                             ()->transact(realm,good,true));
                         icon(i+18,item,"Продать "+good.label+" · "+town.quote(good,citizen.skill,false,realm.hour)+" серебра",
                             ()->transact(realm,good,false));
                     }
+                    icon(39,Items.AMETHYST_SHARD,"Торг · бросить D20",()->FateMenu.haggle(player,town.id));
                     icon(40,Items.GOLD_NUGGET,town.name+" · кошелёк: "+citizen.coins,null);
                     link(43,Page.SHIP,Items.CHEST_MINECART);
                     icon(28,Items.GOLD_INGOT,"Внести серебряную монету",()->command("bank 1"));
@@ -196,6 +197,7 @@ final class TownWindow extends ChestMenu {
                 }
                 case TALK -> {
                     icon(4,Items.NAME_TAG,speaker,null);
+                    icon(24,Items.MAP,"Расспросить о дороге · D20",()->FateMenu.rumor(player));
                     icon(22,Items.PAPER,speech,()->speech=lines.get(player.getRandom().nextInt(lines.size())));
                 }
                 case DISCOVERY -> {

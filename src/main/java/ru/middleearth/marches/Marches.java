@@ -40,7 +40,11 @@ public final class Marches {
         });
     }
     public Marches(IEventBus bus) {
+        Spellcraft.register();
         ITEMS.register(bus);
+        bus.addListener(Spellcraft::network);
+        NeoForge.EVENT_BUS.addListener(Spellcraft::tick);
+        NeoForge.EVENT_BUS.addListener(FateMenu::touch);
         FEATURES.register(bus);
         NeoForge.EVENT_BUS.addListener(CitySnapshot::install);
         NeoForge.EVENT_BUS.addListener(MarketCommands::register);

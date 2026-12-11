@@ -4,5 +4,8 @@
   "marches.title.access": "Accessibility",
   "marches.title.name": "LOTR+",
   "marches.title.new": "New Game",
-  "marches.title.load": "Load Game"
+  "marches.title.load": "Load Game",
+  "item.marches.star": "Star Ray",
+  "item.marches.mend": "Mending Light",
+  "item.marches.veil": "Light Veil"
 }

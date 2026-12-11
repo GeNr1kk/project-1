@@ -90,6 +90,9 @@ final class Realm {
     }
     static class Citizen {
         int coins=100, skill, sorties;
+        String dealTown="";
+        int dealPercent;
+        long pickAgain,bargainAgain,dealUntil,rumorAgain;
         String oath="", escort="", companion="", race="", origin="", founded="";
         boolean choosingOrigin, originFactionSynced;
         Set<String> discovered=new LinkedHashSet<>();

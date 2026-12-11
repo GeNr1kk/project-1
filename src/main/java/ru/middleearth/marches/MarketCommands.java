@@ -303,7 +303,11 @@ final class MarketCommands {
         for(int i=0;i<n;i++) { total+=t.quote(g,c.skill,buying,r.hour); t.add(g,buying?-1:1); }
         t.goods.put(g,initial);
         if(buying) {
-            spend(c,total); t.wallets.merge(shop,total,Integer::sum); t.add(g,-n); give(p,item,n);
+            int cost=n==1?FateMenu.quote(p,c,t,total):total;
+            spend(c,cost);
+            if(cost<total){c.dealPercent=0;c.dealUntil=0;c.dealTown="";}
+            total=cost;
+            t.wallets.merge(shop,total,Integer::sum); t.add(g,-n); give(p,item,n);
         } else {
             require(t.wallets.get(shop)>=total,"У этого купца закончились деньги.");
             remove(p,item,n); t.add(g,n); t.wallets.merge(shop,-total,Integer::sum); c.coins+=total;

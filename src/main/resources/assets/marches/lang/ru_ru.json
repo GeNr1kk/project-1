@@ -4,5 +4,8 @@
   "marches.title.access": "Доступность",
   "marches.title.name": "LOTR+",
   "marches.title.new": "Новая игра",
-  "marches.title.load": "Загрузить игру"
+  "marches.title.load": "Загрузить игру",
+  "item.marches.star": "Звёздный луч",
+  "item.marches.mend": "Исцеление",
+  "item.marches.veil": "Покров света"
 }
