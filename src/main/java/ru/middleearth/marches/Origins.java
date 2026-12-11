@@ -38,6 +38,8 @@ final class Origins {
             player.setRespawnPosition(level.dimension(),pos,0,true,false);
             citizen.race=choice.race; citizen.origin=choice.waypoint; citizen.choosingOrigin=false;
             setFaction(player,citizen,choice);
+            HeroProgress.apply(player,citizen);
+            MarketCommands.link(player,"Открыть книгу героя · распределить очки","/marches hero");
             citizen.note("Родина · "+choice.label); data.setDirty();
             SettlementAtlas.visit(player,data);
             return;

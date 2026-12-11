@@ -90,6 +90,7 @@ final class Realm {
     }
     static class Citizen {
         int coins=100, skill, sorties;
+        Hero hero=new Hero();
         String dealTown="";
         Set<String> lore=new LinkedHashSet<>();
         String preparedArt="";

@@ -39,7 +39,31 @@ public final class EconomyTest {
         check(names.size()==54&&active==24,"tree size");
         System.out.println("PASS lore migration, 54 nodes, both paths, bonuses, 24 spells, persistence");
     }
+    static void heroProgress(){
+        Citizen old=JSON.fromJson("{\"race\":\"Эльф\",\"lore\":[\"Eldar:0\"]}",Citizen.class);
+        Hero h=old.hero;
+        check(h.level==1 && h.points==6 && h.skills==4 && old.lore.contains("Eldar:0"),"old save");
+        for(String race:java.util.List.of("Человек","Хоббит","Гном","Эльф","Орк")){
+            int sum=0;
+            for(var stat:Hero.Stat.values())sum+=Hero.race(race,stat);
+            check(sum==3,"race bonus "+race);
+        }
+        check(h.magic(old.race,1)==3&&h.magic(old.race,0)==2,"race magic");
+        check(!h.allocate(old.race,new int[]{-1,0,0,0,0,0,0}),"negative allocation");
+        check(!h.allocate(old.race,new int[]{7,0,0,0,0,0,0})&&h.points==6,"overspend");
+        check(h.allocate(old.race,new int[]{0,0,2,1,0,3,0})&&h.points==0&&h.magic(old.race,0)==3,"commit");
+        check(h.gain(99)==0&&h.gain(121)==2&&h.level==3&&h.points==2&&h.skills==12&&h.xp==0,"multi-level");
+        check(!h.learn(13,false)&&h.learn(5,false)&&h.skills==7&&h.learn(7,true)&&h.skills==7,"skill costs");
+        Hero migrated=JSON.fromJson(JSON.toJson(old),Citizen.class).hero;
+        check(migrated.skills==7&&migrated.level==3&&migrated.mod(old.race,Hero.Stat.CONSTITUTION)==1,"hero save");
+        check(h.gain(Integer.MAX_VALUE)==47&&h.gain(100)==0&&h.level==50&&h.xp==0,"level cap");
+        check(!h.allocate(old.race,new int[]{0,0,0,0,9,0,0}),"score cap");
+        check(h.allocate(old.race,new int[]{0,0,0,0,8,0,0})&&h.score(old.race,Hero.Stat.WISDOM)==20,"score max");
+        check(new Hero().skills+4*(Hero.CAP-1)>=Lore.SCHOOLS.size()*java.util.Arrays.stream(Lore.COST).sum(),"tree reachable");
+        System.out.println("PASS hero migration, races, allocation, level cap, spell points and saves");
+    }
     public static void main(String[] args) {
+        heroProgress();
         lore();
         check(!new Check(1,20,10).passed() && new Check(20,0,30).passed(),"natural extremes");
         check(new Check(10,2,12).passed() && !new Check(9,2,12).passed(),"DC boundary");

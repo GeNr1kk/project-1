@@ -42,6 +42,11 @@ public final class LoreScreen extends Screen {
             && t.getKey().equals("marches.lore"))e.setNewScreen(new LoreScreen(s.getMenu()));
     }
     private LoreScreen(ChestMenu menu){super(Component.literal("Древо магии"));this.menu=menu;}
+    private int value(int n){
+        var stack=menu.getSlot(n).getItem();
+        if(stack.isEmpty())return 0;
+        try{return Integer.parseInt(stack.getHoverName().getString());}catch(NumberFormatException ex){return 0;}
+    }
     private int state(int n){return menu.getSlot(n).getItem().getCount();}
     private int y(float ratio){return Math.round(height*ratio);}
     private int accent(){return Lore.SCHOOLS.get(school).color();}
@@ -108,11 +113,11 @@ public final class LoreScreen extends Screen {
             branch(g,nodes[parent],nodes[i],state(school*9+i)>=3?accent():GOLD);
         int status=state(selected),cost=Lore.COST[selected%9];
         var art=Lore.art(selected);boolean known=status>=3;
-        int level=minecraft.player==null?0:minecraft.player.experienceLevel;
+        int level=value(1);
         boolean free=minecraft.player!=null&&minecraft.player.isCreative();
         boolean canBuy=status==2&&(free||level>=cost);
         action.active=canBuy||(status==3&&art!=null);
-        String button=status==4?"Подготовлено":known?(art==null?"Изучено":"Подготовить"):status<2?"Закрыто":canBuy?"Изучить":"Мало опыта";
+        String button=status==4?"Подготовлено":known?(art==null?"Изучено":"Подготовить"):status<2?"Закрыто":canBuy?"Изучить":"Мало очков";
         action.setMessage(Component.literal(button));
         ink(g,Lore.SCHOOLS.get(school).subtitle(),right,y(.132f),span*4/5,.0043f,accent());
         ink(g,Lore.name(selected),right,y(.209f),span,.0064f,RED);
@@ -120,7 +125,7 @@ public final class LoreScreen extends Screen {
         ink(g,art==null?"Пассивное умение":selected%9==8?"Высшее заклинание":"Заклинание",right,y(.303f),span,.00345f,GOLD);
         paragraph(g,Lore.description(selected));
         if(art!=null){
-            int bonus=2+Math.min(4,level/10)+Lore.bonus(learned,art);
+            int bonus=value(school*9)+Lore.bonus(learned,art);
             String seconds=String.format(Locale.ROOT,"%.2f",Lore.ticks(learned,art)/20.0).replaceAll("0+$","").replaceAll("\\.$","");
             ink(g,"D20 + "+bonus+"   /   "+art.dc+"      ·      "+seconds+" с",right,y(.55f),span,.0039f,accent());
         }else ink(g,known?"Действует постоянно":"После изучения",right,y(.55f),span,.0037f,accent());
@@ -132,7 +137,7 @@ public final class LoreScreen extends Screen {
             req="Нужно · "+String.join(" + ",names);
         }else if(known)req=art==null?"Умение действует":"Книга · ПКМ для чар";
         ink(g,req,right,y(.63f),span,.0036f,INK);
-        ink(g,known?"Изучено "+learned.size()+" / "+Lore.SIZE:free?"Творческий режим":"Цена "+cost+" ур.   ·   У вас "+level,right,y(.686f),span,.00375f,GOLD);
+        ink(g,known?"Изучено "+learned.size()+" / "+Lore.SIZE:free?"Творческий режим":"Цена "+cost+ " очк.   ·   У вас "+level,right,y(.686f),span,.00375f,GOLD);
         ink(g,prepared<0?"Выберите заклинание":"Активно · "+Lore.name(prepared),right,y(.842f),span*4/5,.0033f,accent());
         int mastered=0;
         for(int i=0;i<9;i++)if(state(school*9+i)>=3)mastered++;

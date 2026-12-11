@@ -15,7 +15,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import static ru.middleearth.marches.Realm.*;
 
 final class MarketCommands {
-    static final List<String> ACTIONS=List.of("window","start","found","caravans","map","market","buy","sell","journal","news","routes","send","escort","guards","land","claim","open","hire","manage","work","deposit","take","contract","invest","loan","repay","mint","bank","factions","aid","war","beacon","repair","restore","companion","scout","fair","evacuate","treaty");
+    static final List<String> ACTIONS=List.of("hero","window","start","found","caravans","map","market","buy","sell","journal","news","routes","send","escort","guards","land","claim","open","hire","manage","work","deposit","take","contract","invest","loan","repay","mint","bank","factions","aid","war","beacon","repair","restore","companion","scout","fair","evacuate","treaty");
     static void register(RegisterCommandsEvent e) {
         e.getDispatcher().register(Commands.literal("marches")
             .executes(c->run(c.getSource().getPlayerOrException(),""))
@@ -50,6 +50,7 @@ final class MarketCommands {
     }
     static void menu(ServerPlayer p,Realm r) {
         Citizen c=r.citizen(p.getStringUUID());
+        link(p,"Книга героя · характеристики и навыки","/marches hero");
         link(p,"Открыть окно поселения и караванов","/marches window");
         say(p,"ТРАКТЫ СРЕДИЗЕМЬЯ  ·  день "+(r.hour/24+1)+"  ·  "+c.coins+" серебра");
         row(p,"Путеводитель","Карта","map","Караваны","routes","Слухи","news","Алая книга","journal");
@@ -96,6 +97,7 @@ final class MarketCommands {
         String[] a=args.trim().toLowerCase(Locale.ROOT).split("\\s+");
         switch(a[0]) {
             case "" -> menu(p,r);
+            case "hero" -> HeroMenu.open(p);
             case "window" -> TownWindow.open(p,TownWindow.Page.HOME);
             case "start" -> {require(c.origin.isEmpty(),"Место старта уже выбрано."); TownWindow.open(p,TownWindow.Page.ORIGIN);}
             case "found" -> TownWindow.open(p,TownWindow.Page.FOUND);
@@ -312,6 +314,7 @@ final class MarketCommands {
             require(t.wallets.get(shop)>=total,"У этого купца закончились деньги.");
             remove(p,item,n); t.add(g,n); t.wallets.merge(shop,-total,Integer::sum); c.coins+=total;
         }
+        HeroProgress.trade(p,c);
         c.skill=Math.min(60,c.skill+1); say(p,(buying?"Куплено":"Продано")+" — "+g.label+" ×"+n+" за "+total+". Баланс "+c.coins+".");
     }
 }

@@ -25,7 +25,10 @@ final class LoreMenu extends ChestMenu {
         for(int n=0;n<Lore.SIZE;n++){
             boolean known=c.lore.contains(Lore.id(n));
             int state=known?(equipped!=null&&equipped==Lore.art(n)?4:3):Lore.available(c.lore,n)?2:1;
-            nodes.setItem(n,new ItemStack(Items.PAPER,state));
+            var stack=new ItemStack(Items.PAPER,state);
+            if(n%9==0)stack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,Component.literal(Integer.toString(c.hero.magic(c.race,n/9))));
+            if(n==1)stack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,Component.literal(Integer.toString(c.hero.skills)));
+            nodes.setItem(n,stack);
         }
     }
     @Override public boolean stillValid(Player p){return p==owner&&p.isAlive()&&!p.isSpectator();}
@@ -35,8 +38,7 @@ final class LoreMenu extends ChestMenu {
         var ledger=Marches.ledger(owner.server);var c=ledger.realm.citizen(owner.getStringUUID());
         if(!c.lore.contains(Lore.id(n))){
             int cost=Lore.COST[n%9];
-            if(!Lore.available(c.lore,n)||(!owner.isCreative()&&owner.experienceLevel<cost))return;
-            if(!owner.isCreative())owner.giveExperienceLevels(-cost);
+            if(!Lore.available(c.lore,n)||!c.hero.learn(cost,owner.isCreative()))return;
             c.lore.add(Lore.id(n));
         }
         if(Lore.art(n)!=null)c.preparedArt=Lore.art(n).name();

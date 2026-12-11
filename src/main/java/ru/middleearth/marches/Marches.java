@@ -53,6 +53,8 @@ public final class Marches {
         NeoForge.EVENT_BUS.addListener(Marches::registerCity);
         NeoForge.EVENT_BUS.addListener(Marches::interact);
         NeoForge.EVENT_BUS.addListener(Marches::fight);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,HeroProgress::slain);
+        NeoForge.EVENT_BUS.addListener(HeroProgress::respawn);
         NeoForge.EVENT_BUS.addListener(Marches::fire);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST,Marches::login);
         NeoForge.EVENT_BUS.addListener(Scenery::breakBlock);
@@ -118,6 +120,7 @@ public final class Marches {
                 MarketCommands.link(p,"Открыть путеводитель по трактам Средиземья","/marches");
             }
             var citizen=d.realm.citizen(p.getStringUUID());
+            HeroProgress.apply(p,citizen);
             if(!citizen.origin.isEmpty() && !citizen.originFactionSynced) {
                 Origins.restoreFaction(p,citizen);
                 if(citizen.originFactionSynced) d.setDirty();

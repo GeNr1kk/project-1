@@ -84,6 +84,7 @@ final class TownWindow extends ChestMenu {
                 case HOME -> {
                     link(10,Page.TRADE,Items.EMERALD);link(12,Page.TRIPS,Items.LEAD);
                     link(14,Page.FOUND,Items.OAK_DOOR);link(16,Page.DISCOVERY,Items.MAP);
+                    icon(30,Items.WRITABLE_BOOK,"Книга героя · характеристики",()->HeroMenu.open(player));
                     icon(31,Items.ENCHANTED_BOOK,"Книга искусств · Древо магии",()->LoreMenu.open(player));
                     if(citizen.origin.isEmpty())link(22,Page.ORIGIN,Items.COMPASS);
                 }

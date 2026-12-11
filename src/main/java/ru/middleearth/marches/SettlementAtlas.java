@@ -78,6 +78,7 @@ final class SettlementAtlas {
             if(!atMarker && !atKeep) continue;
             var citizen=data.realm.citizen(player.getStringUUID());
             if(citizen.discovered.add(site.id)) {
+                HeroProgress.award(player,40);
                 player.sendSystemMessage(Component.literal("Открыто место · ").append(Component.translatable("lotr.waypoint."+site.id)));
                 data.setDirty();
             }

@@ -65,7 +65,7 @@ final class Spellcraft {
             if(hit==null){p.displayClientMessage(Component.literal("Наведитесь на враждебное существо"),true);return;}
             target=(LivingEntity)hit.getEntity();
         }
-        int bonus=2+Math.min(4,p.experienceLevel/10)+Lore.bonus(c.lore,art);
+        int bonus=c.hero.magic(c.race,art.ordinal()/4)+Lore.bonus(c.lore,art);
         var roll=Check.roll(p.serverLevel().getRandom()::nextLong,bonus,art.dc);
         boolean enhanced=switch(art.ordinal()%4){case 1->Lore.has(c.lore,art,5);case 2->Lore.has(c.lore,art,6);default->false;};
         pending.put(p,new Pending(art,roll,now+12,p.level(),target,enhanced));
