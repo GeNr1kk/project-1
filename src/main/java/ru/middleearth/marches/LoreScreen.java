@@ -31,14 +31,36 @@ public final class LoreScreen extends Screen {
         {Items.ECHO_SHARD,Items.ENDER_PEARL,Items.SPIDER_EYE,Items.WITHER_ROSE}
     };
     private static final Item[] PASSIVES={Items.LAPIS_LAZULI,Items.QUARTZ,Items.GLOWSTONE_DUST,Items.PRISMARINE_CRYSTALS,Items.ENDER_EYE};
-    private static final Item[][] PATH_ICONS={
-        {Items.RED_DYE,Items.LEATHER,Items.FEATHER,Items.FLINT,Items.RED_BANNER,Items.IRON_INGOT,Items.SADDLE,Items.GOLDEN_HORSE_ARMOR,Items.GOAT_HORN},
-        {Items.LANTERN,Items.STONE,Items.APPLE,Items.STONE_BRICKS,Items.CHAINMAIL_CHESTPLATE,Items.SHIELD,Items.GOLDEN_CARROT,Items.IRON_BARS,Items.BEACON},
-        {Items.COMPASS,Items.LEATHER_BOOTS,Items.SPYGLASS,Items.HAY_BLOCK,Items.PAPER,Items.FEATHER,Items.OAK_SAPLING,Items.MAP,Items.ENDER_EYE},
-        {Items.CRAFTING_TABLE,Items.STONECUTTER,Items.PRISMARINE,Items.SCAFFOLDING,Items.WATER_BUCKET,Items.GRANITE,Items.SEA_LANTERN,Items.CHISELED_STONE_BRICKS,Items.ANVIL},
-        {Items.TRIPWIRE_HOOK,Items.RABBIT_FOOT,Items.CLOCK,Items.OAK_LEAVES,Items.IRON_NUGGET,Items.BLACK_WOOL,Items.STRING,Items.INK_SAC,Items.BARREL},
-        {Items.CHEST,Items.IRON_NUGGET,Items.CLOCK,Items.COMPASS,Items.WRITABLE_BOOK,Items.EMERALD,Items.PAPER,Items.LEAD,Items.GOLD_BLOCK}
-    };
+    private static final ResourceLocation[] PAINTINGS=java.util.stream.Stream
+        .of("rohan","gondor","ranger","erebor","burglar","dale")
+        .map(id->ResourceLocation.parse("marches:textures/gui/paths/"+id+".png"))
+        .toArray(ResourceLocation[]::new);
+
+    // The 3x3 sheets have 418px cells. Inset each crop to exclude painted seams.
+    private void painting(GuiGraphics g,int index,int x,int y,int size){
+        int u=index%3*418+10,v=index%9/3*418+10;
+        g.blit(PAINTINGS[index/9],x,y,size,size,u,v,398,398,1254,1254);
+    }
+    private void frame(GuiGraphics g,int x,int y,int size,int color){
+        g.fill(x-2,y-2,x+size+2,y+size+2,color);
+        g.renderOutline(x-1,y-1,size+2,size+2,0xffefc373);
+    }
+    private int plate(){return Math.min(span*2/5,y(.197f));}
+    private int plateX(){return right-span/2+2;}
+    private int plateY(){return y(.397f)-plate()/2;}
+    private boolean overPlate(double x,double y){
+        return paths&&x>=plateX()&&x<plateX()+plate()&&y>=plateY()&&y<plateY()+plate();
+    }
+    private boolean enlarged;
+    @Override public boolean mouseClicked(double x,double y,int button){
+        if(enlarged){enlarged=false;return true;}
+        if(button==0&&overPlate(x,y)){enlarged=true;return true;}
+        return super.mouseClicked(x,y,button);
+    }
+    @Override public boolean keyPressed(int key,int scan,int modifiers){
+        if(enlarged){enlarged=false;return true;}
+        return super.keyPressed(key,scan,modifiers);
+    }
     private final boolean paths;
     private final ChestMenu menu;
     private final Set<String> learned=new HashSet<>();
@@ -90,16 +112,18 @@ public final class LoreScreen extends Screen {
         g.drawString(font,text,-len/2,-4,color,false);g.pose().popPose();
     }
     private void paragraph(GuiGraphics g,String s){
-        float scale=Math.min(height*.0035f,span/108f);
-        var lines=font.split(script(s),(int)(span/scale));
+        int space=paths?span-plate()-12:span;
+        int cx=paths?right+span/2-space/2:right;
+        float scale=Math.min(height*.0035f,space/(paths?75f:108f));
+        var lines=font.split(script(s),(int)(space/scale));
         while(lines.size()>4&&scale>.45f){
             scale*=.94f;
-            lines=font.split(script(s),(int)(span/scale));
+            lines=font.split(script(s),(int)(space/scale));
         }
         int step=Math.max(1,Math.min(y(.048f),y(.176f)/lines.size()));
-        int yy=y(.422f)-step*(lines.size()-1)/2;
+        int yy=y(paths?.397f:.422f)-step*(lines.size()-1)/2;
         for(var line:lines){
-            g.pose().pushPose();g.pose().translate(right,yy,0);g.pose().scale(scale,scale,1);
+            g.pose().pushPose();g.pose().translate(cx,yy,0);g.pose().scale(scale,scale,1);
             g.drawString(font,line,-font.width(line)/2,-4,INK,false);g.pose().popPose();yy+=step;
         }
     }
@@ -130,13 +154,17 @@ public final class LoreScreen extends Screen {
         int level=value(1);
         boolean free=minecraft.player!=null&&minecraft.player.isCreative();
         boolean canBuy=status==2&&(free||level>=cost);
-        action.active=canBuy||(status==3&&art!=null);
+        action.active=!enlarged&&(canBuy||(status==3&&art!=null));
         String button=status==4?"Подготовлено":known?(art==null?"Изучено":"Подготовить"):status<2?"Закрыто":canBuy?"Изучить":"Мало очков";
         action.setMessage(Component.literal(button));
         ink(g,paths?Paths.ALL.get(school).subtitle():Lore.SCHOOLS.get(school).subtitle(),right,y(.132f),span*4/5,.0043f,accent());
         ink(g,name(selected),right,y(.209f),span,.0064f,RED);
         rule(g,.268f);
-        ink(g,art==null?"Пассивное умение":selected%9==8?"Высшее заклинание":"Заклинание",right,y(.303f),span,.00345f,GOLD);
+        if(paths){
+            frame(g,plateX(),plateY(),plate(),overPlate(mx,my)?RED:INK);
+            painting(g,selected,plateX(),plateY(),plate());
+            if(overPlate(mx,my)&&!enlarged)setTooltipForNextRenderPass(Component.literal("Рассмотреть иллюстрацию"));
+        }else ink(g,art==null?"Пассивное умение":selected%9==8?"Высшее заклинание":"Заклинание",right,y(.303f),span,.00345f,GOLD);
         paragraph(g,paths?Paths.NODES.get(selected).description():Lore.description(selected));
         if(art!=null){
             int bonus=value(school*9)+Lore.bonus(learned,art);
@@ -162,7 +190,14 @@ public final class LoreScreen extends Screen {
         int mastered=0;
         for(int i=0;i<9;i++)if(state(school*9+i)>=3)mastered++;
         ink(g,mastered+" / 9",left,y(.855f),span/3,.00325f,accent());
-        super.render(g,mx,my,delta);
+        super.render(g,enlarged?-1:mx,enlarged?-1:my,delta);
+        if(enlarged){
+            int size=Math.min(span-4,y(.431f)),x=right-size/2,top=y(.49f)-size/2;
+            g.fill(right-span/2-3,y(.268f),right+span/2+3,y(.813f),0xffedcd99);
+            frame(g,x,top,size,INK);
+            painting(g,selected,x,top,size);
+            ink(g,"Нажмите, чтобы вернуться",right,y(.742f),span,.0037f,RED);
+        }
     }
     @Override public void renderBackground(GuiGraphics g,int x,int y,float delta){}
     @Override public boolean isPauseScreen(){return false;}
@@ -189,6 +224,23 @@ public final class LoreScreen extends Screen {
             int n=school*9+idx,s=state(n),x=getX()+radius,y=getY()+radius;
             int edge=n==selected||isHoveredOrFocused()?RED:s>=3?accent():GOLD;
             int r=radius-1;
+            if(paths){
+                int w=2*r-2,px=x-w/2,py=y-w/2;
+                frame(g,px,py,w,edge);
+                painting(g,n,px,py,w);
+                if(s<2)g.fill(px,py,px+w,py+w,0x98503d30);
+                if(s>=3){
+                    int a=Math.max(2,r/4);
+                    for(int j=-a;j<=a;j++){
+                        int dx=a-Math.abs(j);
+                        g.fill(px+w-dx-2,py+w+j-1,px+w+dx+1,py+w+j+1,INK);
+                        g.fill(px+w-dx-1,py+w+j-1,px+w+dx,py+w+j,0xffffd56a);
+                    }
+                }
+                if(n==selected||isHoveredOrFocused())g.renderOutline(px-3,py-3,w+6,w+6,RED);
+                if(isHoveredOrFocused())setTooltipForNextRenderPass(getMessage());
+                return;
+            }
             int inside=s>=3?accent():s==2?0xfffce2a9:0xffc7a980;
             int trim=s>=3?0xffefc973:edge;
             int cut=Math.max(2,r/3);
@@ -201,7 +253,7 @@ public final class LoreScreen extends Screen {
                 g.fill(x-dx,y+j,x+dx+1,y+j+1,trim);
                 if(Math.abs(j)<r)g.fill(x-dx+1,y+j,x+dx,y+j+1,inside);
             }
-            Item item=paths?PATH_ICONS[school][idx]:Lore.art(n)==null?PASSIVES[Lore.PASSIVE[idx]]:GLYPHS[school][Lore.ACTIVE[idx]];
+            Item item=Lore.art(n)==null?PASSIVES[Lore.PASSIVE[idx]]:GLYPHS[school][Lore.ACTIVE[idx]];
             g.pose().pushPose();g.pose().translate(x,y,0);
             float size=(r-2)/8f;g.pose().scale(size,size,1);g.renderItem(item.getDefaultInstance(),-8,-8);g.pose().popPose();
             if(s==4)g.fill(x-2,y+r,x+3,y+r+2,0xffffd448);
