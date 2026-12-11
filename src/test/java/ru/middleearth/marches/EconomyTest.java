@@ -107,7 +107,7 @@ public final class EconomyTest {
             int face=Check.roll(dice,2,12).face();
             check(face>=1 && face<=20,"d20 bounds");
         }
-        commerce(); bywaterToMinasTirith(); bywaterBuilding(); protectedBoundary(); permanentCityUnderPressure(); contracts(); soldiers(); growth(); longRun();
+        commerce(); bywaterToMinasTirith(); bywaterBuilding(); atlasGrowth(); protectedBoundary(); permanentCityUnderPressure(); contracts(); soldiers(); growth(); longRun();
         System.out.println("PASS cargo, treasury, price, contracts, wages, reinforcement, capture, persistence, 365-day simulation");
     }
     static void commerce() {
@@ -183,6 +183,25 @@ public final class EconomyTest {
         village.villageProject=null; village.millOperating=true;
         WorldEconomy.planVillage(village,builder,6);
         check(village.villageProject.use==BuildingUse.GRANARY,"grain surplus without a granary");
+    }
+    static void atlasGrowth() {
+        Realm r=fresh();
+        r.town("wold","Волд","rohan",3000,3000,0,0,false);
+        var t=r.towns.get("wold");t.atlasVillage=true;
+        for(int i=0;i<9;i++)WorldEconomy.advance(r);
+        check(t.waitingFamily.size()==3 && t.waitingFamily.stream().allMatch(v->v.origin.equals("rohan")),"family culture");
+        check(t.villageProject.use==BuildingUse.HOUSE&&t.projects==1&&t.built==0,"house until real construction");
+        WorldEconomy.planVillage(t,t.residents.get(1),12);
+        check(t.projects==1,"finished shifts cannot queue twice");
+        t.meeting=new Place(3000,73,3000);t.linked=true;
+        t.completedSites.put(BuildingUse.HOUSE,new Place(3042,72,3010));
+        var saved=JSON.fromJson(JSON.toJson(t),Town.class);
+        check(!saved.linked&&saved.grows()&&saved.meeting.equals(t.meeting)&&saved.completedSites.equals(t.completedSites),"rebind on load");
+        var old=JSON.fromJson("{\"id\":\"wold\"}",Town.class);
+        check(old.completedSites.isEmpty()&&!old.linked,"legacy town defaults");
+        saved.fixedCity=true;check(!saved.grows(),"fixed city");
+        saved.fixedCity=false;saved.external=true;check(!saved.grows(),"external village");
+        System.out.println("PASS regional growth, mixed-version saves and completed project anchors");
     }
     static void protectedBoundary() {
         StaticMap.Area city=new StaticMap.Area(0,0,100,100);

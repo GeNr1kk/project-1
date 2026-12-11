@@ -93,10 +93,18 @@ final class SettlementAtlas {
             case NORTH -> "bree"; default -> site.style.name().toLowerCase(Locale.ROOT);
         };
         data.realm.town(site.id,site.name,culture,site.x,site.z,0,0,site.plan==Plan.PORT);
-        data.realm.towns.get(site.id).fixedCity=fixed(site);
+        configure(data.realm.towns.get(site.id),site);
         data.setDirty();
     }
 
+    static void configure(Realm.Town town,Site site){
+        town.fixedCity=fixed(site);
+        town.atlasVillage=site.plan==Plan.VILLAGE&&StaticMap.villageAllowed(site);
+        if(town.grows()&&!town.villageProjectsInitialized){
+            town.millOperating=town.millOperating||town.built>=2;
+            town.villageProjectsInitialized=true;
+        }
+    }
     static boolean fixed(Site site) {
         return site.plan!=Plan.VILLAGE && !Set.of("hobbiton","archet","combe","staddle").contains(site.id);
     }

@@ -43,6 +43,7 @@ final class Realm {
             this.id=id; this.name=name; this.job=job; this.home=home;
         }
     }
+    record Place(int x,int y,int z) {}
     static class Town extends Stock {
         String id, name, culture, ruler;
         int x,z, guards=8, treasury=600, projects, built, garrisonBonus, tax=1, housing=6;
@@ -52,7 +53,11 @@ final class Realm {
         Batch lastBatch;
         VillageProject villageProject;
         List<Resident> waitingFamily=new ArrayList<>();
-        boolean familySettled;
+        boolean familySettled, atlasVillage;
+        boolean grows(){return !fixedCity&&!external&&(atlasVillage||id.equals("bywater"));}
+        Place meeting;
+        Map<BuildingUse,Place> completedSites=new EnumMap<>(BuildingUse.class);
+        transient boolean linked;
         boolean millOperating, granaryOperating, villageProjectsInitialized;
         int millX, millZ;
         int lastBakeryHour=-1;
@@ -191,6 +196,10 @@ final class Realm {
             case "shire" -> new String[]{"Мило","Белла","Роза","Том"};
             case "dwarves" -> new String[]{"Борин","Диса","Нарви","Фрар"};
             case "mordor" -> new String[]{"Луг","Музг","Шаграт","Гриш"};
+            case "rohan" -> new String[]{"Хама","Гарульф","Хильд","Херубранд"};
+            case "gondor" -> new String[]{"Дуилин","Барахир","Иорет","Хиргон"};
+            case "elven" -> new String[]{"Линдор","Оргалад","Мэриэль","Финлас"};
+            case "east","harad","jungle" -> new String[]{"Фарид","Махир","Ясмин","Рашид"};
             default -> new String[]{"Эдрик","Ивор","Алвин","Мара"};
         };
         String[] jobs={"farmer","builder","miller","smith"};

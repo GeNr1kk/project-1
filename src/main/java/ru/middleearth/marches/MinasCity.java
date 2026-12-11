@@ -28,11 +28,14 @@ public final class MinasCity {
     public static boolean fixed(BuildingId id) {
         return COUNCIL.equals(id) || DEPOT.equals(id) || BAKERY.equals(id) || HOUSING.equals(id);
     }
-    private static SpecialPoint point(String type,BlockPos pos) {return new SpecialPoint(type,"","",pos);}
+    static SpecialPoint point(String type,BlockPos pos) {return new SpecialPoint(type,"","",pos);}
     private static void bind(Village city,BuildingId id,String name,BlockPos pos,List<SpecialPoint> points) {
+        bindRoom(city,id,"minas_tirith/"+name,pos,points);
+    }
+    static void bindRoom(Village city,BuildingId id,String path,BlockPos pos,List<SpecialPoint> points) {
         BuildingInstance room=city.getBuilding(id);
         if(room==null) {
-            room=new BuildingInstance(id,ResourceLocation.parse("marches:minas_tirith/"+name),pos,Rotation.NONE,BuildingInstance.Status.COMPLETE);
+            room=new BuildingInstance(id,ResourceLocation.parse("marches:"+path),pos,Rotation.NONE,BuildingInstance.Status.COMPLETE);
             city.addBuilding(room);
         }
         room.setUpgradesAllowed(false);

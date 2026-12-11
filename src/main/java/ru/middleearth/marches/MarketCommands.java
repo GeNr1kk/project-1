@@ -62,6 +62,8 @@ final class MarketCommands {
     static boolean here(ServerPlayer p,Realm r) { return p.serverLevel().dimension().location().toString().equals(r.dimension); }
     static Town local(ServerPlayer p,Realm r) {
         require(here(p,r),"Действие доступно в "+r.dimension+".");
+        if(r.towns.containsKey("helms_deep") && Math.hypot(p.getX()-SettlementAtlas.HORNBURG_X,p.getZ()-SettlementAtlas.HORNBURG_Z)<=64)
+            return r.towns.get("helms_deep");
         Town city=r.towns.get(MinasBakery.CITY);
         if(city!=null && (MinasBakery.STATION.distToCenterSqr(p.getX(),p.getY(),p.getZ())<=24*24 || MinasBakery.GATE.distToCenterSqr(p.getX(),p.getY(),p.getZ())<=24*24)) return city;
         Town t=r.nearest(p.getBlockX(),p.getBlockZ());

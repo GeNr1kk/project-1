@@ -40,8 +40,35 @@ final class TownWindow extends ChestMenu {
         String name=npc.getName().getString();
         var pool=name.contains("Дозор") || name.contains("Стража") || name.contains("комендант")?WATCH:
                 name.contains("Ремесленник") || name.contains("кузнец")?WORKSHOP:SAYINGS;
+        var realm=Marches.ledger(p.server).realm;
+        for(String tag:npc.getTags())if(tag.startsWith("marches_town_")){
+            var town=realm.towns.get(tag.substring("marches_town_".length()));
+            if(town==null)continue;
+            for(var resident:town.residents)if(npc.getTags().contains("mar_local_"+resident.id)){
+                pool=residentLines(town,resident,realm.hour,pool);
+                break;
+            }
+        }
         show(p,Page.TALK,name,pool.get(p.getRandom().nextInt(pool.size())));
         if(p.containerMenu instanceof TownWindow menu) menu.lines=pool;
+    }
+    static List<String> residentLines(Town t,Resident person,int hour,List<String> fallback){
+        String evening=hour%24>=19||hour%24<6?"Работа подождёт до рассвета.":"Загляните на рынок до заката.";
+        return switch(person.job){
+            case "builder" -> List.of(t.fixedCity?"Камни старых стен трогать не велено.":t.villageProject==null?
+                    "Жду нового заказа от совета.":"На стройке отработано смен: "+t.villageProject.worked+" из 3.",
+                    "На складе брёвен: "+t.get(Good.WOOD)+".","Камня в запасе: "+t.get(Good.STONE)+".",
+                    "Для крепкой крыши нужны сухие балки.",evening);
+            case "farmer" -> List.of("Зерна на рынке: "+t.get(Good.GRAIN)+".",
+                    t.granaryOperating?"Теперь есть где хранить урожай.":"Сырость для зерна хуже мороза.",
+                    "Поутру дорога ещё в росе.","К хлебу хорошо бы свежего сыра.",evening);
+            case "miller" -> List.of(t.grows()&&!t.millOperating?"Всё жду, когда поставят мельницу.":"С утра проверяю запасы муки.",
+                    "Муки на рынке: "+t.get(Good.FLOUR)+".","Хлеба на продажу: "+t.get(Good.BREAD)+".",
+                    "Не всякое зерно годится для помола.",evening);
+            case "innkeeper" -> List.of("Путникам у нас всегда рады.","У очага ещё есть место.",
+                    "В округе живёт семей всё больше.","Свежего хлеба ищите у купца.",evening);
+            default -> fallback;
+        };
     }
     private static void show(ServerPlayer p,Page page,String speaker,String speech) {
         p.openMenu(new SimpleMenuProvider((id,inventory,viewer)->new TownWindow(id,p,page,new SimpleContainer(54),speaker,speech),
@@ -170,7 +197,9 @@ final class TownWindow extends ChestMenu {
                                 " · "+receipt.good().label+" ×"+receipt.quantity()+" · при разгрузке "+
                                 receipt.stockBefore()+" → "+receipt.stockAfter(),null);
                     }
-                    if(t.id.equals("bywater")) {
+                    if(t.linked && t.fixedCity)
+                        icon(5,Items.BOOK,"Постоянный город · жителей в реестре: "+t.residents.size()+" · застройка сохранена",null);
+                    if(t.grows()) {
                         icon(5,Items.OAK_DOOR,"Жителей "+t.residents.size()+" · свободных мест "+(t.housing-t.residents.size()),null);
                         VillageProject project=t.villageProject;
                         if(project!=null) {

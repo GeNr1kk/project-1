@@ -56,7 +56,7 @@ final class WorldEconomy {
                 }
                 case "miller" -> {
                     if(r.localBakeryEnabled && t.id.equals(MinasBakery.CITY)) continue;
-                    if(t.id.equals("bywater") && !t.millOperating) continue;
+                    if(t.grows() && !t.millOperating) continue;
                     if(t.get(Good.GRAIN)>=3 && t.get(Good.FLOUR)<100) {
                         t.add(Good.GRAIN,-3); t.add(Good.FLOUR,3+(t.projects>0?1:0));
                     }
@@ -68,18 +68,29 @@ final class WorldEconomy {
                 case "builder" -> {
                     if(t.get(Good.WOOD)<100) t.add(Good.WOOD,2);
                     if(t.get(Good.STONE)<100) t.add(Good.STONE,2);
-                    if(t.id.equals("bywater") && !t.fixedCity && t.built==t.projects) {
+                    if(t.grows() && t.built==t.projects) {
                         if(t.waitingFamily.isEmpty() && !t.familySettled && t.get(Good.BREAD)>=4) {
-                            for(String[] member:List.of(new String[]{"Лили","farmer"},new String[]{"Нед","builder"},new String[]{"Пип","innkeeper"})) {
-                                Resident settler=new Resident("r"+(++r.serial),member[0],member[1],-1);
-                                settler.origin="shire";
+                            var family=switch(t.culture){
+                                case "shire" -> List.of("Лили","Нед","Пип");
+                                case "rohan" -> List.of("Эльфхильд","Гармунд","Эофор");
+                                case "gondor" -> List.of("Иврин","Берен","Дирхавель");
+                                case "dwarves" -> List.of("Дис","Грор","Фарин");
+                                case "elven" -> List.of("Нимлот","Галдор","Элурин");
+                                case "mordor" -> List.of("Гриш","Луг","Снага");
+                                case "harad","east","jungle" -> List.of("Зира","Карим","Радан");
+                                default -> List.of("Ива","Хальд","Бран");
+                            };
+                            var jobs=List.of("farmer","builder","innkeeper");
+                            for(int i=0;i<family.size();i++) {
+                                Resident settler=new Resident("r"+(++r.serial),family.get(i),jobs.get(i),-1);
+                                settler.origin=t.culture;
                                 t.waitingFamily.add(settler);
                             }
                         }
                         planVillage(t,v,r.hour);
                         continue;
                     }
-                    if(!t.fixedCity && !t.id.equals("bywater") && r.hour%12==0 && t.projects<4 && t.get(Good.WOOD)>=12 && t.get(Good.STONE)>=8 && t.get(Good.BREAD)>=4) {
+                    if(!t.fixedCity && !t.grows() && r.hour%12==0 && t.projects<4 && t.get(Good.WOOD)>=12 && t.get(Good.STONE)>=8 && t.get(Good.BREAD)>=4) {
                         t.add(Good.WOOD,-12); t.add(Good.STONE,-8); t.add(Good.BREAD,-4);
                         t.projects++; t.housing+=2;
                         if(t.culture.equals("gondor")) t.guards++;
@@ -128,8 +139,7 @@ final class WorldEconomy {
         }
         if(project.wood==0 || project.lastWorkHour==hour) return;
         project.lastWorkHour=hour;
-        if(project.worked<3) project.worked++;
-        if(project.worked==3) t.projects++;
+        if(project.worked<3 && ++project.worked==3) t.projects++;
     }
 
     static String building(Town t) {

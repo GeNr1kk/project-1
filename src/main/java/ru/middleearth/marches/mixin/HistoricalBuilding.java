@@ -19,9 +19,9 @@ abstract class HistoricalBuilding implements HistoricalRoom {
         positionsByTypeCache=null;
     }
     @Inject(method="startUpgrade",at=@At("HEAD"),cancellable=true)
-    private void noUpgrade(ResourceLocation plan,int level,CallbackInfo ci) {if(MinasCity.fixed(getId())) ci.cancel();}
+    private void noUpgrade(ResourceLocation plan,int level,CallbackInfo ci) {if(AtlasVillages.bound(getId())) ci.cancel();}
     @Inject(method="setConstructionTask",at=@At("HEAD"),cancellable=true)
-    private void noTask(ConstructionTask task,CallbackInfo ci) {if(task!=null && MinasCity.fixed(getId())) ci.cancel();}
+    private void noTask(ConstructionTask task,CallbackInfo ci) {if(task!=null && AtlasVillages.bound(getId())) ci.cancel();}
     @Inject(method="markUnderConstruction",at=@At("HEAD"),cancellable=true)
-    private void noConstruction(CallbackInfo ci) {if(MinasCity.fixed(getId())) ci.cancel();}
+    private void noConstruction(CallbackInfo ci) {if(AtlasVillages.bound(getId())) ci.cancel();}
 }

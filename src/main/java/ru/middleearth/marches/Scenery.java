@@ -39,14 +39,14 @@ final class Scenery {
                 }
                 var site=r.dimension.equals("lotr:middle_earth") ? SettlementAtlas.index().byId().get(t.id) : null;
                 boolean onAtlas=site!=null;
+                int cx=t.id.equals("helms_deep")?SettlementAtlas.HORNBURG_X:t.x;
+                int cz=t.id.equals("helms_deep")?SettlementAtlas.HORNBURG_Z:t.z;
                 if(onAtlas) {
                     int pairs=switch(site.plan()) {
                         case CITY, NATIVE, PORT -> 5;
                         case FORT, HALL, GATE -> 3;
                         default -> 2;
                     };
-                    int cx=t.id.equals("helms_deep")?SettlementAtlas.HORNBURG_X:t.x;
-                    int cz=t.id.equals("helms_deep")?SettlementAtlas.HORNBURG_Z:t.z;
                     for(int i=0;i<pairs;i++) {
                         int offset=12+8*i;
                         int dx=(i%2==0?offset:-offset), dz=(i%3-1)*8;
@@ -58,6 +58,7 @@ final class Scenery {
                 }
                 if(!t.fixedCity && t.built<t.projects && s.getTickCount()%100==0 && build(level,r,t)) {
                     t.built++;
+                    t.linked=false;
                     VillageProject completed=t.villageProject;
                     if(completed!=null) {
                         switch(completed.use) {
@@ -87,6 +88,16 @@ final class Scenery {
                     }
                     d.setDirty();
                 }
+                if(onAtlas && millenaire && !t.linked && !t.id.equals(MinasBakery.CITY)){
+                    if(t.meeting==null){
+                        var place=cityStreet(level,cx,cz);
+                        if(place!=null){
+                            t.meeting=new Place(place.getX(),place.getY(),place.getZ());
+                            d.setDirty();
+                        }
+                    }
+                    if(t.meeting!=null)AtlasVillages.sync(level,t);
+                }
                 if(!onAtlas) banner(level,t);
                 if(t.warehouseY!=Integer.MIN_VALUE && millenaire && t.lastExchange<r.hour) {
                     MillenaireTrade.localWarehouse(level,t,r.hour); d.setDirty();
@@ -94,16 +105,16 @@ final class Scenery {
                 if(t.fixedCity && !t.id.equals(MinasBakery.CITY) && !t.cityCache && s.getTickCount()%100==0 && CityStores.place(level,r,t)) {
                     t.cityCache=true; d.setDirty();
                 }
-                add(actors,"merchant_"+t.id,localType(t,"smith"),"Купец · "+t.name,t.x+3,t.z,"town_"+t.id);
-                if(t.fixedCity) add(actors,"leader_"+t.id,guardType(t.ruler),"Наместник · "+t.name,t.x-3,t.z,"town_"+t.id);
+                add(actors,"merchant_"+t.id,localType(t,"smith"),"Купец · "+t.name,cx+3,cz,"town_"+t.id);
+                if(t.fixedCity) add(actors,"leader_"+t.id,guardType(t.ruler),"Наместник · "+t.name,cx-3,cz,"town_"+t.id);
                 for(Resident v:t.residents) {
                     int dx=(v.home%4)*3-6, dz=4+(v.home/4)*4;
                     if(r.hour%24>=19 || r.hour%24<6) dz+=5;
-                    int x=t.x+dx,z=t.z+dz;
+                    int x=cx+dx,z=cz+dz;
                     if(v.homeX!=0 && (r.hour%24>=19 || r.hour%24<6)) {
                         x=v.homeX; z=v.homeZ;
                     }
-                    if(t.id.equals("bywater") && t.millOperating && t.millX!=0 && v.job.equals("miller")) {
+                    if(r.hour%24>=6 && r.hour%24<19 && t.grows() && t.millOperating && t.millX!=0 && v.job.equals("miller")) {
                         x=t.millX; z=t.millZ;
                     }
                     if(millenaire && t.id.equals(MinasBakery.CITY) && v.job.equals("miller") && v.employer.isEmpty()) {
@@ -114,6 +125,15 @@ final class Scenery {
                         }
                         continue;
                     }
+                    if(t.grows() && v.employer.isEmpty() && r.hour%24>=6 && r.hour%24<19){
+                        if(v.job.equals("builder") && t.villageProject!=null && t.warehouseY!=Integer.MIN_VALUE){
+                            x=t.warehouseX+1; z=t.warehouseZ-5;
+                        }else if(v.job.equals("farmer") && r.hour%24<15){
+                            x=cx+15+v.home%3; z=cz+9;
+                        }else if(v.job.equals("innkeeper") || r.hour%24>=16){
+                            x=cx+3+v.home%3; z=cz+2;
+                        }
+                    }
                     if(!v.employer.isEmpty()) {
                         var owner=r.citizens.get(v.employer);
                         if(owner!=null) for(Plot p:owner.plots) if(p.worker.equals(v.id)) { x=p.x; z=p.z; }
@@ -121,7 +141,7 @@ final class Scenery {
                     add(actors,"local_"+v.id,localType(t,v.job),v.name+" · "+role(v.job),x,z,"town_"+t.id);
                 }
                 for(int i=0;i<Math.min(4,(t.guards+2)/3);i++) add(actors,"guard_"+t.id+i,guardType(t.ruler),
-                        "Стража · "+t.ruler,t.x+5+i*2,t.z-3,"town_"+t.id);
+                        "Стража · "+t.ruler,cx+5+i*2,cz-3,"town_"+t.id);
                 if(t.beaconUntil>r.hour) {
                     BlockPos at=surface(level,t.x,t.z);
                     if(at!=null) level.sendParticles(ParticleTypes.CAMPFIRE_SIGNAL_SMOKE,at.getX()+.5,at.getY()+1,at.getZ()+.5,4,.1,.3,.1,.04);
@@ -170,7 +190,7 @@ final class Scenery {
         return new int[]{(int)Math.round(a.x+(b.x-a.x)*f),(int)Math.round(a.z+(b.z-a.z)*f+Math.sin(Math.PI*f)*bend)};
     }
     private static String role(String job) {
-        return switch(job) { case "captain"->"комендант"; case "smith"->"кузнец"; case "builder"->"строитель"; case "miller"->"мельник"; default->"земледелец"; };
+        return switch(job) { case "captain"->"комендант"; case "smith"->"кузнец"; case "builder"->"строитель"; case "miller"->"мельник"; case "innkeeper"->"трактирщик"; default->"земледелец"; };
     }
     private static String localType(Town t,String job) {
         if(job.equals("captain")) return guardType(t.ruler);
@@ -263,25 +283,31 @@ final class Scenery {
             }
         return null;
     }
+    static UUID residentId(String town,String key){
+        return UUID.nameUUIDFromBytes(("marches:"+town+"/resident/"+key).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
     private static void reconcile(ServerLevel level,Map<String,Actor> desired) {
         Set<Entity> visible=new HashSet<>();
         for(ServerPlayer p:level.players()) visible.addAll(level.getEntities((Entity)null,p.getBoundingBox().inflate(112,300,112),e->e.getTags().contains("marches_actor")));
         Map<String,Entity> existing=new HashMap<>();
         for(Entity e:visible) {
             String id=e.getTags().stream().filter(t->t.startsWith("mar_")).findFirst().orElse("");
-            boolean historicalResident=id.startsWith("mar_local_") && e.getTags().contains("marches_town_minas_tirith");
-            if((historicalResident && !e.getUUID().equals(MinasBakery.resident(id))) || !desired.containsKey(id) || existing.putIfAbsent(id,e)!=null) e.discard();
+            if(!desired.containsKey(id) || existing.putIfAbsent(id,e)!=null) e.discard();
         }
         int spawnBudget=8;
         for(Actor a:desired.values()) {
             boolean baker=a.group.equals("marches_town_"+MinasBakery.CITY) && a.x==MinasBakery.STATION.getX() && a.z==MinasBakery.STATION.getZ();
-            BlockPos at=baker?MinasBakery.workplace(level):a.key.startsWith("mar_crowd_")?cityStreet(level,a.x,a.z):surface(level,a.x,a.z);
-            if(at==null || !near(level,a.x,a.z,92)) continue;
+            if(!near(level,a.x,a.z,92))continue;
+            String town=a.group.startsWith("marches_town_")?a.group.substring("marches_town_".length()):"";
+            boolean street=a.key.startsWith("mar_crowd_")||town.equals("west_gate")||town.equals("dimrill_dale")
+                    ||town.equals("helms_deep")||town.equals("thranduil_halls")||town.equals("erebor");
+            BlockPos at=baker?MinasBakery.workplace(level):street?cityStreet(level,a.x,a.z):surface(level,a.x,a.z);
+            if(at==null)continue;
             Entity e=existing.get(a.key);
             var type=BuiltInRegistries.ENTITY_TYPE.getOptional(ResourceLocation.parse(a.type)).orElse(null);
             if(type==null) continue;
-            UUID residentId=a.group.equals("marches_town_minas_tirith") && a.key.startsWith("mar_local_")
-                    ?MinasBakery.resident(a.key):null;
+            UUID residentId=!town.isEmpty()&&a.key.startsWith("mar_local_")?residentId(town,a.key):null;
+            if(residentId!=null&&e==null)e=level.getEntity(residentId);
             if(e!=null && residentId!=null && residentId.equals(e.getUUID()) && e.getType()!=type) {
                 // Release the old pilot actor's UUID before recreating it on the next update.
                 e.discard();
@@ -304,7 +330,7 @@ final class Scenery {
                 if(mob.isNoAi()) mob.setNoAi(false); // Residents loaded from 0.2.0.
                 if(mob.getTarget()!=null) continue;
                 boolean local=a.group.startsWith("marches_town_");
-                int limit=baker?2:local?28:12;
+                int limit=baker?2:a.key.startsWith("mar_local_")?8:local?28:12;
                 if(mob.blockPosition().distSqr(at)>limit*limit) {
                     if(!local && mob.blockPosition().distSqr(at)>48*48)
                         mob.teleportTo(at.getX()+.5,at.getY(),at.getZ()+.5);
@@ -313,7 +339,7 @@ final class Scenery {
                     int phase=(int)(level.getGameTime()/100)+a.key.hashCode();
                     int dx=switch(Math.floorMod(phase,4)){case 0->6;case 2->-6;default->0;};
                     int dz=switch(Math.floorMod(phase,4)){case 1->6;case 3->-6;default->0;};
-                    BlockPos to=surface(level,a.x+dx,a.z+dz);
+                    BlockPos to=street?cityStreet(level,a.x+dx,a.z+dz):surface(level,a.x+dx,a.z+dz);
                     if(to!=null && mob.blockPosition().distSqr(to)>4 && level.getFluidState(to.below()).isEmpty())
                         mob.getNavigation().moveTo(to.getX()+.5,to.getY(),to.getZ()+.5,.85);
                 }
@@ -383,8 +409,13 @@ final class Scenery {
                 t.millX=pos.getX()+2; t.millZ=pos.getZ()-1;
             }
             l.setBlockAndUpdate(pos.offset(3,0,4),station.defaultBlockState());
+            boolean house=t.villageProject!=null&&t.villageProject.use==BuildingUse.HOUSE;
+            if(t.villageProject!=null){
+                BlockPos stationPos=house?pos.offset(2,0,2):pos.offset(3,0,4);
+                t.completedSites.put(t.villageProject.use,new Place(stationPos.getX(),stationPos.getY(),stationPos.getZ()));
+            }
             if(t.warehouseY==Integer.MIN_VALUE) {
-                BlockPos store=pos.offset(1,0,2);
+                BlockPos store=pos.offset(1,0,house?4:2);
                 l.setBlockAndUpdate(store,Blocks.CHEST.defaultBlockState());
                 t.warehouseX=store.getX(); t.warehouseY=store.getY(); t.warehouseZ=store.getZ();
             }

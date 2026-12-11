@@ -14,7 +14,7 @@ import static ru.middleearth.marches.Realm.*;
 final class MillenaireTrade {
     static void discover(ServerPlayer p,Marches.Ledger d) {
         Village v=VillageSavedData.get(p.serverLevel()).getVillageManager().findNearestVillageExcludingLoneBuildings(p.blockPosition(),96);
-        if(v!=null && !MinasCity.ID.equals(v.getId()) && v.getTownhall()!=null) register(v,d);
+        if(v!=null && !AtlasVillages.managed(v.getId()) && v.getTownhall()!=null) register(v,d);
     }
     private static void register(Village v,Marches.Ledger d) {
         Realm r=d.realm;
@@ -44,7 +44,11 @@ final class MillenaireTrade {
     static void localWarehouse(ServerLevel level,Town town,int hour) {
         BlockPos pos=new BlockPos(town.warehouseX,town.warehouseY,town.warehouseZ);
         if(!level.hasChunkAt(pos) || !(level.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity)) return;
-        balance(level,town,new BuildingInventory(List.of(pos)));
+        var village=town.linked?VillageSavedData.get(level).getVillageManager().getVillage(AtlasVillages.id(town.id)):null;
+        var hall=village==null?null:village.getTownhall();
+        var inventory=hall==null?null:hall.getInventory();
+        balance(level,town,inventory==null?new BuildingInventory(List.of(pos)):inventory);
+        if(village!=null)village.markDirty();
         town.lastExchange=hour;
     }
     static void exchange(ServerLevel level,Realm r,Town t) {

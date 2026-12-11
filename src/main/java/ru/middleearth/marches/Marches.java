@@ -74,7 +74,7 @@ public final class Marches {
             if("lotr:middle_earth".equals(data.realm.dimension)) {
                 for(var town:data.realm.towns.values()) {
                     var site=SettlementAtlas.index().byId().get(town.id);
-                    if(site!=null) town.fixedCity=SettlementAtlas.fixed(site);
+                    if(site!=null) SettlementAtlas.configure(town,site);
                 }
             }
             return data;
@@ -94,12 +94,6 @@ public final class Marches {
             for(String id:List.of(MinasBakery.CITY,"bywater")) {
                 if(!d.realm.towns.containsKey(id)) SettlementAtlas.register(SettlementAtlas.index().byId().get(id),d);
             }
-        }
-        var bywater=d.realm.towns.get("bywater");
-        if(bywater!=null && !bywater.villageProjectsInitialized) {
-            bywater.millOperating=bywater.built>=2;
-            bywater.villageProjectsInitialized=true;
-            d.setDirty();
         }
         return d;
     }
@@ -134,6 +128,7 @@ public final class Marches {
         for(var level:server.getAllLevels()) if(StaticMap.middleEarth(level)) {
             var town=ledger(server).realm.towns.get(MinasBakery.CITY);
             if(town!=null) MinasCity.register(level,town);
+            for(var t:ledger(server).realm.towns.values())if(t.meeting!=null)AtlasVillages.sync(level,t);
         }
     }
     static void interact(PlayerInteractEvent.EntityInteract e) {
