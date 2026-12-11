@@ -21,7 +21,7 @@ public final class HeroScreen extends Screen {
     private final ChestMenu menu;
     private final Hero.Stat[] stats=Hero.Stat.values();
     private final Choice[] plus=new Choice[7],minus=new Choice[7];
-    private Choice save,undo,tree;
+    private Choice save,undo,tree,paths;
     private int left,right,span,selected;
     @SubscribeEvent public static void open(ScreenEvent.Opening e){
         if(e.getNewScreen() instanceof ContainerScreen s&&s.getTitle().getContents() instanceof TranslatableContents t
@@ -52,7 +52,8 @@ public final class HeroScreen extends Screen {
         }
         undo=addRenderableWidget(new Choice(right-span/2,y(.641f),span*2/5,y(.067f),"Сбросить",()->click(15),-1));
         save=addRenderableWidget(new Choice(right-span/2+span*2/5+2,y(.641f),span*3/5-2,y(.067f),"Подтвердить",()->click(14),-1));
-        tree=addRenderableWidget(new Choice(right-span*2/5,y(.799f),span*4/5,y(.07f),"Древо магии",()->click(16),-1));
+        tree=addRenderableWidget(new Choice(right-span/2,y(.789f),span/2-1,y(.07f),"Магия",()->click(16),-1));
+        paths=addRenderableWidget(new Choice(right+1,y(.789f),span/2-1,y(.07f),"Пути",()->click(17),-1));
     }
     private Component script(String s){return Component.literal(s).withStyle(st->st.withFont(BOOK));}
     private void ink(GuiGraphics g,String s,int x,int cy,int w,float size,int color){
@@ -96,16 +97,16 @@ public final class HeroScreen extends Screen {
         rule(g,right,.242f);paragraph(g,stat.description);
         ink(g,"Народ +"+race+"   ·   Вложено "+(score(selected)-10-race),right,y(.472f),span,.0035f,INK);
         String actual=switch(stat){
-            case STRENGTH->"Урон +"+mod*.5;
-            case CONSTITUTION->"Здоровье +"+mod*2;
-            case DEXTERITY->"Тайники · D20 + "+(2+mod);
+            case STRENGTH->"Урон +"+(mod+count(24)-1)*.5;
+            case CONSTITUTION->"Здоровье +"+(mod*2+count(25)-1);
+            case DEXTERITY->"Тайники · D20 + "+(2+mod+count(26)-1);
             case CHARISMA->"Торг · D20 + "+(2+mod+value(26));
             default->"Чары · D20 + "+(2+mod);
         };
         ink(g,actual,right,y(.534f),span,.0042f,GREEN);
         rule(g,right,.578f);
         ink(g,"Очки навыков · "+line(23),right,y(.727f),span,.00365f,INK);
-        save.active=undo.active=used>0;tree.active=used==0;
+        save.active=undo.active=used>0;tree.active=paths.active=used==0;
         super.render(g,mx,my,delta);
     }
     @Override public void renderBackground(GuiGraphics g,int x,int y,float delta){}

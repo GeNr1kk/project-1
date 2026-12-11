@@ -39,6 +39,39 @@ public final class EconomyTest {
         check(names.size()==54&&active==24,"tree size");
         System.out.println("PASS lore migration, 54 nodes, both paths, bonuses, 24 spells, persistence");
     }
+    static void paths(){
+        var h=JSON.fromJson("{\"level\":2,\"skills\":8}",Hero.class);
+        check(h.paths!=null&&h.paths.available(0)&&!h.paths.available(8),"0.8 migration");
+        check(!h.paths.buy(h,-1,true)&&!h.paths.buy(h,54,true),"paths bounds");
+        check(!h.paths.buy(h,8,true)&&h.skills==8,"creative prerequisites");
+        h.skills=0;
+        check(!h.paths.buy(h,0,false)&&!h.paths.known(0),"insufficient points");
+        h.skills=132;
+        var keys=new java.util.HashSet<String>();
+        var names=new java.util.HashSet<String>();
+        check(Paths.NODES.size()==54&&Paths.ALL.size()==6,"six paths");
+        for(int base=0;base<54;base+=9){
+            int before=h.skills;
+            for(int i:new int[]{0,1,3,5,2,4,6,7,8}){
+                int n=base+i;
+                var node=Paths.NODES.get(n);
+                check(keys.add(node.id())&&names.add(node.name())&&!node.description().isEmpty(),"unique path node");
+                if(i==5)check(!h.paths.buy(h,base+7,false),"both branches required");
+                double old=h.paths.bonus(node.effect());
+                check(h.paths.buy(h,n,false)&&!h.paths.buy(h,n,false),"one purchase "+n);
+                check(h.paths.bonus(node.effect())==old+node.amount(),"effect "+n);
+            }
+            check(before-h.skills==22,"path cost");
+        }
+        var copy=JSON.fromJson(JSON.toJson(h),Hero.class);
+        for(int n=0;n<54;n++)check(copy.paths.known(n),"saved node "+n);
+        check(copy.skills==0&&copy.paths.points(Paths.Effect.LOCK)==3
+            &&copy.paths.points(Paths.Effect.LOCK_TIME)==-2&&copy.paths.points(Paths.Effect.DURATION)==60,"totals");
+        var creative=new Hero();
+        check(creative.paths.buy(creative,0,true)&&creative.skills==4,"creative free");
+        System.out.println("PASS 54 paths, prerequisites, costs, effects, persistence and migration");
+    }
+
     static void heroProgress(){
         Citizen old=JSON.fromJson("{\"race\":\"Эльф\",\"lore\":[\"Eldar:0\"]}",Citizen.class);
         Hero h=old.hero;
@@ -64,6 +97,7 @@ public final class EconomyTest {
     }
     public static void main(String[] args) {
         heroProgress();
+        paths();
         lore();
         check(!new Check(1,20,10).passed() && new Check(20,0,30).passed(),"natural extremes");
         check(new Check(10,2,12).passed() && !new Check(9,2,12).passed(),"DC boundary");

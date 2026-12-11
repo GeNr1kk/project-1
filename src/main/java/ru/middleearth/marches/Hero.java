@@ -15,6 +15,7 @@ final class Hero {
         Stat(String title,String ru,String description){this.title=title;this.ru=ru;this.description=description;}
     }
     static final int CAP=50,MAX=20;
+    Paths paths=new Paths();
     int level=1,xp,points=6,skills=4;
     long nextTrade;
     int[] spent=new int[Stat.values().length];

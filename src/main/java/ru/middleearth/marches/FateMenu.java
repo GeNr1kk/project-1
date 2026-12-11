@@ -1,5 +1,7 @@
 package ru.middleearth.marches;
 
+import static ru.middleearth.marches.Paths.Effect.*;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -42,7 +44,8 @@ final class FateMenu extends ChestMenu {
         owner=p;level=p.serverLevel();this.pos=pos;this.chest=chest;this.town=town;this.data=data;
         var c=Marches.ledger(p.server).realm.citizen(p.getStringUUID());
         var ability=town!=null?Hero.Stat.CHARISMA:pos==null?Hero.Stat.WISDOM:Hero.Stat.DEXTERITY;
-        bonus=2+c.hero.mod(c.race,ability)+(town!=null?c.skill/15:0);
+        bonus=2+c.hero.mod(c.race,ability)+(town!=null?c.skill/15:0)
+            +c.hero.paths.points(town!=null?BARGAIN:pos==null?RUMOR:LOCK);
         dc=town!=null?12:pos==null?10:13;
         line(0,"D20 + "+bonus+"   ·   Сложность "+dc);
         line(1,town!=null?"Скидка на одну покупку":pos==null?"Узнать о новом месте":"Открыть городской тайник");
@@ -92,7 +95,7 @@ final class FateMenu extends ChestMenu {
         var face=new ItemStack(Items.PAPER,roll.face());data.setItem(2,face);
         String result=roll.outcome();
         if(town==null && pos==null){
-            c.rumorAgain=now+400;
+            c.rumorAgain=now+400+20*c.hero.paths.points(RUMOR_TIME);
             if(roll.passed()){
                 var site=SettlementAtlas.index().byId().values().stream()
                     .filter(s->!c.discovered.contains(s.id()))
@@ -104,13 +107,14 @@ final class FateMenu extends ChestMenu {
                 }else result="Все места уже известны";
             }
         }else if(town==null){
-            c.pickAgain=now+100;
+            c.pickAgain=now+100+20*c.hero.paths.points(LOCK_TIME);
             if(roll.passed()){chest.unpackLootTable(owner);chest.setChanged();unlocked=true;result="Тайник открыт";}
         }else{
-            c.bargainAgain=now+1200;
+            c.bargainAgain=now+1200+20*c.hero.paths.points(RETRY);
             if(roll.passed()){
-                c.dealTown=town;c.dealPercent=roll.discount();c.dealUntil=now+1200;
-                result="Скидка "+c.dealPercent+"% на 60 с";
+                int seconds=60+c.hero.paths.points(DURATION);
+                c.dealTown=town;c.dealPercent=roll.discount()+c.hero.paths.points(DISCOUNT);c.dealUntil=now+seconds*20;
+                result="Скидка "+c.dealPercent+"% на "+seconds+" с";
             }
         }
         line(3,result);line(4,roll.sum());if(roll.passed())line(5,"ok");ledger.setDirty();sendAllDataToRemote();

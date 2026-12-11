@@ -39,9 +39,10 @@ final class HeroMenu extends ChestMenu {
         put(21,h.level,(c.race.isEmpty()?"Путник":c.race)+" · "+faction);
         put(22,1,String.valueOf(h.xp));
         put(23,h.points+1,String.valueOf(h.skills));
-        put(24,1,owner.getGameProfile().getName());
-        put(25,1,String.valueOf(c.lore.size()));
-        put(26,1,String.valueOf(c.skill/15));
+        // Slot counts also carry path bonuses for the live stat previews.
+        put(24,1+(int)(2*h.paths.bonus(Paths.Effect.DAMAGE)),owner.getGameProfile().getName());
+        put(25,1+h.paths.points(Paths.Effect.HEALTH),String.valueOf(c.lore.size()));
+        put(26,1+h.paths.points(Paths.Effect.LOCK),String.valueOf(c.skill/15+h.paths.points(Paths.Effect.BARGAIN)));
     }
     @Override public boolean stillValid(Player p){return p==owner&&p.isAlive()&&!p.isSpectator();}
     @Override public ItemStack quickMoveStack(Player p,int slot){return ItemStack.EMPTY;}
@@ -53,7 +54,7 @@ final class HeroMenu extends ChestMenu {
         super.broadcastChanges();
     }
     @Override public void clicked(int n,int button,ClickType type,Player p){
-        if(!stillValid(p)||p.containerMenu!=this||n<0||n>16||button!=0||type!=ClickType.PICKUP)return;
+        if(!stillValid(p)||p.containerMenu!=this||n<0||n>17||button!=0||type!=ClickType.PICKUP)return;
         var ledger=Marches.ledger(owner.server);var c=ledger.realm.citizen(owner.getStringUUID());
         int used=Arrays.stream(plan).sum();
         if(n<7){
@@ -63,7 +64,7 @@ final class HeroMenu extends ChestMenu {
             if(c.hero.allocate(c.race,plan)){HeroProgress.apply(owner,c);ledger.setDirty();}
             Arrays.fill(plan,0);
         }else if(n==15)Arrays.fill(plan,0);
-        else if(used==0){LoreMenu.open(owner);return;}
+        else if(used==0){if(n==16)LoreMenu.open(owner);else LoreMenu.paths(owner);return;}
         sync();sendAllDataToRemote();
     }
 }

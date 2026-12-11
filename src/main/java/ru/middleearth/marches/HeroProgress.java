@@ -9,6 +9,7 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import static ru.middleearth.marches.Hero.Stat.*;
+import static ru.middleearth.marches.Paths.Effect.*;
 import static net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.*;
 
 final class HeroProgress {
@@ -29,23 +30,35 @@ final class HeroProgress {
     static void slain(LivingDeathEvent e){
         if(e.getSource().getEntity() instanceof ServerPlayer p&&e.getEntity() instanceof Enemy
             &&StaticMap.middleEarth(p.level())&&!e.getEntity().getTags().contains("marches_actor")
-            &&!p.isAlliedTo(e.getEntity()))award(p,Math.clamp(Math.round(e.getEntity().getMaxHealth()/2),5,60));
+            &&!p.isAlliedTo(e.getEntity())){
+            var c=Marches.ledger(p.server).realm.citizen(p.getStringUUID());
+            award(p,Math.clamp(Math.round(e.getEntity().getMaxHealth()/2),5,60)+c.hero.paths.points(KILL));
+        }
     }
     static void trade(ServerPlayer p,Realm.Citizen c){
         long time=p.server.overworld().getGameTime();
         if(time>=c.hero.nextTrade&&!p.isCreative()&&!p.isSpectator()){
-            c.hero.nextTrade=time+1200;award(p,10);
+            c.hero.nextTrade=time+1200;award(p,10+c.hero.paths.points(TRADE));
         }
     }
     static void respawn(PlayerEvent.PlayerRespawnEvent e){
         if(e.getEntity() instanceof ServerPlayer p)apply(p,Marches.ledger(p.server).realm.citizen(p.getStringUUID()));
     }
     static void apply(ServerPlayer p,Realm.Citizen c){
-        var h=c.hero;
-        set(p,Attributes.ATTACK_DAMAGE,h.mod(c.race,STRENGTH)*.5,ADD_VALUE);
-        set(p,Attributes.MAX_HEALTH,h.mod(c.race,CONSTITUTION)*2,ADD_VALUE);
-        set(p,Attributes.MOVEMENT_SPEED,h.mod(c.race,DEXTERITY)*.02,ADD_MULTIPLIED_BASE);
-        set(p,Attributes.KNOCKBACK_RESISTANCE,h.mod(c.race,WILLPOWER)*.04,ADD_VALUE);
+        var h=c.hero;var paths=h.paths;
+        set(p,Attributes.ATTACK_DAMAGE,h.mod(c.race,STRENGTH)*.5+paths.bonus(DAMAGE),ADD_VALUE);
+        set(p,Attributes.MAX_HEALTH,h.mod(c.race,CONSTITUTION)*2+paths.bonus(HEALTH),ADD_VALUE);
+        set(p,Attributes.MOVEMENT_SPEED,h.mod(c.race,DEXTERITY)*.02+paths.bonus(RUN)/100,ADD_MULTIPLIED_BASE);
+        set(p,Attributes.KNOCKBACK_RESISTANCE,h.mod(c.race,WILLPOWER)*.04+paths.bonus(RESIST)/100,ADD_VALUE);
+        set(p,Attributes.ATTACK_SPEED,paths.bonus(SPEED)/100,ADD_MULTIPLIED_BASE);
+        set(p,Attributes.SWEEPING_DAMAGE_RATIO,paths.bonus(SWEEP)/100,ADD_VALUE);
+        set(p,Attributes.ARMOR,paths.bonus(ARMOR),ADD_VALUE);
+        set(p,Attributes.ARMOR_TOUGHNESS,paths.bonus(TOUGH),ADD_VALUE);
+        set(p,Attributes.SAFE_FALL_DISTANCE,paths.bonus(FALL),ADD_VALUE);
+        set(p,Attributes.BLOCK_BREAK_SPEED,paths.bonus(MINE)/100,ADD_MULTIPLIED_BASE);
+        set(p,Attributes.BLOCK_INTERACTION_RANGE,paths.bonus(REACH),ADD_VALUE);
+        set(p,Attributes.SUBMERGED_MINING_SPEED,paths.bonus(WATER)/100,ADD_VALUE);
+        set(p,Attributes.SNEAKING_SPEED,paths.bonus(SNEAK)/100,ADD_VALUE);
         if(p.getHealth()>p.getMaxHealth())p.setHealth(p.getMaxHealth());
     }
     private static void set(ServerPlayer p,Holder<Attribute> type,double amount,AttributeModifier.Operation operation){
