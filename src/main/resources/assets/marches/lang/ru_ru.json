@@ -5,7 +5,8 @@
   "marches.title.name": "LOTR+",
   "marches.title.new": "Новая игра",
   "marches.title.load": "Загрузить игру",
-  "item.marches.star": "Звёздный луч",
-  "item.marches.mend": "Исцеление",
-  "item.marches.veil": "Покров света"
+  "item.marches.star": "Star of Elbereth",
+  "item.marches.mend": "Hands of the King",
+  "item.marches.veil": "Veil of Mithril",
+  "item.marches.grimoire": "Book of the West"
 }

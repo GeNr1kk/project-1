@@ -32,13 +32,13 @@ public final class FateScreen extends Screen {
         float seconds=(System.nanoTime()-castTime)/1e9f;
         if(seconds>2.25f||mc.player==null){cast=null;return;}
         if(mc.options.hideGui||mc.screen!=null)return;
-        var spell=Spellcraft.Spell.values()[cast.spell()];
+        var spell=Lore.Art.values()[cast.spell()];
         var check=new Check(cast.face(),cast.bonus(),spell.dc);
         var g=event.getGuiGraphics();
         float t=Math.min(1,seconds/.6f);
         int x=g.guiWidth()-85,y=g.guiHeight()/2-12;
         Icosahedron.draw(g,x,y-(int)(Math.sin(t*Math.PI)*9),20,t,check.face(),check.passed());
-        g.drawCenteredString(mc.font,spell.label,x,y-38,0xffffdda0);
+        g.drawCenteredString(mc.font,spell.title,x,y-38,0xffffdda0);
         if(t==1){
             g.drawCenteredString(mc.font,check.sum(),x,y+22,0xffffedc3);
             g.drawCenteredString(mc.font,check.outcome(),x,y+33,check.passed()?0xff93ffbb:0xffff9983);

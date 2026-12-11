@@ -5,7 +5,8 @@
   "marches.title.name": "LOTR+",
   "marches.title.new": "New Game",
   "marches.title.load": "Load Game",
-  "item.marches.star": "Star Ray",
-  "item.marches.mend": "Mending Light",
-  "item.marches.veil": "Light Veil"
+  "item.marches.star": "Star of Elbereth",
+  "item.marches.mend": "Hands of the King",
+  "item.marches.veil": "Veil of Mithril",
+  "item.marches.grimoire": "Book of the West"
 }

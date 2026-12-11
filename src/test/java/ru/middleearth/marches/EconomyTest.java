@@ -8,7 +8,39 @@ public final class EconomyTest {
     static Realm fresh() { Realm r=new Realm(); r.found(false,0,0); return r; }
     static void check(boolean ok,String what) { if(!ok) throw new AssertionError(what); }
 
+    static void lore(){
+        var c=JSON.fromJson("{}",Citizen.class);
+        check(c.lore.isEmpty()&&Lore.prepared(c)==null,"old character migration");
+        var ids=new java.util.HashSet<String>();
+        var names=new java.util.HashSet<String>();
+        int active=0;
+        for(int school=0;school<Lore.SCHOOLS.size();school++){
+            int root=school*9;
+            var art=Lore.art(root);
+            check(Lore.bonus(c.lore,art)==0,"school isolation");
+            check(Lore.available(c.lore,root)&&!Lore.available(c.lore,root+8),"entry conditions");
+            int spent=0;
+            for(int i:new int[]{0,1,3,5,2,4,6,7,8}){
+                int n=root+i;
+                if(i==2)check(!Lore.available(c.lore,root+7),"both paths required");
+                check(Lore.available(c.lore,n)&&ids.add(Lore.id(n))&&names.add(Lore.name(n)),"invalid lore node "+n);
+                check(!Lore.description(n).isBlank(),"skill description");
+                c.lore.add(Lore.id(n));
+                spent+=Lore.COST[i];
+                if(Lore.art(n)!=null){
+                    active++;check(Lore.node(Lore.art(n))==n,"skill lookup");
+                    c.preparedArt=Lore.art(n).name();
+                }
+            }
+            check(spent==31&&Lore.bonus(c.lore,art)==3&&Lore.ticks(c.lore,art)==art.cooldown*4/5,"mastery");
+            c=JSON.fromJson(JSON.toJson(c),Citizen.class);
+            check(Lore.prepared(c)==Lore.art(root+8)&&c.lore.size()==root+9,"lore save");
+        }
+        check(names.size()==54&&active==24,"tree size");
+        System.out.println("PASS lore migration, 54 nodes, both paths, bonuses, 24 spells, persistence");
+    }
     public static void main(String[] args) {
+        lore();
         check(!new Check(1,20,10).passed() && new Check(20,0,30).passed(),"natural extremes");
         check(new Check(10,2,12).passed() && !new Check(9,2,12).passed(),"DC boundary");
         check(Check.price(20,15)==17 && Check.price(20,25)==15 && Check.price(2,15)==1,"discount");

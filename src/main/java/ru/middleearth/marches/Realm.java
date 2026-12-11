@@ -91,6 +91,8 @@ final class Realm {
     static class Citizen {
         int coins=100, skill, sorties;
         String dealTown="";
+        Set<String> lore=new LinkedHashSet<>();
+        String preparedArt="";
         int dealPercent;
         long pickAgain,bargainAgain,dealUntil,rumorAgain;
         String oath="", escort="", companion="", race="", origin="", founded="";
