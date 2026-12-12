@@ -26,8 +26,16 @@ final class Scenery {
             if(!level.dimension().location().toString().equals(r.dimension) || level.players().isEmpty()) continue;
             Map<String,Actor> actors=new HashMap<>();
             if(s.getTickCount()%100==0) for(ServerPlayer p:level.players()) SettlementAtlas.visit(p,d);
+            int localHour=Routine.clock(r.hour,level.getDayTime());
+            for(var t:r.towns.values())if(!t.external){
+                boolean changed=Society.seed(t);
+                if(Society.evening(t,localHour)||changed)d.setDirty();
+            }
             boolean millenaire=net.neoforged.fml.ModList.get().isLoaded("millenaire");
-            if(millenaire && s.getTickCount()%100==0) for(ServerPlayer p:level.players()) MillenaireTrade.discover(p,d);
+            if(s.getTickCount()%100==0){
+                if(StaticMap.middleEarth(level))Regions.scan(level,d);
+                if(millenaire)MillenaireTrade.discoverAll(level,d);
+            }
             if(StaticMap.middleEarth(level))for(var route:Moria.values())route.populate(level,d,actors,millenaire);
             for(Town t:r.towns.values()) {
                 if(Moria.of(t.id)!=null)continue;
@@ -91,7 +99,7 @@ final class Scenery {
                     }
                     d.setDirty();
                 }
-                if(onAtlas && millenaire && !t.linked && !t.id.equals(MinasBakery.CITY)){
+                if((onAtlas||t.regional) && millenaire && !t.linked && !t.id.equals(MinasBakery.CITY)){
                     if(t.meeting==null){
                         var place=cityStreet(level,cx,cz);
                         if(place!=null){
@@ -101,11 +109,11 @@ final class Scenery {
                     }
                     if(t.meeting!=null)AtlasVillages.sync(level,t);
                 }
-                if(!onAtlas) banner(level,t);
+                if(!onAtlas&&!t.regional) banner(level,t);
                 if(t.warehouseY!=Integer.MIN_VALUE && millenaire && t.lastExchange<r.hour) {
                     MillenaireTrade.localWarehouse(level,t,r.hour); d.setDirty();
                 }
-                if(t.fixedCity && !t.id.equals(MinasBakery.CITY) && !t.cityCache && s.getTickCount()%100==0 && CityStores.place(level,r,t)) {
+                if(t.fixedCity && !t.regional && !t.id.equals(MinasBakery.CITY) && !t.cityCache && s.getTickCount()%100==0 && CityStores.place(level,r,t)) {
                     t.cityCache=true; d.setDirty();
                 }
                 add(actors,"merchant_"+t.id,localType(t,"smith"),"Купец · "+t.name,cx+3,cz,"town_"+t.id);
@@ -122,7 +130,7 @@ final class Scenery {
                     }
                     if(millenaire && t.id.equals(MinasBakery.CITY) && v.job.equals("miller") && v.employer.isEmpty()) {
                         if(bakery) {
-                            add(actors,"local_"+v.id,localType(t,v.job),v.name+" · пекарь",
+                            add(actors,"local_"+v.id,residentType(t,v),v.name+" · пекарь",
                                     MinasBakery.STATION.getX(),MinasBakery.STATION.getZ(),"town_"+t.id);
                             if(Routine.plan(v,Profession.BAKER,Routine.clock(r.hour,level.getDayTime()))==Routine.FREE&&MinasBakery.work(level,t,r.hour,v)) d.setDirty();
                         }
@@ -139,7 +147,7 @@ final class Scenery {
                         var owner=r.citizens.get(v.employer);
                         if(owner!=null) for(Plot p:owner.plots) if(p.worker.equals(v.id)) { x=p.x; z=p.z; }
                     }
-                    add(actors,"local_"+v.id,localType(t,v.job),v.name+" · "+role(t,v),x,z,"town_"+t.id);
+                    add(actors,"local_"+v.id,residentType(t,v),v.name+" · "+role(t,v),x,z,"town_"+t.id);
                 }
                 for(int i=0;i<Math.min(4,(t.guards+2)/3);i++) add(actors,"guard_"+t.id+i,guardType(t.ruler),
                         "Стража · "+t.ruler,cx+5+i*2,cz-3,"town_"+t.id);
@@ -194,12 +202,47 @@ final class Scenery {
         Profession job=Profession.of(town,resident);
         return job==null?"комендант":job.title;
     }
+    private static String residentType(Town t,Resident v){
+        String specific=switch(t.culture){
+            case "rohan" -> switch(v.job){
+                case "farmer" -> (v.outfit&1)==0?"rohan_farmer":"rohan_farmhand";
+                case "builder" -> (v.outfit&1)==0?"rohan_builder":"rohan_lumberman";
+                case "miller" -> "rohan_baker"; case "innkeeper" -> "rohan_meadhost"; default -> null;
+            };
+            case "gondor" -> switch(v.job){
+                case "builder" -> t.fixedCity?"gondor_mason":"gondor_lumberman";
+                case "innkeeper" -> "gondor_bartender";default -> null;
+            };
+            case "shire" -> switch(v.job){
+                case "innkeeper" -> "hobbit_bartender";case "builder" -> "hobbit_farmhand";
+                case "miller" -> "hobbit_orcharder";default -> null;
+            };
+            case "bree" -> switch(v.job){
+                case "builder" -> "bree_mason";case "miller" -> "bree_baker";case "innkeeper" -> "bree_innkeeper";default -> null;
+            };
+            default -> null;
+        };
+        return specific!=null&&BuiltInRegistries.ENTITY_TYPE.containsKey(ResourceLocation.parse("lotr:"+specific))
+            ?"lotr:"+specific:localType(t,v.job);
+    }
+    private static void dress(Mob mob,Resident v){
+        if(v.outfit<0||mob.getTags().contains("marches_attire"))return;
+        int[] dyes={0x764534,0x465e47,0x446580,0x885135,0x553953,0x446965,0x9b783b,0x4b5361};
+        var slot=v.outfit%3==0?EquipmentSlot.LEGS:EquipmentSlot.CHEST;
+        if(!mob.getItemBySlot(slot).isEmpty())return;
+        var garment=new net.minecraft.world.item.ItemStack(slot==EquipmentSlot.CHEST?
+            net.minecraft.world.item.Items.LEATHER_CHESTPLATE:net.minecraft.world.item.Items.LEATHER_LEGGINGS);
+        garment.set(net.minecraft.core.component.DataComponents.DYED_COLOR,
+            new net.minecraft.world.item.component.DyedItemColor(dyes[v.outfit%dyes.length],false));
+        garment.set(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS,net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY);
+        mob.setItemSlot(slot,garment);mob.setDropChance(slot,0);mob.addTag("marches_attire");
+    }
     private static String localType(Town t,String job) {
         if(job.equals("captain")) return guardType(t.ruler);
-        if(t.id.equals("minas_tirith")) return job.equals("smith")?"lotr:rohan_blacksmith":"lotr:rohan_man";
+
         return switch(t.culture) {
             case "shire"->"lotr:hobbit_farmer"; case "dwarves"->job.equals("smith")?"lotr:blue_dwarf_smith":"lotr:blue_dwarf_miner";
-            case "mordor"->"lotr:mordor_orc"; case "gondor"->"lotr:gondor_baker";
+            case "mordor"->"lotr:mordor_orc"; case "gondor"->switch(job){case "smith"->"lotr:gondor_blacksmith";case "farmer"->"lotr:gondor_farmer";case "builder"->"lotr:gondor_lumberman";case "miller"->"lotr:gondor_baker";default->"lotr:gondor_man";};
             case "rohan"->job.equals("smith")?"lotr:rohan_blacksmith":"lotr:rohan_farmer";
             case "elven"->job.equals("smith")?"lotr:high_elf_smith":"lotr:high_elf";
             case "east"->job.equals("smith")?"lotr:easterling_blacksmith":"lotr:easterling_farmer";
@@ -252,7 +295,7 @@ final class Scenery {
             }
     }
     static String civilianType(String district) {
-        if(district.equals("minas_tirith")) return "lotr:rohan_man";
+
         String marker=switch(district) {
             case "helm_s_deep" -> "helms_deep";
             case "moria" -> "west_gate";
@@ -330,6 +373,7 @@ final class Scenery {
             }
             if(e!=null && residentId!=null && residentId.equals(e.getUUID()) && e.getType()!=type) {
                 // Release the old pilot actor's UUID before recreating it on the next update.
+                if(e instanceof Mob old)Households.leave(old,Routine.FREE);
                 e.discard();
                 continue;
             }
@@ -358,6 +402,10 @@ final class Scenery {
             }
             if(e instanceof Mob mob) {
                 if(residentId!=null){
+                    if(!mob.getTags().contains("marches_attire")){
+                        var home=Marches.ledger(level.getServer()).realm.towns.get(town);
+                        if(home!=null)for(var v:home.residents)if(a.key.equals("mar_local_"+v.id)){dress(mob,v);break;}
+                    }
                     Households.leave(mob,duty==null?Routine.FREE:duty.plan());
                     boolean visibleName=a.anchor==null&&!mob.isSleeping()&&!mob.getTags().contains("marches_inn");
                     if(mob.isCustomNameVisible()!=visibleName)mob.setCustomNameVisible(visibleName);
@@ -440,6 +488,12 @@ final class Scenery {
                 case "dwarves","mordor" -> Blocks.DEEPSLATE_BRICKS;
                 case "gondor" -> Blocks.STONE_BRICKS;
                 case "harad" -> Blocks.CUT_SANDSTONE;
+                case "rohan" -> Blocks.STRIPPED_SPRUCE_WOOD;
+                case "shire" -> Blocks.BRICKS;
+                case "elven" -> Blocks.BIRCH_PLANKS;
+                case "snow" -> Blocks.SPRUCE_PLANKS;
+                case "east" -> Blocks.RED_TERRACOTTA;
+                case "jungle" -> Blocks.JUNGLE_PLANKS;
                 default -> Blocks.OAK_PLANKS;
             };
             for(int x=0;x<5;x++) for(int z=0;z<6;z++) {

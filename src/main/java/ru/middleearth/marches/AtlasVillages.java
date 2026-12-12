@@ -31,6 +31,12 @@ public final class AtlasVillages {
             }
         }
     }
+    static void include(String town){
+        if(Registry.rooms.containsKey(id(town)))return;
+        Set<BuildingId> ids=new HashSet<>();
+        for(String kind:List.of("market","house","mill","granary"))ids.add(room(town,kind));
+        Registry.rooms.put(id(town),ids);Registry.all.addAll(ids);
+    }
     public static boolean managed(VillageId id){return MinasCity.ID.equals(id)||Registry.rooms.containsKey(id);}
     public static boolean bound(BuildingId id){return MinasCity.fixed(id)||Registry.all.contains(id);}
     public static boolean belongs(VillageId id,BuildingId building){

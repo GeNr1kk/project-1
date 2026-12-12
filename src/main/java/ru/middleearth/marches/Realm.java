@@ -38,6 +38,10 @@ final class Realm {
         String id, name, job, employer="";
         int home;
         String origin="";
+        String familyId="",surname="",parent="";
+        Society.Trait trait;
+        int outfit=-1;
+        Map<String,Integer> bonds=new HashMap<>();
         int homeX,homeZ;
         Place workplace, fixture;
         Lodging lodging;
@@ -83,6 +87,9 @@ final class Realm {
         boolean familySettled, atlasVillage;
         boolean grows(){return !fixedCity&&!external&&(atlasVillage||id.equals("bywater"));}
         int mealsServed;
+        boolean regional;
+        List<Resident> visitors=new ArrayList<>();
+        int socialDay=-1;
         Place meeting, inn, innDoor;
         transient long nextSurvey;
         transient List<Place> innSeats;

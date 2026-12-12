@@ -98,6 +98,29 @@ public final class EconomyTest {
     static boolean handIn(Town t,Resident v,int hour){
         return Routine.deliver(v,hour,p->{t.add(p.good(),p.amount());return true;});
     }
+    static void society(){
+        var town=fresh().towns.get("shire");
+        check(Society.seed(town)&&!Society.seed(town),"init exactly once");
+        var a=town.residents.get(0);var b=town.residents.get(1);var c=town.residents.get(2);
+        check(Society.kin(a,b)&&!Society.kin(a,c),"family groups");
+        a.trait=Society.Trait.WARM;b.trait=Society.Trait.QUIET;
+        a.lastSupperDay=b.lastSupperDay=0;
+        check(Society.evening(town,21)&&!Society.evening(town,22),"one social update");
+        check(Society.affinity(a,b)>45&&Society.affinity(a,b)==Society.affinity(b,a),"reciprocal");
+        c.trait=Society.Trait.PROUD;b.trait=Society.Trait.BLUNT;
+        for(int i=0;i<50;i++)Society.meet(c,b,false);
+        check(Society.affinity(b,c)==-100,"bounded rivalry");
+        var saved=JSON.fromJson(JSON.toJson(town),Town.class);
+        check(!Society.seed(saved)&&saved.residents.get(0).outfit==a.outfit
+            &&Society.affinity(saved.residents.get(1),saved.residents.get(2))==-100,"persistent social data");
+        var family=new Town("wold","Wold","rohan",0,0,false);
+        for(int i=0;i<3;i++){
+            var child=new Resident("kin"+i,"test","farmer",4+i);child.origin="rohan";family.residents.add(child);
+        }
+        Society.seed(family);
+        check(family.residents.get(2).parent.equals("kin0")&&!Society.seed(family),"family tree");
+        System.out.println("PASS families, traits, relationships and clothing");
+    }
     static void household(){
         var t=new Town("wold","Wold","rohan",0,0,false);
         var v=new Resident("f","Traveller","farmer",0);
@@ -168,6 +191,7 @@ public final class EconomyTest {
     public static void main(String[] args) {
         professions();
         household();
+        society();
         heroProgress();
         paths();
         lore();

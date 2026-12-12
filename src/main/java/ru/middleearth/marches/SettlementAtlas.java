@@ -88,16 +88,23 @@ final class SettlementAtlas {
 
     static void register(Site site,Marches.Ledger data) {
         if(data.realm.towns.containsKey(site.id) || site.plan==Plan.RUIN || !StaticMap.villageAllowed(site)) return;
-        String culture=switch(site.style) {
+        String culture=culture(site);
+        create(site,data,culture);
+    }
+    static String culture(Site site){
+        return switch(site.style) {
             case SHIRE -> "shire"; case DWARVEN -> "dwarves"; case SHADOW -> "mordor";
             case NORTH -> "bree"; default -> site.style.name().toLowerCase(Locale.ROOT);
         };
+    }
+    private static void create(Site site,Marches.Ledger data,String culture){
         data.realm.town(site.id,site.name,culture,site.x,site.z,0,0,site.plan==Plan.PORT);
         configure(data.realm.towns.get(site.id),site);
         data.setDirty();
     }
 
     static void configure(Realm.Town town,Site site){
+        Regions.assign(town,culture(site));
         town.fixedCity=fixed(site);
         town.atlasVillage=site.plan==Plan.VILLAGE&&StaticMap.villageAllowed(site);
         if(town.grows()&&!town.villageProjectsInitialized){

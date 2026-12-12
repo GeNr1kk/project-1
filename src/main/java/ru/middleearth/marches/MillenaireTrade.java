@@ -12,19 +12,61 @@ import static ru.middleearth.marches.Realm.*;
 
 /** Loaded only when Millénaire is present. Stock moves across the two ledgers once per settlement hour. */
 final class MillenaireTrade {
-    static void discover(ServerPlayer p,Marches.Ledger d) {
-        Village v=VillageSavedData.get(p.serverLevel()).getVillageManager().findNearestVillageExcludingLoneBuildings(p.blockPosition(),96);
-        if(v!=null && !AtlasVillages.managed(v.getId()) && v.getTownhall()!=null) register(v,d);
+    static void discoverAll(ServerLevel level,Marches.Ledger data){
+        for(var v:VillageSavedData.get(level).getVillageManager().getAllVillages()){
+            if(AtlasVillages.managed(v.getId())||v.isLoneBuilding()||v.getTownhall()==null)continue;
+            register(level,v,data);
+        }
     }
-    private static void register(Village v,Marches.Ledger d) {
+    private static void register(ServerLevel level,Village v,Marches.Ledger d) {
         Realm r=d.realm;
         BlockPos center=v.getCenter();
         String key="mill_"+center.getX()+"_"+center.getZ();
-        if(r.towns.containsKey(key)) return;
-        Town nearest=r.nearest(center.getX(),center.getZ());
-        Town t=new Town(key,"Деревня "+v.getCultureId().getPath()+" у "+center.getX()+", "+center.getZ(),nearest.culture,center.getX(),center.getZ(),false);
-        t.goods.clear(); t.external=true; t.guards=2; r.towns.put(key,t);
-        r.report("К торговому пути присоединилась "+t.name+"."); d.setDirty();
+        Town t=r.towns.get(key);
+        boolean loaded=level.hasChunkAt(center);
+        if(t==null){
+            String culture=Regions.at(level,center);
+            String name=v.getVillageName();
+            t=new Town(key,name==null||name.isBlank()?"Деревня "+center.getX()+" "+center.getZ():name,culture,center.getX(),center.getZ(),false);
+            t.goods.clear();t.external=true;t.guards=2;r.towns.put(key,t);d.setDirty();
+        }
+        if(loaded){
+            String local=Regions.at(level,center);
+            if(!local.equals(t.culture)){Regions.assign(t,local);d.setDirty();}
+        }
+        var records=v.getVillagerRecords();
+        if(t.visitors.removeIf(a->!records.containsKey(java.util.UUID.fromString(a.id))))d.setDirty();
+        var known=new java.util.HashMap<String,Resident>();
+        for(var person:t.visitors)known.put(person.id,person);
+        for(var rec:records.values()){
+            String id=rec.getUuid().toString();
+            var resident=known.get(id);
+            if(resident==null){
+                resident=new Resident(id,"","local",t.visitors.size());
+                t.visitors.add(resident);d.setDirty();
+            }
+            String name=rec.getFirstName(),family=rec.getFamilyName();
+            if(name!=null&&!name.isBlank()&&!resident.name.equals(name)){resident.name=name;d.setDirty();}
+            if(resident.name.isEmpty())resident.name="Житель";
+            if(family!=null&&!family.isBlank()&&!family.equals(resident.surname)){
+                resident.familyId=key+"/"+family;resident.surname=family;d.setDirty();
+            }else if(resident.familyId.isEmpty()){resident.familyId=id;resident.surname="Род неизвестен";}
+        }
+        if(Society.seed(t))d.setDirty();
+        int hour=Routine.clock(r.hour,level.getDayTime());
+        if(loaded&&hour%24>=18&&t.socialDay<hour/24){
+            var nearby=new java.util.ArrayList<Resident>();
+            for(var resident:t.visitors){
+                var entity=level.getEntity(java.util.UUID.fromString(resident.id));
+                if(entity==null)continue;
+                for(var other:nearby){
+                    var friend=level.getEntity(java.util.UUID.fromString(other.id));
+                    if(friend!=null&&friend.distanceToSqr(entity)<=36)Society.meet(resident,other,false);
+                }
+                nearby.add(resident);
+            }
+            if(!nearby.isEmpty()){t.socialDay=hour/24;d.setDirty();}
+        }
     }
     static void found(ServerPlayer p,Marches.Ledger data) {
         var level=p.serverLevel();
@@ -36,7 +78,7 @@ final class MillenaireTrade {
         if(error!=null) throw new IllegalArgumentException(error.getString());
         var village=manager.findNearestVillageExcludingLoneBuildings(p.blockPosition(),128);
         require(village!=null && village.isControlledBy(p.getUUID()),"Не удалось подтвердить владельца деревни.");
-        register(village,data);
+        register(level,village,data);
         var center=village.getCenter();
         data.realm.citizen(p.getStringUUID()).founded="mill_"+center.getX()+"_"+center.getZ();
         data.setDirty();

@@ -234,6 +234,17 @@ final class Workplaces {
                 }
                 mob.setNoAi(true);
                 var focus=job==Profession.INNKEEPER&&town.innDoor!=null?pos(town.innDoor):pos(town.inn);
+                if(job!=Profession.INNKEEPER){
+                    int best=0;
+                    for(var other:town.residents)if(other!=person){
+                        int affinity=Society.affinity(person,other);
+                        if(affinity<=best)continue;
+                        var friend=l.getEntity(Scenery.residentId(town.id,"mar_local_"+other.id));
+                        if(friend!=null&&friend.getTags().contains("marches_inn")&&friend.distanceToSqr(mob)<64){
+                            best=affinity;focus=friend.blockPosition();
+                        }
+                    }
+                }
                 float yaw=(float)Math.toDegrees(Math.atan2(focus.getZ()+.5-mob.getZ(),focus.getX()+.5-mob.getX()))-90;
                 mob.setYRot(yaw);mob.setYHeadRot(yaw);mob.setYBodyRot(yaw);
                 if(job!=Profession.INNKEEPER){

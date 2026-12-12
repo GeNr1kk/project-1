@@ -15,7 +15,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import static ru.middleearth.marches.Realm.*;
 
 final class MarketCommands {
-    static final List<String> ACTIONS=List.of("hero","jobs","paths","window","start","found","caravans","map","market","buy","sell","journal","news","routes","send","escort","guards","land","claim","open","hire","manage","work","deposit","take","contract","invest","loan","repay","mint","bank","factions","aid","war","beacon","repair","restore","companion","scout","fair","evacuate","treaty");
+    static final List<String> ACTIONS=List.of("hero","people","jobs","paths","window","start","found","caravans","map","market","buy","sell","journal","news","routes","send","escort","guards","land","claim","open","hire","manage","work","deposit","take","contract","invest","loan","repay","mint","bank","factions","aid","war","beacon","repair","restore","companion","scout","fair","evacuate","treaty");
     static void register(RegisterCommandsEvent e) {
         e.getDispatcher().register(Commands.literal("marches")
             .executes(c->run(c.getSource().getPlayerOrException(),""))
@@ -100,6 +100,7 @@ final class MarketCommands {
         String[] a=args.trim().toLowerCase(Locale.ROOT).split("\\s+");
         switch(a[0]) {
             case "" -> menu(p,r);
+            case "people" -> TownWindow.open(p,TownWindow.Page.PEOPLE);
             case "jobs" -> TownWindow.open(p,TownWindow.Page.WORK);
             case "hero" -> HeroMenu.open(p);
             case "paths" -> LoreMenu.paths(p);

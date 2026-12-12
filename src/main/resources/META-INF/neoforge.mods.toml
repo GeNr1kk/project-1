@@ -3,7 +3,7 @@ loaderVersion="[4,)"
 license="All Rights Reserved"
 [[mods]]
 modId="marches"
-version="0.10.0-pilot.4"
+version="0.10.0-pilot.5"
 displayName="Тракты Средиземья"
 description="Поселения, торговые пути и пограничные владения Средиземья."
 [[dependencies.marches]]

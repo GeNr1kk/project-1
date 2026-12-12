@@ -128,7 +128,10 @@ public final class Marches {
         if(!ModList.get().isLoaded("millenaire") || !ModList.get().isLoaded("lotr")) return;
         var server=event.getServer();
         for(var level:server.getAllLevels()) if(StaticMap.middleEarth(level)) {
-            var town=ledger(server).realm.towns.get(MinasBakery.CITY);
+            var data=ledger(server);
+            Regions.load(level,data);
+            MillenaireTrade.discoverAll(level,data);
+            var town=data.realm.towns.get(MinasBakery.CITY);
             if(town!=null) MinasCity.register(level,town);
             for(var t:ledger(server).realm.towns.values())if(t.meeting!=null)AtlasVillages.sync(level,t);
         }
