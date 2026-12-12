@@ -124,7 +124,7 @@ final class Scenery {
                         if(bakery) {
                             add(actors,"local_"+v.id,localType(t,v.job),v.name+" · пекарь",
                                     MinasBakery.STATION.getX(),MinasBakery.STATION.getZ(),"town_"+t.id);
-                            if(MinasBakery.work(level,t,r.hour,v)) d.setDirty();
+                            if(Routine.plan(v,Profession.BAKER,Routine.clock(r.hour,level.getDayTime()))==Routine.FREE&&MinasBakery.work(level,t,r.hour,v)) d.setDirty();
                         }
                         continue;
                     }
@@ -302,7 +302,10 @@ final class Scenery {
         Map<String,Entity> existing=new HashMap<>();
         for(Entity e:visible) {
             String id=e.getTags().stream().filter(t->t.startsWith("mar_")).findFirst().orElse("");
-            if(!desired.containsKey(id) || existing.putIfAbsent(id,e)!=null) e.discard();
+            if(!desired.containsKey(id) || existing.putIfAbsent(id,e)!=null){
+                if(e instanceof Mob mob&&id.startsWith("mar_local_"))Households.leave(mob,Routine.FREE);
+                e.discard();
+            }
         }
         int spawnBudget=8;
         for(Actor a:desired.values()) {
@@ -315,7 +318,7 @@ final class Scenery {
             BlockPos at=duty!=null?duty.at():a.anchor!=null?a.anchor:baker?MinasBakery.workplace(level):street?cityStreet(level,a.x,a.z):surface(level,a.x,a.z);
             if(at==null)continue;
             boolean guide=a.key.startsWith("mar_guide_");
-            if(a.anchor!=null&&!a.key.startsWith("mar_guide_in_")&&!Moria.floor(level,at))continue;
+            if(duty==null&&a.anchor!=null&&!a.key.startsWith("mar_guide_in_")&&!Moria.floor(level,at))continue;
             Entity e=existing.get(a.key);
             var type=BuiltInRegistries.ENTITY_TYPE.getOptional(ResourceLocation.parse(a.type)).orElse(null);
             if(type==null) continue;
@@ -339,7 +342,12 @@ final class Scenery {
                 e.setCustomName(Component.literal(a.name)); e.setCustomNameVisible(true); e.setInvulnerable(true);
                 if(e instanceof Mob mob) { mob.setPersistenceRequired(); }
                 if(e instanceof AbstractChestedHorse horse) horse.setChest(true);
-                e.moveTo(at.getX()+.5,at.getY(),at.getZ()+.5,0,0); if(!level.addFreshEntity(e)) continue;
+                var spawn=at;
+                if(duty!=null&&duty.plan()==Routine.DELIVER&&duty.person().workplace!=null){
+                    spawn=Workplaces.pos(duty.person().workplace);
+                    if(!Workplaces.safe(level,spawn))spawn=at;
+                }
+                e.moveTo(spawn.getX()+.5,spawn.getY(),spawn.getZ()+.5,0,0); if(!level.addFreshEntity(e)) continue;
                 if(previous!=null) previous.discard();
                 spawnBudget--;
             }
@@ -349,7 +357,12 @@ final class Scenery {
                 if(e.isCustomNameVisible()!=show)e.setCustomNameVisible(show);
             }
             if(e instanceof Mob mob) {
-                if(a.anchor==null&&mob.isNoAi()) mob.setNoAi(false); // Residents loaded from 0.2.0.
+                if(residentId!=null){
+                    Households.leave(mob,duty==null?Routine.FREE:duty.plan());
+                    boolean visibleName=a.anchor==null&&!mob.isSleeping()&&!mob.getTags().contains("marches_inn");
+                    if(mob.isCustomNameVisible()!=visibleName)mob.setCustomNameVisible(visibleName);
+                }
+                if(a.anchor==null&&mob.isNoAi()&&!mob.isSleeping()) mob.setNoAi(false); // Residents loaded from 0.2.0.
                 if(duty!=null){duty.perform(level,mob);continue;}
                 if(town.equals("moria")){
                     if(mob.isNoAi())mob.setNoAi(false);

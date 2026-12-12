@@ -38,7 +38,9 @@ enum Profession {
     String recipe(){return (input==null?"":input.label+" ×"+used+" → ")+output.label+" ×"+made;}
     String status(Town t,Resident v,int hour){
         if(!v.employer.isEmpty())return "Нанят владельцем участка";
-        if(this==BAKER)return t.lastBakeryHour==hour?"Смена завершена":"Проверяет запасы пекарни";
+        if(v.activity!=null)return v.activity;
+        if(v.parcel!=null)return "К сдаче · "+v.parcel.good().label+" ×"+v.parcel.amount();
+        if(this==BAKER)return "Городская пекарня";
         if(!shift(hour))return "Вне смены";
         if(this==MILLER&&t.grows()&&!t.millOperating)return "Ждёт постройки мельницы";
         if(v.workplace==null)return "Ищет рабочее место";
@@ -56,12 +58,12 @@ enum Profession {
     }
     // One supplementary order per resident and economic day. The Minas oven owns its own batches.
     boolean order(Town t,Resident v,int hour){
-        if(this==BAKER||t.external||!v.employer.isEmpty()||!shift(hour)||v.workplace==null
+        if(v.parcel!=null||this==BAKER||t.external||!v.employer.isEmpty()||!shift(hour)||v.workplace==null
                 ||v.atWorkHour!=hour||v.lastOrderDay>=hour/24||of(t,v)!=this
                 ||(this==MILLER&&t.grows()&&!t.millOperating)
                 ||(input!=null&&t.get(input)<used)||t.get(output)+made>limit(t))return false;
         if(input!=null)t.add(input,-used);
-        t.add(output,made);v.lastOrderDay=hour/24;
+        v.parcel=new Parcel(output,made);v.lastOrderDay=hour/24;
         return true;
     }
 }

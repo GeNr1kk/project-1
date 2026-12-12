@@ -15,8 +15,8 @@ import static ru.middleearth.marches.Realm.*;
 
 /** Assign standing positions without modifying the atlas or loading distant chunks. */
 final class Workplaces {
-    private static BlockPos pos(Place p){return new BlockPos(p.x(),p.y(),p.z());}
-    private static Place place(BlockPos p){return new Place(p.getX(),p.getY(),p.getZ());}
+    static BlockPos pos(Place p){return new BlockPos(p.x(),p.y(),p.z());}
+    static Place place(BlockPos p){return new Place(p.getX(),p.getY(),p.getZ());}
     static boolean safe(ServerLevel level,BlockPos at){
         if(!level.hasChunkAt(at))return false;
         var floor=level.getBlockState(at.below());
@@ -89,7 +89,7 @@ final class Workplaces {
     }
     static Map<String,Duty> prepare(ServerLevel l,Marches.Ledger data,Map<String,Scenery.Actor> actors,boolean millenaire){
         var duties=new HashMap<String,Duty>();
-        int hour=data.realm.hour;
+        int hour=Routine.clock(data.realm.hour,l.getDayTime());
         for(var t:data.realm.towns.values()){
             if(t.external||t.residents.isEmpty())continue;
             if(!actors.containsKey("mar_local_"+t.residents.getFirst().id)
@@ -100,7 +100,9 @@ final class Workplaces {
             var used=new HashSet<BlockPos>();
             if(center!=null)used.add(center);
             for(var v:t.residents)if(v.workplace!=null)used.add(pos(v.workplace));
-            boolean changed=false;
+            if(center==null)center=Scenery.surface(l,t.x,t.z);
+            if(center==null||!l.hasChunkAt(center))continue;
+            boolean changed=Households.survey(l,data.realm,t,center);
             List<BlockPos> streets=null;
             for(int i=0;i<t.residents.size();i++){
                 var v=t.residents.get(i);
@@ -108,7 +110,7 @@ final class Workplaces {
                 String key="mar_local_"+v.id;
                 var actor=actors.get(key);
                 if(actor==null||job==null)continue;
-                v.atWorkHour=-1;
+                v.atWorkHour=-1;v.activity=null;
                 if(job==Profession.BAKER)continue;
                 if(!v.employer.isEmpty()){
                     if(v.workplace!=null){
@@ -116,8 +118,6 @@ final class Workplaces {
                     }
                     continue;
                 }
-                if(center==null)center=Scenery.surface(l,t.x,t.z);
-                if(center==null||!l.hasChunkAt(center))continue;
                 Place mill=job==Profession.MILLER?t.completedSites.get(BuildingUse.MILL):null;
                 if(v.workplace!=null){
                     var at=pos(v.workplace);
@@ -137,10 +137,26 @@ final class Workplaces {
                     if(site.fixture!=null){v.fixture=place(site.fixture);v.fixtureBlock=blockId(l,site.fixture);}
                     changed=true;
                 }
-                if(!job.shift(hour)||job==Profession.MILLER&&t.grows()&&!t.millOperating)continue;
-                var at=pos(v.workplace);
-                actors.put(key,new Scenery.Actor(key,actor.type(),actor.name(),at.getX(),at.getZ(),actor.group(),actor.anchor()));
-                duties.put(key,new Duty(data,t,v,job,at));
+            }
+            for(var v:t.residents){
+                var job=Profession.of(t,v);
+                String key="mar_local_"+v.id;
+                var actor=actors.get(key);
+                if(actor==null||job==null)continue;
+                var plan=Routine.plan(v,job,hour);
+                if(job==Profession.INNKEEPER&&plan==Routine.WORK&&t.inn!=null)plan=Routine.SUPPER;
+                BlockPos at=switch(plan){
+                    case WORK -> v.workplace==null||job==Profession.MILLER&&t.grows()&&!t.millOperating?null:pos(v.workplace);
+                    case SLEEP -> v.lodging==null?null:pos(v.lodging.entrance());
+                    case SUPPER -> t.innDoor!=null?pos(t.innDoor):Households.evening(l,data.realm,t,v);
+                    case DELIVER -> GoodsDelivery.receiver(l,t,center);
+                    default -> null;
+                };
+                if(at==null||!safe(l,at))continue;
+                String name=actor.name();
+                if(plan==Routine.DELIVER)name+=" · несёт "+v.parcel.good().label+" ×"+v.parcel.amount();
+                actors.put(key,new Scenery.Actor(key,actor.type(),name,at.getX(),at.getZ(),actor.group(),actor.anchor()));
+                duties.put(key,new Duty(data,t,v,job,at,plan));
             }
             if(changed){
                 data.setDirty();t.linked=false;
@@ -155,7 +171,7 @@ final class Workplaces {
     private static String blockId(ServerLevel l,BlockPos p){
         return BuiltInRegistries.BLOCK.getKey(l.getBlockState(p).getBlock()).toString();
     }
-    record Duty(Marches.Ledger data,Town town,Resident person,Profession job,BlockPos at){
+    record Duty(Marches.Ledger data,Town town,Resident person,Profession job,BlockPos at,Routine plan){
         // Older villages used the heightmap for spawning. A worker can be trapped on
         // a roof or in a closed room. Try the street before recovering at the market.
         private BlockPos approach(ServerLevel l,Mob mob){
@@ -180,20 +196,60 @@ final class Workplaces {
             return mob.blockPosition().distSqr(street)>4?street:at;
         }
         void perform(ServerLevel l,Mob mob){
+            int hour=Routine.clock(data.realm.hour,l.getDayTime());
+            if(plan==Routine.SLEEP&&mob.isSleeping()&&mob.getSleepingPos().filter(pos(person.lodging.rest())::equals).isPresent()){
+                person.activity=person.lodging.bed()?"Спит дома":"Спит на ночлеге";return;
+            }
             if(mob.isNoAi())mob.setNoAi(false);
             if(mob.getTarget()!=null)return;
-            if(mob.blockPosition().distSqr(at)>2||mob.getBlockY()!=at.getY()
-                    ||person.fixture!=null&&mob.blockPosition().distSqr(pos(person.fixture))>4){
-                Moria.schedule(mob,approach(l,mob));
-                return;
+            boolean guest=plan==Routine.SUPPER&&mob.getTags().contains("marches_inn");
+            if(plan==Routine.DELIVER){
+                person.activity="Доставка · "+person.parcel.good().label+" ×"+person.parcel.amount();
+                GoodsDelivery.show(l,mob,person.parcel);
+            }
+            if(!guest&&(mob.blockPosition().distSqr(at)>2||mob.getBlockY()!=at.getY()
+                    ||plan==Routine.WORK&&person.fixture!=null&&mob.blockPosition().distSqr(pos(person.fixture))>4)){
+                if(plan==Routine.SLEEP)person.activity="Идёт домой";
+                if(plan==Routine.SUPPER)person.activity="Идёт в трактир";
+                Moria.schedule(mob,approach(l,mob));return;
             }
             person.stalled=0;person.closest=Double.MAX_VALUE;
             mob.getNavigation().stop();
-            if(person.fixture!=null){
+            if(plan==Routine.SLEEP){Households.sleep(l,mob,person);return;}
+            if(plan==Routine.DELIVER){
+                if(l.getGameTime()<person.retryDelivery){person.activity="Ожидает места на складе";return;}
+                if(Routine.deliver(person,hour,p->GoodsDelivery.accept(l,town,p))){
+                    data.setDirty();person.activity="Партия сдана";mob.swing(InteractionHand.MAIN_HAND);
+                }else{
+                    person.retryDelivery=l.getGameTime()+100;person.activity="Склад недоступен или заполнен";
+                }
+                return;
+            }
+            if(plan==Routine.SUPPER){
+                if(!guest){
+                    var seat=Households.evening(l,data.realm,town,person);
+                    if(seat==null)return;
+                    mob.teleportTo(seat.getX()+.5,seat.getY(),seat.getZ()+.5);
+                    Households.rememberDoor(mob,at);mob.addTag("marches_inn");
+                }
+                mob.setNoAi(true);
+                var focus=job==Profession.INNKEEPER&&town.innDoor!=null?pos(town.innDoor):pos(town.inn);
+                float yaw=(float)Math.toDegrees(Math.atan2(focus.getZ()+.5-mob.getZ(),focus.getX()+.5-mob.getX()))-90;
+                mob.setYRot(yaw);mob.setYHeadRot(yaw);mob.setYBodyRot(yaw);
+                if(job!=Profession.INNKEEPER){
+                    if(Routine.eat(town,person,hour)){
+                        data.setDirty();mob.swing(InteractionHand.MAIN_HAND);
+                        l.sendParticles(ParticleTypes.HAPPY_VILLAGER,mob.getX(),mob.getY()+1.6,mob.getZ(),3,.2,.15,.2,.03);
+                    }
+                    person.activity=person.lastSupperDay==hour/24?"Ужинает в трактире":"В трактире · хлеб закончился";
+                    return;
+                }
+                person.activity="Принимает гостей";
+            }
+            if(plan==Routine.WORK&&person.fixture!=null){
                 var target=pos(person.fixture);
                 mob.getLookControl().setLookAt(target.getX()+.5,target.getY()+.5,target.getZ()+.5);
             }
-            int hour=data.realm.hour;
             person.atWorkHour=hour;
             if(job.order(town,person,hour)){
                 data.setDirty();

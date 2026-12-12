@@ -55,12 +55,19 @@ public final class AtlasVillages {
             points.add(point(SpecialPoint.CHEST,new BlockPos(t.warehouseX,t.warehouseY,t.warehouseZ)));
         for(var worker:t.residents)if(worker.workplace!=null&&worker.employer.isEmpty())
             points.add(point(SpecialPoint.CRAFTING_POS,pos(worker.workplace)));
+        if(t.inn!=null)points.add(point(SpecialPoint.SELLING_POS,pos(t.inn)));
+        for(var v:t.residents)if(v.lodging!=null&&v.homeX==0)
+            points.add(point(SpecialPoint.SLEEPING_POS,pos(v.lodging.rest())));
         MinasCity.bindRoom(village,market,t.id+"/market",center,points);
         for(var entry:t.completedSites.entrySet()){
             String kind=entry.getKey().name().toLowerCase(Locale.ROOT);
             BlockPos station=pos(entry.getValue());
             var use=entry.getKey()==BuildingUse.HOUSE?SpecialPoint.SLEEPING_POS:SpecialPoint.CRAFTING_POS;
-            MinasCity.bindRoom(village,room(t.id,kind),t.id+"/"+kind,station,List.of(point(use,station)));
+            var sites=new ArrayList<SpecialPoint>();
+            if(entry.getKey()==BuildingUse.HOUSE)for(var v:t.residents)
+                if(v.homeX!=0&&v.lodging!=null)sites.add(point(use,pos(v.lodging.rest())));
+            if(sites.isEmpty())sites.add(point(use,station));
+            MinasCity.bindRoom(village,room(t.id,kind),t.id+"/"+kind,station,sites);
         }
         for(var person:t.residents){
             var uuid=Scenery.residentId(t.id,"mar_local_"+person.id);

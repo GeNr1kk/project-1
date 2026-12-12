@@ -40,6 +40,10 @@ final class TownWindow extends ChestMenu {
     private Town speakerTown;
     private Resident worker;
     static void talk(ServerPlayer p,Entity npc) {
+        if(npc instanceof net.minecraft.world.entity.LivingEntity living&&living.isSleeping()){
+            p.displayClientMessage(Component.literal(npc.getName().getString()+" спит. Приходите утром."),true);
+            return;
+        }
         if(npc.getTags().stream().anyMatch(tag->tag.startsWith("mar_guide_"))){
             show(p,Page.TALK,npc.getName().getString(),"Проведу вас через гору. Решайте, когда идти.");
             if(p.containerMenu instanceof TownWindow window){
@@ -58,7 +62,10 @@ final class TownWindow extends ChestMenu {
             if(town==null)continue;
             for(var resident:town.residents)if(npc.getTags().contains("mar_local_"+resident.id)){
                 speakerTown=town;worker=resident;
-                pool=residentLines(town,resident,realm.hour,pool);
+                pool=residentLines(town,resident,Routine.clock(realm.hour,p.serverLevel().getDayTime()),pool);
+                if(npc.getTags().contains("marches_inn")&&!resident.job.equals("innkeeper"))
+                    pool=List.of("Присаживайтесь, у нас ещё есть место.","После смены хорошо посидеть у огня.",
+                            "Расскажите, что слышно на тракте.","Кто нынче запоёт первым?","Скоро домой, утром снова за работу.");
                 break;
             }
         }
@@ -214,9 +221,12 @@ final class TownWindow extends ChestMenu {
                     var t=MarketCommands.local(player,realm);
                     var roster=t.residents.stream().filter(v->Profession.of(t,v)!=null).toList();
                     int start=pageStart(roster.size(),9);
-                    icon(40,Items.CLOCK,t.name+" · "+realm.hour%24+":00 · мастеров "+roster.size(),null);
+                    int local=Routine.clock(realm.hour,player.serverLevel().getDayTime());
+                    icon(48,Items.CLOCK,t.name+" · "+local%24+":00 · мастеров "+roster.size(),null);
+                    icon(47,Items.BARREL,t.inn==null?"Трактир не найден":"Трактир · "+address(t.inn)+" · ужин 18–21",null);
+                    icon(50,Items.CHEST,t.warehouseY==Integer.MIN_VALUE?"Склад рынка":"Склад · "+t.warehouseX+" "+t.warehouseY+" "+t.warehouseZ,null);
                     for(int i=start;i<Math.min(start+9,roster.size());i++)
-                        showJob(t,roster.get(i),realm.hour,i-start);
+                        showJob(t,roster.get(i),local,i-start);
                 }
                 case COUNCIL -> {
                     link(33,Page.WORK,Items.SMITHING_TABLE);
@@ -270,7 +280,7 @@ final class TownWindow extends ChestMenu {
                         break;
                     }
                     if(worker!=null&&Profession.of(speakerTown,worker)!=null){
-                        showJob(speakerTown,worker,realm.hour,1);
+                        showJob(speakerTown,worker,Routine.clock(realm.hour,player.serverLevel().getDayTime()),1);
                         link(34,Page.WORK,Items.SMITHING_TABLE);
                     }
                     icon(24,Items.MAP,"Расспросить о дороге · D20",()->FateMenu.rumor(player));
@@ -294,6 +304,7 @@ final class TownWindow extends ChestMenu {
         MarketCommands.trade(player,realm,MarketCommands.local(player,realm),realm.citizen(player.getStringUUID()),good,1,buy);
         d.setDirty(); feedback=(buy?"Куплено: ":"Продано: ")+good.label;
     }
+    private String address(Place p){return p.x()+" "+p.y()+" "+p.z();}
     private void showJob(Town town,Resident person,int hour,int col){
         var job=Profession.of(town,person);
         Item symbol=switch(job){
@@ -308,6 +319,9 @@ final class TownWindow extends ChestMenu {
             case INNKEEPER -> Items.BARREL;
         };
         icon(col,symbol,person.name+" · "+job.title,null);
+        var home=person.lodging;
+        icon(col+36,home==null?Items.OAK_DOOR:home.bed()?Items.RED_BED:Items.WHITE_CARPET,
+                home==null?"Ищет ночлег":(home.bed()?"Кровать":"Ночлег")+" · "+address(home.rest())+" · сон 22–6",null);
         if(!person.employer.isEmpty()){
             icon(col+9,Items.EMERALD,job.status(town,person,hour),null);
             return;

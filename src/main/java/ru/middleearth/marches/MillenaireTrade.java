@@ -60,7 +60,7 @@ final class MillenaireTrade {
         t.lastExchange=r.hour; v.markDirty();
     }
     static void balance(ServerLevel level,Town t,BuildingInventory inventory) {
-        for(Good g:List.of(Good.GRAIN,Good.BREAD,Good.STONE,Good.WOOD,Good.WOOL,Good.ORE)) {
+        for(Good g:List.of(Good.GRAIN,Good.BREAD,Good.STONE,Good.WOOD,Good.WOOL,Good.ORE,Good.FLOUR,Good.TOOLS)) {
             var item=Marches.item(g.item); int held=inventory.getCount(level,item);
             int forBuilding=0;
             if(t.villageProject!=null && t.villageProject.wood==0) {
@@ -72,6 +72,11 @@ final class MillenaireTrade {
                 held-=drawn;
             }
             int surplus=t.get(g)-forBuilding;
+            // Only couriers stock the new lines. Keep enough on the market for the next shift.
+            if(g==Good.FLOUR||g==Good.TOOLS){
+                if(!t.external&&held>0&&t.get(g)<8)t.add(g,inventory.remove(level,item,Math.min(held,8-t.get(g))));
+                continue;
+            }
             if(held<16 && surplus>0) t.add(g,-inventory.add(level,item,Math.min(surplus,16-held)));
             if(held>24 && t.get(g)<32) t.add(g,inventory.remove(level,item,Math.min(held-24,32-t.get(g))));
         }

@@ -95,6 +95,38 @@ public final class EconomyTest {
         check(new Hero().skills+4*(Hero.CAP-1)>=Lore.SCHOOLS.size()*java.util.Arrays.stream(Lore.COST).sum(),"tree reachable");
         System.out.println("PASS hero migration, races, allocation, level cap, spell points and saves");
     }
+    static boolean handIn(Town t,Resident v,int hour){
+        return Routine.deliver(v,hour,p->{t.add(p.good(),p.amount());return true;});
+    }
+    static void household(){
+        var t=new Town("wold","Wold","rohan",0,0,false);
+        var v=new Resident("f","Traveller","farmer",0);
+        check(Routine.clock(72,0)==78&&Routine.clock(72,18000)==72,"sunrise and midnight");
+        check(Routine.plan(v,Profession.FARMER,6)==Routine.WORK&&Routine.plan(v,Profession.FARMER,15)==Routine.FREE,"end shift");
+        check(Routine.plan(v,Profession.FARMER,22)==Routine.SLEEP&&Routine.plan(v,Profession.FARMER,5)==Routine.SLEEP,"sleep");
+        check(!Routine.eat(t,v,17)&&!Routine.eat(t,v,21),"meal hours");
+        int bread=t.get(Good.BREAD);
+        check(Routine.eat(t,v,18)&&t.get(Good.BREAD)==bread-1,"one supper");
+        check(Routine.meals(t)==1&&t.get(Good.BREAD)==bread-1,"no duplicate evening charge");
+        v.lodging=new Lodging(new Place(1,2,3),new Place(3,2,4),true);
+        v=JSON.fromJson(JSON.toJson(v),Resident.class);
+        check(!Routine.eat(t,v,19)&&v.lodging.bed(),"saved bed and meal");
+        v.employer="hire";check(Routine.plan(v,Profession.FARMER,10)==Routine.FREE,"hiring priority");
+        v.employer="";t.goods.clear();
+        check(!Routine.eat(t,v,42)&&v.lastSupperDay==0,"empty inn");
+        v.workplace=new Place(1,2,3);v.atWorkHour=30;
+        check(Profession.FARMER.order(t,v,30)&&t.get(Good.GRAIN)==0,"in transit");
+        v=JSON.fromJson(JSON.toJson(v),Resident.class);
+        check(Routine.plan(v,Profession.FARMER,42)==Routine.DELIVER&&Routine.plan(v,Profession.FARMER,47)==Routine.SLEEP,"delivery priority and rest");
+        check(!Routine.deliver(v,54,p->false)&&v.parcel.amount()==3,"full chest");
+        v.atWorkHour=54;
+        check(!Profession.FARMER.order(t,v,54),"unfinished order survives overnight");
+        check(handIn(t,v,54)&&!handIn(t,v,54)&&t.get(Good.GRAIN)==3,"exactly one delivery");
+        check(Profession.FARMER.order(t,v,54),"new order after delivery");
+        v.relocate(t);
+        check(v.lodging==null&&v.parcel==null&&t.get(Good.GRAIN)==6,"old town keeps goods");
+        System.out.println("PASS sleep, inns, deliveries, blocked stock, migration and reload");
+    }
     static void professions(){
         var mine=new Town("west_gate","Moria","dwarves",0,0,false);
         mine.goods.clear();mine.fixedCity=true;
@@ -106,7 +138,7 @@ public final class EconomyTest {
         v.workplace=new Place(1,88,2);
         check(!miner.order(mine,v,6),"no remote orders");
         v.atWorkHour=6;
-        check(miner.order(mine,v,6)&&mine.get(Good.ORE)==3,"ore delivery on day zero");
+        check(miner.order(mine,v,6)&&handIn(mine,v,6)&&mine.get(Good.ORE)==3,"ore delivery on day zero");
         v=JSON.fromJson(JSON.toJson(v),Resident.class);
         check(v.atWorkHour==-1&&v.workplace.y()==88,"save slot but not presence");
         v.atWorkHour=12;
@@ -114,20 +146,20 @@ public final class EconomyTest {
         v.atWorkHour=30;v.employer="a";
         check(!miner.order(mine,v,30),"hired workers excluded");
         v.employer="";v.job="smith";v.atWorkHour=33;
-        check(Profession.SMITH.order(mine,v,33)&&mine.get(Good.ORE)==1&&mine.get(Good.TOOLS)==2,"smith batch");
+        check(Profession.SMITH.order(mine,v,33)&&handIn(mine,v,33)&&mine.get(Good.ORE)==1&&mine.get(Good.TOOLS)==2,"smith batch");
         v.atWorkHour=57;
         check(!Profession.SMITH.order(mine,v,57)&&mine.get(Good.ORE)==1,"no partial consumption");
         mine.add(Good.ORE,1);mine.add(Good.TOOLS,77);
         check(!Profession.SMITH.order(mine,v,57)&&mine.get(Good.ORE)==2,"stock limit");
         mine.add(Good.TOOLS,-1);
-        check(Profession.SMITH.order(mine,v,57),"later retry");
+        check(Profession.SMITH.order(mine,v,57)&&handIn(mine,v,57),"later retry");
         v.job="miller";
         check(Profession.of(mine,v)==Profession.COOK,"dwarven kitchen");
         var village=new Town("bywater","Bywater","shire",0,0,false);
         village.goods.clear();village.add(Good.GRAIN,3);v.atWorkHour=81;
         check(!Profession.MILLER.order(village,v,81),"mill prerequisite");
         village.millOperating=true;
-        check(Profession.MILLER.order(village,v,81)&&village.get(Good.FLOUR)==3,"grinding");
+        check(Profession.MILLER.order(village,v,81)&&handIn(village,v,81)&&village.get(Good.FLOUR)==3,"grinding");
         village.id="minas_tirith";v.atWorkHour=105;
         check(Profession.of(village,v)==Profession.BAKER&&!Profession.BAKER.order(village,v,105),"only physical oven");
         v.leaveWorkplace();
@@ -135,6 +167,7 @@ public final class EconomyTest {
     }
     public static void main(String[] args) {
         professions();
+        household();
         heroProgress();
         paths();
         lore();

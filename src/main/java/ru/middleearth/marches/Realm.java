@@ -40,6 +40,15 @@ final class Realm {
         String origin="";
         int homeX,homeZ;
         Place workplace, fixture;
+        Lodging lodging;
+        Parcel parcel;
+        int lastSupperDay=-1, lastDeliveryDay=-1;
+        transient String activity;
+        transient long retryDelivery;
+        void relocate(Town source){
+            if(parcel!=null)parcel.returnTo(source,this);
+            leaveWorkplace();homeX=homeZ=0;lodging=null;activity=null;
+        }
         String fixtureBlock="";
         int lastOrderDay=-1;
         transient int atWorkHour=-1,stalled;
@@ -55,6 +64,13 @@ final class Realm {
         }
     }
     record Place(int x,int y,int z) {}
+    record Lodging(Place entrance,Place rest,boolean bed) {}
+    record Parcel(Good good,int amount) {
+        void returnTo(Town town,Resident worker){
+            if(worker.parcel!=this)return;
+            town.add(good,amount);worker.parcel=null;
+        }
+    }
     static class Town extends Stock {
         String id, name, culture, ruler;
         int x,z, guards=8, treasury=600, projects, built, garrisonBonus, tax=1, housing=6;
@@ -66,7 +82,10 @@ final class Realm {
         List<Resident> waitingFamily=new ArrayList<>();
         boolean familySettled, atlasVillage;
         boolean grows(){return !fixedCity&&!external&&(atlasVillage||id.equals("bywater"));}
-        Place meeting;
+        int mealsServed;
+        Place meeting, inn, innDoor;
+        transient long nextSurvey;
+        transient List<Place> innSeats;
         Map<BuildingUse,Place> completedSites=new EnumMap<>(BuildingUse.class);
         transient boolean linked;
         boolean millOperating, granaryOperating, villageProjectsInitialized;

@@ -58,7 +58,11 @@ public final class MinasCity {
         }
         bind(city,COUNCIL,"council",HALL,council);
         bind(city,DEPOT,"gate",GATE,List.of(point(SpecialPoint.PATH_START_POS,GATE)));
-        bind(city,HOUSING,"housing",HOME,List.of(point(SpecialPoint.SLEEPING_POS,HOME)));
+        var rooms=new java.util.ArrayList<SpecialPoint>();
+        for(var v:town.residents)if(v.lodging!=null)
+            rooms.add(point(SpecialPoint.SLEEPING_POS,Workplaces.pos(v.lodging.rest())));
+        if(rooms.isEmpty())rooms.add(point(SpecialPoint.SLEEPING_POS,HOME));
+        bind(city,HOUSING,"housing",HOME,rooms);
         bind(city,BAKERY,"bakery",MinasBakery.STATION,List.of(point(SpecialPoint.CHEST,MinasBakery.PANTRY),
                 point(SpecialPoint.FURNACE,MinasBakery.OVEN),point(SpecialPoint.CRAFTING_POS,MinasBakery.STATION)));
         for(var person:town.residents) {

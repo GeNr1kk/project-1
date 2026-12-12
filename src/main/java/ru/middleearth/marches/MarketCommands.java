@@ -235,7 +235,7 @@ final class MarketCommands {
                 Town dest=destination(r,a,1); require(t!=dest && dest.residents.size()<dest.housing,"В принимающем поселении нужно жильё.");
                 require(t.unrest>0 || r.trips.stream().anyMatch(j->j.kind==Passage.ARMY && j.to.equals(t.id)),"Поселение сейчас в безопасности.");
                 Resident v=t.residents.stream().filter(n->n.employer.isEmpty()).findFirst().orElseThrow(()->new IllegalArgumentException("Нет свободных переселенцев."));
-                remove(p,Items.BREAD,3); t.residents.remove(v); v.leaveWorkplace(); t.linked=dest.linked=false; v.home=dest.residents.size(); dest.residents.add(v); c.credit(t,2);
+                remove(p,Items.BREAD,3); t.residents.remove(v); v.relocate(t); t.linked=dest.linked=false; v.home=dest.residents.size(); dest.residents.add(v); c.credit(t,2);
                 c.note(v.name+" получил кров в "+dest.name+"."); say(p,c.journal.getLast());
             }
             case "beacon" -> { WorldEconomy.signal(r,t); say(p,"На огонь ответила союзная застава."); }

@@ -52,7 +52,7 @@ final class Estates {
                 require(p.trade!=null && p.worker.isEmpty(),"Откройте дело со свободным местом.");
                 Resident v=t.residents.stream().filter(w->w.employer.isEmpty())
                         .min(Comparator.comparingInt(w->w.job.equals(p.trade==Trade.FORGE?"smith":"miller")?0:1)).orElseThrow(()->new IllegalArgumentException("Свободных жителей нет."));
-                spend(c,8); p.worker=v.id; p.manager=true; v.employer=player.getStringUUID(); say(player,v.name+" нанят. Работа каждые 6 игровых часов при наличии сырья и серебра.");
+                spend(c,8); if(v.parcel!=null)v.parcel.returnTo(t,v); p.worker=v.id; p.manager=true; v.employer=player.getStringUUID(); say(player,v.name+" нанят. Работа каждые 6 игровых часов при наличии сырья и серебра.");
             }
             case "manage" -> { require(!p.worker.isEmpty(),"Наймите жителя."); p.manager=!p.manager; say(player,p.manager?"Делом управляет работник.":"Вы управляете лично."); }
             case "work" -> { require(p.trade!=null&&WorldEconomy.produce(c,p,t),"Нужны рабочее место, 2 сырья, 1 серебро и покупатель для услуг."); say(player,"Смена завершена."); }

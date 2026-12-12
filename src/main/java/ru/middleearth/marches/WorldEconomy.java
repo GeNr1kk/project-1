@@ -100,8 +100,7 @@ final class WorldEconomy {
             }
         }
         // Local households buy their meals from the inn; merchants receive daily operating income.
-        int meals=Math.min(t.get(Good.BREAD),Math.max(1,t.residents.size()/2));
-        t.add(Good.BREAD,-meals);
+        int meals=Routine.meals(t);
         t.wallets.replaceAll((role,v)->Math.min(1200,v+meals+1));
         t.treasury=Math.min(4800,t.treasury+meals+t.tax);
         if(r.hour%24==0) {
@@ -306,7 +305,7 @@ final class WorldEconomy {
                 Town source=r.towns.values().stream().max(Comparator.comparingInt(t->t.unrest+(t==watch?1:0))).orElse(watch);
                 Resident migrant=source.residents.stream().filter(v->v.employer.isEmpty()&&v.job.equals("smith")).findFirst().orElse(null);
                 if(migrant!=null && shire.residents.size()<shire.housing && source!=shire) {
-                    source.residents.remove(migrant); migrant.leaveWorkplace(); source.linked=shire.linked=false; migrant.home=shire.residents.size(); shire.residents.add(migrant);
+                    source.residents.remove(migrant); migrant.relocate(source); source.linked=shire.linked=false; migrant.home=shire.residents.size(); shire.residents.add(migrant);
                     r.report(migrant.name+" переселился в Шир и привёз кузнечное ремесло.");
                 }
             }
