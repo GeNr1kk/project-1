@@ -1,0 +1,205 @@
+package ru.middleearth.marches;
+
+import java.util.*;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import static ru.middleearth.marches.Realm.*;
+
+/** Assign standing positions without modifying the atlas or loading distant chunks. */
+final class Workplaces {
+    private static BlockPos pos(Place p){return new BlockPos(p.x(),p.y(),p.z());}
+    private static Place place(BlockPos p){return new Place(p.getX(),p.getY(),p.getZ());}
+    static boolean safe(ServerLevel level,BlockPos at){
+        if(!level.hasChunkAt(at))return false;
+        var floor=level.getBlockState(at.below());
+        return floor.isFaceSturdy(level,at.below(),Direction.UP)&&!floor.is(BlockTags.LEAVES)
+            &&!floor.is(Blocks.MAGMA_BLOCK)&&floor.getFluidState().isEmpty()
+            &&level.getBlockState(at).isAir()&&level.getBlockState(at.above()).isAir();
+    }
+    private static boolean matches(Profession job,Block b){
+        return switch(job){
+            case SMITH -> b==Blocks.SMITHING_TABLE||b==Blocks.ANVIL||b==Blocks.BLAST_FURNACE;
+            case FARMER -> b==Blocks.COMPOSTER||b==Blocks.HAY_BLOCK;
+            case BUILDER -> b==Blocks.CRAFTING_TABLE;
+            case MASON,MINER -> b==Blocks.STONECUTTER;
+            case MILLER -> b==Blocks.GRINDSTONE;
+            case COOK -> b==Blocks.SMOKER||b==Blocks.FURNACE;
+            case INNKEEPER -> b==Blocks.SMOKER||b==Blocks.BARREL;
+            default -> false;
+        };
+    }
+    private record Site(BlockPos at,BlockPos fixture){}
+    // One bounded walk from the marketplace, shared by all new assignments in this town.
+    private static List<BlockPos> streets(ServerLevel level,BlockPos center){
+        Set<BlockPos> visited=new LinkedHashSet<>();
+        Queue<BlockPos> queue=new ArrayDeque<>();
+        if(safe(level,center)){visited.add(center);queue.add(center);}
+        while(!queue.isEmpty()&&visited.size()<480){
+            var from=queue.remove();
+            for(var dir:Direction.Plane.HORIZONTAL){
+                var next=from.relative(dir);
+                if(next.distSqr(center)>14*14)continue;
+                if(!safe(level,next)){
+                    if(level.getBlockState(from.above(2)).isAir()&&safe(level,next.above()))next=next.above();
+                    else if(safe(level,next.below())&&level.getBlockState(next.above()).isAir())next=next.below();
+                    else continue;
+                }
+                if(visited.add(next))queue.add(next);
+            }
+        }
+        return List.copyOf(visited);
+    }
+    private static Site choose(ServerLevel l,Profession job,BlockPos center,Set<BlockPos> used,
+                               List<BlockPos> streets,Moria hall,int index,Place mill){
+        if(hall!=null){
+            for(int n=0;n<16;n++){
+                var at=hall.lane(2+(3*index+n)%16,index%2==0?-1:1);
+                if(Moria.floor(l,at)&&!used.contains(at))return new Site(at,null);
+            }
+            return null;
+        }
+        if(mill!=null){
+            var stone=pos(mill);
+            if(!l.hasChunkAt(stone)||!l.getBlockState(stone).is(Blocks.GRINDSTONE))return null;
+            for(var d:Direction.Plane.HORIZONTAL){
+                var at=stone.relative(d);
+                if(!used.contains(at)&&safe(l,at))return new Site(at,stone);
+            }
+            return null;
+        }
+        Site yard=null;
+        for(var at:streets){
+            if(used.contains(at))continue;
+            for(var d:Direction.Plane.HORIZONTAL){
+                var block=at.relative(d);
+                if(l.hasChunkAt(block)&&matches(job,l.getBlockState(block).getBlock()))return new Site(at,block);
+            }
+            if(yard==null&&at.distSqr(center)>=9&&used.stream().noneMatch(p->p.distSqr(at)<4))
+                yard=new Site(at,null);
+        }
+        return yard;
+    }
+    static Map<String,Duty> prepare(ServerLevel l,Marches.Ledger data,Map<String,Scenery.Actor> actors,boolean millenaire){
+        var duties=new HashMap<String,Duty>();
+        int hour=data.realm.hour;
+        for(var t:data.realm.towns.values()){
+            if(t.external||t.residents.isEmpty())continue;
+            if(!actors.containsKey("mar_local_"+t.residents.getFirst().id)
+                    &&t.residents.stream().noneMatch(v->actors.containsKey("mar_local_"+v.id)))continue;
+            boolean minas=t.id.equals(MinasBakery.CITY);
+            var hall=Moria.of(t.id);
+            BlockPos center=minas?MinasBakery.STATION:t.meeting==null?null:pos(t.meeting);
+            var used=new HashSet<BlockPos>();
+            if(center!=null)used.add(center);
+            for(var v:t.residents)if(v.workplace!=null)used.add(pos(v.workplace));
+            boolean changed=false;
+            List<BlockPos> streets=null;
+            for(int i=0;i<t.residents.size();i++){
+                var v=t.residents.get(i);
+                var job=Profession.of(t,v);
+                String key="mar_local_"+v.id;
+                var actor=actors.get(key);
+                if(actor==null||job==null)continue;
+                v.atWorkHour=-1;
+                if(job==Profession.BAKER)continue;
+                if(!v.employer.isEmpty()){
+                    if(v.workplace!=null){
+                        used.remove(pos(v.workplace));v.leaveWorkplace();changed=true;
+                    }
+                    continue;
+                }
+                if(center==null)center=Scenery.surface(l,t.x,t.z);
+                if(center==null||!l.hasChunkAt(center))continue;
+                Place mill=job==Profession.MILLER?t.completedSites.get(BuildingUse.MILL):null;
+                if(v.workplace!=null){
+                    var at=pos(v.workplace);
+                    if(!l.hasChunkAt(at)||(v.fixture!=null&&!l.hasChunkAt(pos(v.fixture))))continue;
+                    if(!safe(l,at)||(hall!=null&&!Moria.floor(l,at))||(mill!=null&&!mill.equals(v.fixture))
+                            ||(v.fixture!=null&&!v.fixtureBlock.equals(blockId(l,pos(v.fixture))))){
+                        used.remove(at);v.leaveWorkplace();changed=true;
+                    }
+                }
+                if(v.workplace==null){
+                    if(l.getGameTime()<v.retryWorkAt)continue;
+                    v.retryWorkAt=l.getGameTime()+100;
+                    if(streets==null&&hall==null&&mill==null)streets=streets(l,center);
+                    var site=choose(l,job,center,used,streets,hall,i,mill);
+                    if(site==null)continue;
+                    v.workplace=place(site.at);used.add(site.at);
+                    if(site.fixture!=null){v.fixture=place(site.fixture);v.fixtureBlock=blockId(l,site.fixture);}
+                    changed=true;
+                }
+                if(!job.shift(hour)||job==Profession.MILLER&&t.grows()&&!t.millOperating)continue;
+                var at=pos(v.workplace);
+                actors.put(key,new Scenery.Actor(key,actor.type(),actor.name(),at.getX(),at.getZ(),actor.group(),actor.anchor()));
+                duties.put(key,new Duty(data,t,v,job,at));
+            }
+            if(changed){
+                data.setDirty();t.linked=false;
+                if(millenaire){
+                    if(minas)MinasCity.register(l,t);
+                    else AtlasVillages.sync(l,t);
+                }
+            }
+        }
+        return duties;
+    }
+    private static String blockId(ServerLevel l,BlockPos p){
+        return BuiltInRegistries.BLOCK.getKey(l.getBlockState(p).getBlock()).toString();
+    }
+    record Duty(Marches.Ledger data,Town town,Resident person,Profession job,BlockPos at){
+        // Older villages used the heightmap for spawning. A worker can be trapped on
+        // a roof or in a closed room. Try the street before recovering at the market.
+        private BlockPos approach(ServerLevel l,Mob mob){
+            if(!town.grows()||town.meeting==null)return at;
+            long now=l.getGameTime();
+            double distance=mob.blockPosition().distSqr(at);
+            if(now-person.lastWalk>40||distance<person.closest){
+                person.stalled=0;person.closest=distance;
+            }else person.stalled++;
+            person.lastWalk=now;
+            if(person.stalled<8)return at;
+            var street=pos(town.meeting);
+            if(!safe(l,street)||mob.blockPosition().distSqr(street)>=24*24)return at;
+            if(person.stalled>=18||mob.getBlockY()>=Math.max(street.getY(),at.getY())+4){
+                if(mob.blockPosition().distSqr(street)>4){
+                    mob.getNavigation().stop();
+                    mob.teleportTo(street.getX()+.5,street.getY(),street.getZ()+.5);
+                }
+                person.stalled=0;person.closest=Double.MAX_VALUE;
+                return at;
+            }
+            return mob.blockPosition().distSqr(street)>4?street:at;
+        }
+        void perform(ServerLevel l,Mob mob){
+            if(mob.isNoAi())mob.setNoAi(false);
+            if(mob.getTarget()!=null)return;
+            if(mob.blockPosition().distSqr(at)>2||mob.getBlockY()!=at.getY()
+                    ||person.fixture!=null&&mob.blockPosition().distSqr(pos(person.fixture))>4){
+                Moria.schedule(mob,approach(l,mob));
+                return;
+            }
+            person.stalled=0;person.closest=Double.MAX_VALUE;
+            mob.getNavigation().stop();
+            if(person.fixture!=null){
+                var target=pos(person.fixture);
+                mob.getLookControl().setLookAt(target.getX()+.5,target.getY()+.5,target.getZ()+.5);
+            }
+            int hour=data.realm.hour;
+            person.atWorkHour=hour;
+            if(job.order(town,person,hour)){
+                data.setDirty();
+                l.sendParticles(ParticleTypes.HAPPY_VILLAGER,mob.getX(),mob.getY()+1.6,mob.getZ(),4,.2,.15,.2,.03);
+            }
+            if((l.getGameTime()/20+person.home)%4==0)mob.swing(InteractionHand.MAIN_HAND);
+        }
+    }
+}

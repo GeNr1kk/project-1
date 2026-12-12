@@ -4,7 +4,7 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 
 root = Path(__file__).resolve().parents[1]
-version = "0.10.0-pilot.2"
+version = "0.10.0-pilot.3"
 jar = root / "build" / "libs" / f"middle-earth-marches-{version}.jar"
 manifest = {
     "manifestType": "minecraftModpack",

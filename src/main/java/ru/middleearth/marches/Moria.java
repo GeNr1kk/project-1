@@ -99,13 +99,13 @@ enum Moria {
             int side=i%2==0?1:-1;
             if((data.realm.hour+v.home)%24>=12)along++;
             actor(actors,"local_"+v.id,v.job.equals("smith")?"blue_dwarf_smith":"blue_dwarf_miner",
-                v.name+" · "+Scenery.role(v.job),lane(along,side),id);
+                v.name+" · "+Scenery.role(town,v),lane(along,side),id);
         }
     }
     // The LOTR navigator can refuse simultaneous requests. Stagger them across server ticks.
     private static final SequencedMap<Mob,BlockPos> pending=new LinkedHashMap<>();
     static void schedule(Mob mob,BlockPos target){
-        if(mob.blockPosition().distSqr(target)>2)pending.put(mob,target);
+        if(!mob.blockPosition().equals(target))pending.put(mob,target);
     }
     static void stop(ServerStoppedEvent event){pending.clear();}
     static void walk(ServerTickEvent.Post event){
@@ -114,7 +114,7 @@ enum Moria {
         Mob mob=next.getKey();
         BlockPos target=next.getValue();
         if(!mob.isAlive()||mob.getServer()!=event.getServer()||mob.getTarget()!=null
-                ||!(mob.level() instanceof ServerLevel level)||!floor(level,target))return;
+                ||!(mob.level() instanceof ServerLevel level)||!Workplaces.safe(level,target))return;
         mob.getNavigation().moveTo(target.getX()+.5,target.getY(),target.getZ()+.5,.85);
     }
     static void travel(ServerPlayer p,Entity guide){

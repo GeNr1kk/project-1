@@ -1,0 +1,67 @@
+package ru.middleearth.marches;
+
+import static ru.middleearth.marches.Realm.*;
+import static ru.middleearth.marches.Realm.Good.*;
+
+/** The original job remains the hiring and save key. Local trades specialise it. */
+enum Profession {
+    FARMER("Земледелец","Зерновой двор",6,15,null,0,GRAIN,3),
+    MINER("Рудокоп","Рудный двор",6,15,null,0,ORE,3),
+    MASON("Каменотёс","Каменная мастерская",7,16,null,0,STONE,3),
+    BUILDER("Строитель","Строительный двор",7,17,null,0,WOOD,3),
+    MILLER("Мельник","Помол зерна",7,17,GRAIN,3,FLOUR,3),
+    COOK("Повар","Кухня",8,18,FLOUR,2,BREAD,3),
+    SMITH("Кузнец","Кузнечный двор",8,18,ORE,2,TOOLS,2),
+    INNKEEPER("Трактирщик","Трактир",12,22,FLOUR,1,BREAD,2),
+    BAKER("Пекарь","Городская пекарня",0,24,GRAIN,3,BREAD,1);
+
+    final String title,station;
+    final int start,end,used,made;
+    final Good input,output;
+    Profession(String title,String station,int start,int end,Good input,int used,Good output,int made){
+        this.title=title;this.station=station;this.start=start;this.end=end;
+        this.input=input;this.used=used;this.output=output;this.made=made;
+    }
+    static Profession of(Town t,Resident v){
+        boolean dwarves="dwarves".equals(t.culture);
+        return switch(v.job){
+            case "farmer" -> dwarves?MINER:FARMER;
+            case "builder" -> t.fixedCity||dwarves?MASON:BUILDER;
+            case "smith" -> SMITH;
+            case "innkeeper" -> INNKEEPER;
+            case "miller" -> MinasBakery.CITY.equals(t.id)?BAKER:dwarves?COOK:MILLER;
+            default -> null;
+        };
+    }
+    boolean shift(int hour){int h=Math.floorMod(hour,24);return h>=start&&h<end;}
+    String time(){return this==BAKER?"По графику пекарни":start+":00–"+end+":00";}
+    String recipe(){return (input==null?"":input.label+" ×"+used+" → ")+output.label+" ×"+made;}
+    String status(Town t,Resident v,int hour){
+        if(!v.employer.isEmpty())return "Нанят владельцем участка";
+        if(this==BAKER)return t.lastBakeryHour==hour?"Смена завершена":"Проверяет запасы пекарни";
+        if(!shift(hour))return "Вне смены";
+        if(this==MILLER&&t.grows()&&!t.millOperating)return "Ждёт постройки мельницы";
+        if(v.workplace==null)return "Ищет рабочее место";
+        if(v.lastOrderDay==hour/24)return "Заказ на сегодня выполнен";
+        if(input!=null&&t.get(input)<used)return "Не хватает сырья · "+input.label;
+        if(t.get(output)+made>limit(t))return "Склад заполнен";
+        return v.atWorkHour==hour?"На рабочем месте":"В пути или вне поля зрения";
+    }
+    private int limit(Town t){
+        return switch(output){
+            case TOOLS -> 80;
+            case GRAIN,ORE -> t.granaryOperating?240:180;
+            default -> 100;
+        };
+    }
+    // One supplementary order per resident and economic day. The Minas oven owns its own batches.
+    boolean order(Town t,Resident v,int hour){
+        if(this==BAKER||t.external||!v.employer.isEmpty()||!shift(hour)||v.workplace==null
+                ||v.atWorkHour!=hour||v.lastOrderDay>=hour/24||of(t,v)!=this
+                ||(this==MILLER&&t.grows()&&!t.millOperating)
+                ||(input!=null&&t.get(input)<used)||t.get(output)+made>limit(t))return false;
+        if(input!=null)t.add(input,-used);
+        t.add(output,made);v.lastOrderDay=hour/24;
+        return true;
+    }
+}

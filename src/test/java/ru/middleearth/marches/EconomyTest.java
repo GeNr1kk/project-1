@@ -95,7 +95,46 @@ public final class EconomyTest {
         check(new Hero().skills+4*(Hero.CAP-1)>=Lore.SCHOOLS.size()*java.util.Arrays.stream(Lore.COST).sum(),"tree reachable");
         System.out.println("PASS hero migration, races, allocation, level cap, spell points and saves");
     }
+    static void professions(){
+        var mine=new Town("west_gate","Moria","dwarves",0,0,false);
+        mine.goods.clear();mine.fixedCity=true;
+        var v=JSON.fromJson("{\"job\":\"farmer\"}",Resident.class);
+        check(v.lastOrderDay==-1&&v.employer.isEmpty()&&v.workplace==null,"old save migration");
+        var miner=Profession.of(mine,v);
+        check(miner==Profession.MINER&&miner.shift(6)&&!miner.shift(15)&&miner.shift(30),"local shifts");
+        check(!miner.order(mine,v,6),"no workplace");
+        v.workplace=new Place(1,88,2);
+        check(!miner.order(mine,v,6),"no remote orders");
+        v.atWorkHour=6;
+        check(miner.order(mine,v,6)&&mine.get(Good.ORE)==3,"ore delivery on day zero");
+        v=JSON.fromJson(JSON.toJson(v),Resident.class);
+        check(v.atWorkHour==-1&&v.workplace.y()==88,"save slot but not presence");
+        v.atWorkHour=12;
+        check(!miner.order(mine,v,12),"saved daily cap");
+        v.atWorkHour=30;v.employer="a";
+        check(!miner.order(mine,v,30),"hired workers excluded");
+        v.employer="";v.job="smith";v.atWorkHour=33;
+        check(Profession.SMITH.order(mine,v,33)&&mine.get(Good.ORE)==1&&mine.get(Good.TOOLS)==2,"smith batch");
+        v.atWorkHour=57;
+        check(!Profession.SMITH.order(mine,v,57)&&mine.get(Good.ORE)==1,"no partial consumption");
+        mine.add(Good.ORE,1);mine.add(Good.TOOLS,77);
+        check(!Profession.SMITH.order(mine,v,57)&&mine.get(Good.ORE)==2,"stock limit");
+        mine.add(Good.TOOLS,-1);
+        check(Profession.SMITH.order(mine,v,57),"later retry");
+        v.job="miller";
+        check(Profession.of(mine,v)==Profession.COOK,"dwarven kitchen");
+        var village=new Town("bywater","Bywater","shire",0,0,false);
+        village.goods.clear();village.add(Good.GRAIN,3);v.atWorkHour=81;
+        check(!Profession.MILLER.order(village,v,81),"mill prerequisite");
+        village.millOperating=true;
+        check(Profession.MILLER.order(village,v,81)&&village.get(Good.FLOUR)==3,"grinding");
+        village.id="minas_tirith";v.atWorkHour=105;
+        check(Profession.of(village,v)==Profession.BAKER&&!Profession.BAKER.order(village,v,105),"only physical oven");
+        v.leaveWorkplace();
+        check(v.workplace==null&&v.lastOrderDay==3&&v.atWorkHour==-1,"migration clears site only");
+    }
     public static void main(String[] args) {
+        professions();
         heroProgress();
         paths();
         lore();

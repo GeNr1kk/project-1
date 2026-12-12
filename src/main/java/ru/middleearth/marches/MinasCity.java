@@ -50,7 +50,13 @@ public final class MinasCity {
         boolean fresh=city==null;
         if(fresh) city=new Village(ID,ResourceLocation.parse("marches:gondor"),ResourceLocation.parse("marches:gondor/minas_tirith"),HALL);
         city.setVillageName(town.name);
-        bind(city,COUNCIL,"council",HALL,List.of(point(SpecialPoint.SELLING_POS,HALL)));
+        var council=new java.util.ArrayList<SpecialPoint>();
+        council.add(point(SpecialPoint.SELLING_POS,HALL));
+        for(var worker:town.residents)if(worker.workplace!=null&&worker.employer.isEmpty()){
+            var p=worker.workplace;
+            council.add(point(SpecialPoint.CRAFTING_POS,new BlockPos(p.x(),p.y(),p.z())));
+        }
+        bind(city,COUNCIL,"council",HALL,council);
         bind(city,DEPOT,"gate",GATE,List.of(point(SpecialPoint.PATH_START_POS,GATE)));
         bind(city,HOUSING,"housing",HOME,List.of(point(SpecialPoint.SLEEPING_POS,HOME)));
         bind(city,BAKERY,"bakery",MinasBakery.STATION,List.of(point(SpecialPoint.CHEST,MinasBakery.PANTRY),

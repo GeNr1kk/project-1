@@ -39,6 +39,17 @@ final class Realm {
         int home;
         String origin="";
         int homeX,homeZ;
+        Place workplace, fixture;
+        String fixtureBlock="";
+        int lastOrderDay=-1;
+        transient int atWorkHour=-1,stalled;
+        transient double closest=Double.MAX_VALUE;
+        transient long lastWalk;
+        transient long retryWorkAt;
+        void leaveWorkplace(){
+            workplace=null;fixture=null;fixtureBlock="";atWorkHour=-1;stalled=0;lastWalk=0;retryWorkAt=0;
+        }
+        private Resident() {} // Gson also applies field defaults to saves predating professions.
         Resident(String id,String name,String job,int home) {
             this.id=id; this.name=name; this.job=job; this.home=home;
         }

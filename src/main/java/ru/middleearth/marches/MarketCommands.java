@@ -15,7 +15,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import static ru.middleearth.marches.Realm.*;
 
 final class MarketCommands {
-    static final List<String> ACTIONS=List.of("hero","paths","window","start","found","caravans","map","market","buy","sell","journal","news","routes","send","escort","guards","land","claim","open","hire","manage","work","deposit","take","contract","invest","loan","repay","mint","bank","factions","aid","war","beacon","repair","restore","companion","scout","fair","evacuate","treaty");
+    static final List<String> ACTIONS=List.of("hero","jobs","paths","window","start","found","caravans","map","market","buy","sell","journal","news","routes","send","escort","guards","land","claim","open","hire","manage","work","deposit","take","contract","invest","loan","repay","mint","bank","factions","aid","war","beacon","repair","restore","companion","scout","fair","evacuate","treaty");
     static void register(RegisterCommandsEvent e) {
         e.getDispatcher().register(Commands.literal("marches")
             .executes(c->run(c.getSource().getPlayerOrException(),""))
@@ -100,6 +100,7 @@ final class MarketCommands {
         String[] a=args.trim().toLowerCase(Locale.ROOT).split("\\s+");
         switch(a[0]) {
             case "" -> menu(p,r);
+            case "jobs" -> TownWindow.open(p,TownWindow.Page.WORK);
             case "hero" -> HeroMenu.open(p);
             case "paths" -> LoreMenu.paths(p);
             case "window" -> TownWindow.open(p,TownWindow.Page.HOME);
@@ -234,7 +235,7 @@ final class MarketCommands {
                 Town dest=destination(r,a,1); require(t!=dest && dest.residents.size()<dest.housing,"В принимающем поселении нужно жильё.");
                 require(t.unrest>0 || r.trips.stream().anyMatch(j->j.kind==Passage.ARMY && j.to.equals(t.id)),"Поселение сейчас в безопасности.");
                 Resident v=t.residents.stream().filter(n->n.employer.isEmpty()).findFirst().orElseThrow(()->new IllegalArgumentException("Нет свободных переселенцев."));
-                remove(p,Items.BREAD,3); t.residents.remove(v); v.home=dest.residents.size(); dest.residents.add(v); c.credit(t,2);
+                remove(p,Items.BREAD,3); t.residents.remove(v); v.leaveWorkplace(); t.linked=dest.linked=false; v.home=dest.residents.size(); dest.residents.add(v); c.credit(t,2);
                 c.note(v.name+" получил кров в "+dest.name+"."); say(p,c.journal.getLast());
             }
             case "beacon" -> { WorldEconomy.signal(r,t); say(p,"На огонь ответила союзная застава."); }

@@ -53,6 +53,8 @@ public final class AtlasVillages {
         points.add(point(SpecialPoint.PATH_START_POS,center));
         if(t.warehouseY!=Integer.MIN_VALUE)
             points.add(point(SpecialPoint.CHEST,new BlockPos(t.warehouseX,t.warehouseY,t.warehouseZ)));
+        for(var worker:t.residents)if(worker.workplace!=null&&worker.employer.isEmpty())
+            points.add(point(SpecialPoint.CRAFTING_POS,pos(worker.workplace)));
         MinasCity.bindRoom(village,market,t.id+"/market",center,points);
         for(var entry:t.completedSites.entrySet()){
             String kind=entry.getKey().name().toLowerCase(Locale.ROOT);

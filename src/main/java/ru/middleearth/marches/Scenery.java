@@ -131,8 +131,6 @@ final class Scenery {
                     if(t.grows() && v.employer.isEmpty() && r.hour%24>=6 && r.hour%24<19){
                         if(v.job.equals("builder") && t.villageProject!=null && t.warehouseY!=Integer.MIN_VALUE){
                             x=t.warehouseX+1; z=t.warehouseZ-5;
-                        }else if(v.job.equals("farmer") && r.hour%24<15){
-                            x=cx+15+v.home%3; z=cz+9;
                         }else if(v.job.equals("innkeeper") || r.hour%24>=16){
                             x=cx+3+v.home%3; z=cz+2;
                         }
@@ -141,7 +139,7 @@ final class Scenery {
                         var owner=r.citizens.get(v.employer);
                         if(owner!=null) for(Plot p:owner.plots) if(p.worker.equals(v.id)) { x=p.x; z=p.z; }
                     }
-                    add(actors,"local_"+v.id,localType(t,v.job),v.name+" · "+role(v.job),x,z,"town_"+t.id);
+                    add(actors,"local_"+v.id,localType(t,v.job),v.name+" · "+role(t,v),x,z,"town_"+t.id);
                 }
                 for(int i=0;i<Math.min(4,(t.guards+2)/3);i++) add(actors,"guard_"+t.id+i,guardType(t.ruler),
                         "Стража · "+t.ruler,cx+5+i*2,cz-3,"town_"+t.id);
@@ -177,7 +175,7 @@ final class Scenery {
                             c.companion+" · спутник",p.getBlockX()-2,p.getBlockZ()+1,"companion");
                 }
             }
-            reconcile(level,actors);
+            reconcile(level,actors,Workplaces.prepare(level,d,actors,millenaire));
         }
     }
     static int[] position(Realm r,Trip j,double fraction) {
@@ -192,8 +190,9 @@ final class Scenery {
         int bend=j.end-j.start>8?24:(j.kind==Passage.RIVER?-12:0);
         return new int[]{(int)Math.round(a.x+(b.x-a.x)*f),(int)Math.round(a.z+(b.z-a.z)*f+Math.sin(Math.PI*f)*bend)};
     }
-    static String role(String job) {
-        return switch(job) { case "captain"->"комендант"; case "smith"->"кузнец"; case "builder"->"строитель"; case "miller"->"мельник"; case "innkeeper"->"трактирщик"; default->"земледелец"; };
+    static String role(Town town,Resident resident) {
+        Profession job=Profession.of(town,resident);
+        return job==null?"комендант":job.title;
     }
     private static String localType(Town t,String job) {
         if(job.equals("captain")) return guardType(t.ruler);
@@ -297,7 +296,7 @@ final class Scenery {
     static UUID residentId(String town,String key){
         return UUID.nameUUIDFromBytes(("marches:"+town+"/resident/"+key).getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
-    private static void reconcile(ServerLevel level,Map<String,Actor> desired) {
+    private static void reconcile(ServerLevel level,Map<String,Actor> desired,Map<String,Workplaces.Duty> duties) {
         Set<Entity> visible=new HashSet<>();
         for(ServerPlayer p:level.players()) visible.addAll(level.getEntities((Entity)null,p.getBoundingBox().inflate(112,300,112),e->e.getTags().contains("marches_actor")));
         Map<String,Entity> existing=new HashMap<>();
@@ -307,12 +306,13 @@ final class Scenery {
         }
         int spawnBudget=8;
         for(Actor a:desired.values()) {
-            boolean baker=a.group.equals("marches_town_"+MinasBakery.CITY) && a.x==MinasBakery.STATION.getX() && a.z==MinasBakery.STATION.getZ();
+            var duty=duties.get(a.key);
+            boolean baker=duty==null&&a.group.equals("marches_town_"+MinasBakery.CITY) && a.x==MinasBakery.STATION.getX() && a.z==MinasBakery.STATION.getZ();
             if(!near(level,a.x,a.z,92))continue;
             String town=a.group.startsWith("marches_town_")?a.group.substring("marches_town_".length()):"";
-            boolean street=a.key.startsWith("mar_crowd_")
+            boolean street=a.key.startsWith("mar_crowd_")||a.key.startsWith("mar_local_")
                     ||town.equals("helms_deep")||town.equals("thranduil_halls")||town.equals("erebor");
-            BlockPos at=a.anchor!=null?a.anchor:baker?MinasBakery.workplace(level):street?cityStreet(level,a.x,a.z):surface(level,a.x,a.z);
+            BlockPos at=duty!=null?duty.at():a.anchor!=null?a.anchor:baker?MinasBakery.workplace(level):street?cityStreet(level,a.x,a.z):surface(level,a.x,a.z);
             if(at==null)continue;
             boolean guide=a.key.startsWith("mar_guide_");
             if(a.anchor!=null&&!a.key.startsWith("mar_guide_in_")&&!Moria.floor(level,at))continue;
@@ -320,7 +320,11 @@ final class Scenery {
             var type=BuiltInRegistries.ENTITY_TYPE.getOptional(ResourceLocation.parse(a.type)).orElse(null);
             if(type==null) continue;
             UUID residentId=!town.isEmpty()&&a.key.startsWith("mar_local_")?residentId(town,a.key):null;
-            if(residentId!=null&&e==null)e=level.getEntity(residentId);
+            if(residentId!=null&&e==null){
+                e=level.getEntity(residentId);
+                // Old saves may still be loading the original actor in a neighbouring chunk.
+                if(e==null&&!level.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.asLong(at)))continue;
+            }
             if(e!=null && residentId!=null && residentId.equals(e.getUUID()) && e.getType()!=type) {
                 // Release the old pilot actor's UUID before recreating it on the next update.
                 e.discard();
@@ -339,13 +343,14 @@ final class Scenery {
                 if(previous!=null) previous.discard();
                 spawnBudget--;
             }
+            if((residentId!=null||a.anchor!=null)&&!a.name.equals(e.getName().getString()))e.setCustomName(Component.literal(a.name));
             if(a.anchor!=null){
-                if(!a.name.equals(e.getName().getString()))e.setCustomName(Component.literal(a.name));
                 boolean show=guide||a.key.startsWith("mar_merchant_");
                 if(e.isCustomNameVisible()!=show)e.setCustomNameVisible(show);
             }
             if(e instanceof Mob mob) {
                 if(a.anchor==null&&mob.isNoAi()) mob.setNoAi(false); // Residents loaded from 0.2.0.
+                if(duty!=null){duty.perform(level,mob);continue;}
                 if(town.equals("moria")){
                     if(mob.isNoAi())mob.setNoAi(false);
                     if(Math.abs(mob.getY()-at.getY())>3 || mob.blockPosition().distSqr(at)>18*18)

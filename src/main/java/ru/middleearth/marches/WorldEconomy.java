@@ -306,7 +306,7 @@ final class WorldEconomy {
                 Town source=r.towns.values().stream().max(Comparator.comparingInt(t->t.unrest+(t==watch?1:0))).orElse(watch);
                 Resident migrant=source.residents.stream().filter(v->v.employer.isEmpty()&&v.job.equals("smith")).findFirst().orElse(null);
                 if(migrant!=null && shire.residents.size()<shire.housing && source!=shire) {
-                    source.residents.remove(migrant); migrant.home=shire.residents.size(); shire.residents.add(migrant);
+                    source.residents.remove(migrant); migrant.leaveWorkplace(); source.linked=shire.linked=false; migrant.home=shire.residents.size(); shire.residents.add(migrant);
                     r.report(migrant.name+" переселился в Шир и привёз кузнечное ремесло.");
                 }
             }
