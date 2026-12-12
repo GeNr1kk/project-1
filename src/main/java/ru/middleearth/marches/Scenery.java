@@ -2,6 +2,7 @@ package ru.middleearth.marches;
 
 import java.util.*;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -18,7 +19,7 @@ import net.neoforged.neoforge.event.level.BlockEvent;
 import static ru.middleearth.marches.Realm.*;
 
 final class Scenery {
-    record Actor(String key,String type,String name,int x,int z,String group) {}
+    record Actor(String key,String type,String name,int x,int z,String group,BlockPos anchor) {}
     static void update(MinecraftServer s,Marches.Ledger d,double fraction) {
         Realm r=d.realm;
         for(ServerLevel level:s.getAllLevels()) {
@@ -27,7 +28,9 @@ final class Scenery {
             if(s.getTickCount()%100==0) for(ServerPlayer p:level.players()) SettlementAtlas.visit(p,d);
             boolean millenaire=net.neoforged.fml.ModList.get().isLoaded("millenaire");
             if(millenaire && s.getTickCount()%100==0) for(ServerPlayer p:level.players()) MillenaireTrade.discover(p,d);
+            if(StaticMap.middleEarth(level))for(var route:Moria.values())route.populate(level,d,actors,millenaire);
             for(Town t:r.towns.values()) {
+                if(Moria.of(t.id)!=null)continue;
                 if(t.id.equals(MinasBakery.CITY) && near(level,MinasBakery.GATE.getX(),MinasBakery.GATE.getZ(),64))
                     add(actors,"gate_clerk","lotr:gondor_soldier","Приёмщик городского совета",MinasBakery.GATE.getX()+2,MinasBakery.GATE.getZ(),"town_"+t.id);
                 boolean atKeep=t.id.equals("helms_deep") && near(level,SettlementAtlas.HORNBURG_X,SettlementAtlas.HORNBURG_Z,112);
@@ -189,7 +192,7 @@ final class Scenery {
         int bend=j.end-j.start>8?24:(j.kind==Passage.RIVER?-12:0);
         return new int[]{(int)Math.round(a.x+(b.x-a.x)*f),(int)Math.round(a.z+(b.z-a.z)*f+Math.sin(Math.PI*f)*bend)};
     }
-    private static String role(String job) {
+    static String role(String job) {
         return switch(job) { case "captain"->"комендант"; case "smith"->"кузнец"; case "builder"->"строитель"; case "miller"->"мельник"; case "innkeeper"->"трактирщик"; default->"земледелец"; };
     }
     private static String localType(Town t,String job) {
@@ -221,7 +224,7 @@ final class Scenery {
         return level.players().stream().anyMatch(p->Math.hypot(p.getX()-x,p.getZ()-z)<distance);
     }
     private static void add(Map<String,Actor> map,String key,String type,String name,int x,int z,String group) {
-        map.put("mar_"+key,new Actor("mar_"+key,type,name,x,z,"marches_"+group));
+        map.put("mar_"+key,new Actor("mar_"+key,type,name,x,z,"marches_"+group,null));
     }
     private static void cityCrowd(ServerLevel level,ServerPlayer player,Map<String,Actor> actors) {
         int px=player.getBlockX(),pz=player.getBlockZ();
@@ -235,6 +238,14 @@ final class Scenery {
                 var site=nearby.stream().filter(t->t.plan()==SettlementAtlas.Plan.CITY || t.plan()==SettlementAtlas.Plan.PORT).findFirst();
                 if(!minas && (nativeSite==null || nativeSite.afb.equals("hobbiton")) && site.isEmpty())continue;
                 String district=minas?"minas_tirith":site.map(SettlementAtlas.Site::id).orElseGet(()->nativeSite.afb);
+                if(district.equals("moria")){
+                    var floor=Moria.street(level,x,z,player.getBlockY());
+                    if(floor!=null){
+                        String key="mar_crowd_moria_"+gx+"_"+gz+"_"+floor.getY();
+                        actors.put(key,new Actor(key,civilianType(district),"Горожанин Мории",floor.getX(),floor.getZ(),"marches_town_moria",floor));
+                    }
+                    continue;
+                }
                 boolean guard=minas && Math.floorMod(gx+gz,4)==0;
                 String type=guard?"lotr:gondor_soldier":civilianType(district);
                 add(actors,"crowd_"+district+"_"+gx+"_"+gz,type,guard?"Дозор":"Горожанин",
@@ -299,10 +310,12 @@ final class Scenery {
             boolean baker=a.group.equals("marches_town_"+MinasBakery.CITY) && a.x==MinasBakery.STATION.getX() && a.z==MinasBakery.STATION.getZ();
             if(!near(level,a.x,a.z,92))continue;
             String town=a.group.startsWith("marches_town_")?a.group.substring("marches_town_".length()):"";
-            boolean street=a.key.startsWith("mar_crowd_")||town.equals("west_gate")||town.equals("dimrill_dale")
+            boolean street=a.key.startsWith("mar_crowd_")
                     ||town.equals("helms_deep")||town.equals("thranduil_halls")||town.equals("erebor");
-            BlockPos at=baker?MinasBakery.workplace(level):street?cityStreet(level,a.x,a.z):surface(level,a.x,a.z);
+            BlockPos at=a.anchor!=null?a.anchor:baker?MinasBakery.workplace(level):street?cityStreet(level,a.x,a.z):surface(level,a.x,a.z);
             if(at==null)continue;
+            boolean guide=a.key.startsWith("mar_guide_");
+            if(a.anchor!=null&&!a.key.startsWith("mar_guide_in_")&&!Moria.floor(level,at))continue;
             Entity e=existing.get(a.key);
             var type=BuiltInRegistries.ENTITY_TYPE.getOptional(ResourceLocation.parse(a.type)).orElse(null);
             if(type==null) continue;
@@ -326,8 +339,46 @@ final class Scenery {
                 if(previous!=null) previous.discard();
                 spawnBudget--;
             }
+            if(a.anchor!=null){
+                if(!a.name.equals(e.getName().getString()))e.setCustomName(Component.literal(a.name));
+                boolean show=guide||a.key.startsWith("mar_merchant_");
+                if(e.isCustomNameVisible()!=show)e.setCustomNameVisible(show);
+            }
             if(e instanceof Mob mob) {
-                if(mob.isNoAi()) mob.setNoAi(false); // Residents loaded from 0.2.0.
+                if(a.anchor==null&&mob.isNoAi()) mob.setNoAi(false); // Residents loaded from 0.2.0.
+                if(town.equals("moria")){
+                    if(mob.isNoAi())mob.setNoAi(false);
+                    if(Math.abs(mob.getY()-at.getY())>3 || mob.blockPosition().distSqr(at)>18*18)
+                        mob.teleportTo(at.getX()+.5,at.getY(),at.getZ()+.5);
+                    if(mob.getNavigation().isDone()){
+                        int phase=Math.floorMod((int)(level.getGameTime()/120)+a.key.hashCode(),4);
+                        var dest=at.relative(Direction.from2DDataValue(phase),4);
+                        if(Moria.floor(level,dest))Moria.schedule(mob,dest);
+                    }
+                    continue;
+                }
+                if(a.anchor!=null){
+                    boolean stay=guide||a.key.startsWith("mar_merchant_")||a.key.startsWith("mar_leader_");
+                    if(mob.blockPosition().distSqr(at)>24*24||Math.abs(mob.getY()-at.getY())>3)
+                        mob.teleportTo(at.getX()+.5,at.getY(),at.getZ()+.5);
+                    if(stay){
+                        if(!mob.isNoAi())mob.setNoAi(true);
+                        if(mob.distanceToSqr(at.getX()+.5,at.getY(),at.getZ()+.5)>1)
+                            mob.teleportTo(at.getX()+.5,at.getY(),at.getZ()+.5);
+                        var visitor=level.getNearestPlayer(mob,10);
+                        if(visitor!=null){
+                            float yaw=(float)Math.toDegrees(Math.atan2(visitor.getZ()-mob.getZ(),visitor.getX()-mob.getX()))-90;
+                            mob.setYRot(yaw);mob.setYHeadRot(yaw);mob.setYBodyRot(yaw);
+                        }
+                    }else{
+                        if(mob.isNoAi())mob.setNoAi(false);
+                        var route=Moria.of(town);
+                        int step=((level.getGameTime()/120+a.key.hashCode())&1)==0?0:4;
+                        BlockPos dest=at.offset(route.dx*step,0,route.dz*step);
+                        Moria.schedule(mob,dest);
+                    }
+                    continue;
+                }
                 if(mob.getTarget()!=null) continue;
                 boolean local=a.group.startsWith("marches_town_");
                 int limit=baker?2:a.key.startsWith("mar_local_")?8:local?28:12;

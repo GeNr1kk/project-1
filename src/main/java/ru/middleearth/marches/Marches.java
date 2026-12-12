@@ -49,6 +49,8 @@ public final class Marches {
         NeoForge.EVENT_BUS.addListener(CitySnapshot::install);
         NeoForge.EVENT_BUS.addListener(MarketCommands::register);
         NeoForge.EVENT_BUS.addListener(Marches::tick);
+        NeoForge.EVENT_BUS.addListener(Moria::walk);
+        NeoForge.EVENT_BUS.addListener(Moria::stop);
         NeoForge.EVENT_BUS.addListener(HallsRepair::tick);
         NeoForge.EVENT_BUS.addListener(Marches::registerCity);
         NeoForge.EVENT_BUS.addListener(Marches::interact);

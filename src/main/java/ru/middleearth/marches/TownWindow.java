@@ -36,7 +36,15 @@ final class TownWindow extends ChestMenu {
     boolean river;
     String speaker="",speech="",feedback="";
     static void open(ServerPlayer p,Page page) { show(p,page,"",""); }
+    private Entity guide;
     static void talk(ServerPlayer p,Entity npc) {
+        if(npc.getTags().stream().anyMatch(tag->tag.startsWith("mar_guide_"))){
+            show(p,Page.TALK,npc.getName().getString(),"Проведу вас через гору. Решайте, когда идти.");
+            if(p.containerMenu instanceof TownWindow window){
+                window.guide=npc;window.draw();window.sendAllDataToRemote();
+            }
+            return;
+        }
         String name=npc.getName().getString();
         var pool=name.contains("Дозор") || name.contains("Стража") || name.contains("комендант")?WATCH:
                 name.contains("Ремесленник") || name.contains("кузнец")?WORKSHOP:SAYINGS;
@@ -228,6 +236,12 @@ final class TownWindow extends ChestMenu {
                 }
                 case TALK -> {
                     icon(4,Items.NAME_TAG,speaker,null);
+                    if(guide!=null){
+                        boolean into=guide.getTags().stream().anyMatch(tag->tag.startsWith("mar_guide_in_"));
+                        icon(20,Items.PAPER,speech,null);
+                        icon(24,Items.LANTERN,into?"Пройти к подземному рынку":"Вернуться к выходу на поверхность",()->Moria.travel(player,guide));
+                        break;
+                    }
                     icon(24,Items.MAP,"Расспросить о дороге · D20",()->FateMenu.rumor(player));
                     icon(22,Items.PAPER,speech,()->speech=lines.get(player.getRandom().nextInt(lines.size())));
                 }

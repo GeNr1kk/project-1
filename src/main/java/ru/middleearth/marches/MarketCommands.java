@@ -62,6 +62,7 @@ final class MarketCommands {
     static boolean here(ServerPlayer p,Realm r) { return p.serverLevel().dimension().location().toString().equals(r.dimension); }
     static Town local(ServerPlayer p,Realm r) {
         require(here(p,r),"Действие доступно в "+r.dimension+".");
+        for(var route:Moria.values())if(route.inside(p)&&r.towns.containsKey(route.id))return r.towns.get(route.id);
         if(r.towns.containsKey("helms_deep") && Math.hypot(p.getX()-SettlementAtlas.HORNBURG_X,p.getZ()-SettlementAtlas.HORNBURG_Z)<=64)
             return r.towns.get("helms_deep");
         Town city=r.towns.get(MinasBakery.CITY);
@@ -121,8 +122,10 @@ final class MarketCommands {
                 for(Trip j:r.trips) inspectTrip(p,r,j);
                 if(r.trips.isEmpty()) say(p,"Обозы готовятся к отправлению.");
                 if(here(p,r)) {
-                    Town v=r.nearest(p.getBlockX(),p.getBlockZ());
-                    if(v.distance(p.getBlockX(),p.getBlockZ())<=64) for(Town to:r.towns.values()) if(to!=v && r.relations(to.ruler,v.ruler)>=0)
+                    Town town=r.nearest(p.getBlockX(),p.getBlockZ());
+                    for(var route:Moria.values())if(route.inside(p)&&r.towns.containsKey(route.id))town=r.towns.get(route.id);
+                    Town v=town;
+                    if(v.distance(p.getBlockX(),p.getBlockZ())<=64 || (Moria.of(v.id)!=null&&Moria.of(v.id).inside(p))) for(Town to:r.towns.values()) if(to!=v && r.relations(to.ruler,v.ruler)>=0)
                         if(v.riverside && to.riverside) row(p,to.name,"Обоз с зерном","send "+to.id+" grain 4 road","Баржа с лесом","send "+to.id+" wood 4 river");
                         else row(p,to.name,"Везти 4 зерна","send "+to.id+" grain 4 road");
                 }

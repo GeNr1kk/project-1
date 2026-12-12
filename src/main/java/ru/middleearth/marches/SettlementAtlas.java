@@ -138,6 +138,8 @@ final class SettlementAtlas {
             case RUIN -> "Руины";
         };
         source.sendSuccess(()->Component.translatable("lotr.waypoint."+site.id).append(" · "+plan+" · X "+site.x+" · Z "+site.z+" · lotr:middle_earth"),false);
+        var route=Moria.of(site.id);
+        if(route!=null)source.sendSuccess(()->Component.literal("Проводник у входа · Y "+route.gate.getY()+" · Подземный рынок · "+route.market().toShortString()),false);
         if(site.id.equals("helms_deep")) source.sendSuccess(()->Component.literal("Стены Хорнбурга · X "+HORNBURG_X+" · Z "+HORNBURG_Z+" · рядом с площадкой прибытия"),false);
         return 1;
     }

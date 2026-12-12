@@ -38,6 +38,7 @@ public final class MinasCity {
             room=new BuildingInstance(id,ResourceLocation.parse("marches:"+path),pos,Rotation.NONE,BuildingInstance.Status.COMPLETE);
             city.addBuilding(room);
         }
+        if(!room.getOrigin().equals(pos))room.setOrigin(pos);
         room.setUpgradesAllowed(false);
         ((HistoricalRoom)room).marchesBind(points);
         room.initInventory();
