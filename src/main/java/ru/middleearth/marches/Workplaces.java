@@ -210,6 +210,8 @@ final class Workplaces {
             }
             if(mob.isNoAi())mob.setNoAi(false);
             if(mob.getTarget()!=null)return;
+            if(Delving.CITY.equals(town.id)&&Math.abs(mob.getY()-at.getY())>4)
+                mob.teleportTo(at.getX()+.5,at.getY(),at.getZ()+.5);
             boolean guest=plan==Routine.SUPPER&&mob.getTags().contains("marches_inn");
             if(plan==Routine.DELIVER){
                 person.activity="Доставка · "+person.parcel.good().label+" ×"+person.parcel.amount();
@@ -270,7 +272,7 @@ final class Workplaces {
                 mob.getLookControl().setLookAt(target.getX()+.5,target.getY()+.5,target.getZ()+.5);
             }
             person.atWorkHour=hour;
-            if(job.order(town,person,hour)){
+            if(!Delving.CITY.equals(town.id)&&job.order(town,person,hour)){
                 data.setDirty();
                 l.sendParticles(ParticleTypes.HAPPY_VILLAGER,mob.getX(),mob.getY()+1.6,mob.getZ(),4,.2,.15,.2,.03);
             }

@@ -62,6 +62,7 @@ final class MarketCommands {
     static boolean here(ServerPlayer p,Realm r) { return p.serverLevel().dimension().location().toString().equals(r.dimension); }
     static Town local(ServerPlayer p,Realm r) {
         require(here(p,r),"Действие доступно в "+r.dimension+".");
+        if(DeepHalls.inside(p)&&r.towns.containsKey(Delving.CITY))return r.towns.get(Delving.CITY);
         for(var route:Moria.values())if(route.inside(p)&&r.towns.containsKey(route.id))return r.towns.get(route.id);
         if(r.towns.containsKey("helms_deep") && Math.hypot(p.getX()-SettlementAtlas.HORNBURG_X,p.getZ()-SettlementAtlas.HORNBURG_Z)<=64)
             return r.towns.get("helms_deep");
@@ -103,9 +104,9 @@ final class MarketCommands {
             case "" -> menu(p,r);
             case "districts" -> {
                 var city=local(p,r);
-                require(net.neoforged.fml.ModList.get().isLoaded("millenaire")&&(city.id.equals(MinasBakery.CITY)||city.id.equals(Edoras.CITY)||city.id.equals(FortSupply.CITY)),
-                    "Доберитесь до Минас Тирита, Эдораса или Хорнбурга.");
-                TownWindow.open(p,city.id.equals(FortSupply.CITY)?TownWindow.Page.GARRISON:city.id.equals(Edoras.CITY)?TownWindow.Page.HEARTHS:TownWindow.Page.DISTRICTS);
+                require(net.neoforged.fml.ModList.get().isLoaded("millenaire")&&(city.id.equals(MinasBakery.CITY)||city.id.equals(Edoras.CITY)||city.id.equals(FortSupply.CITY)||city.id.equals(Delving.CITY)),
+                    "Доберитесь до Минас Тирита, Эдораса, Хорнбурга или Кхазад-дума.");
+                TownWindow.open(p,city.id.equals(Delving.CITY)?TownWindow.Page.DEPTHS:city.id.equals(FortSupply.CITY)?TownWindow.Page.GARRISON:city.id.equals(Edoras.CITY)?TownWindow.Page.HEARTHS:TownWindow.Page.DISTRICTS);
             }
             case "settlements" -> {
                 if(StaticMap.middleEarth(p.serverLevel())&&net.neoforged.fml.ModList.get().isLoaded("millenaire"))

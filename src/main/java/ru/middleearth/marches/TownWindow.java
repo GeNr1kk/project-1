@@ -16,7 +16,7 @@ final class TownWindow extends ChestMenu {
     enum Page {
         HOME("Путеводитель"), ORIGIN("Выбор происхождения"), TRADE("Торговые ряды"),
         TRIPS("Караваны"), SHIP("Отправка груза"), FOUND("Основать поселение"),
-        PEOPLE("Семьи и знакомства"), WORK("Мастера и ремёсла"), COUNCIL("Совет наместника"), DISTRICTS("Кварталы Белого города"), COURTS("Ремесленные дворы"), GARRISON("Гарнизон Хорнбурга"), HEARTHS("Очаги Эдораса"), TALK("Разговор"), DISCOVERY("Открытые места");
+        PEOPLE("Семьи и знакомства"), WORK("Мастера и ремёсла"), COUNCIL("Совет наместника"), DISTRICTS("Кварталы Белого города"), COURTS("Ремесленные дворы"), DEPTHS("Кхазад-дум · подъёмник"), GARRISON("Гарнизон Хорнбурга"), HEARTHS("Очаги Эдораса"), TALK("Разговор"), DISCOVERY("Открытые места");
         final String title;
         Page(String title){this.title=title;}
     }
@@ -141,7 +141,7 @@ final class TownWindow extends ChestMenu {
         if(p.containerMenu==this){draw();sendAllDataToRemote();}
     }
     @Override public void broadcastChanges() {
-        if(player!=null && player.tickCount%20==0 && (page==Page.WORK || page==Page.TALK || page==Page.TRADE || page==Page.COUNCIL || page==Page.DISTRICTS || page==Page.GARRISON || page==Page.HEARTHS || page==Page.TRIPS)) draw();
+        if(player!=null && player.tickCount%20==0 && (page==Page.WORK || page==Page.TALK || page==Page.TRADE || page==Page.COUNCIL || page==Page.DISTRICTS || page==Page.DEPTHS || page==Page.GARRISON || page==Page.HEARTHS || page==Page.TRIPS)) draw();
         super.broadcastChanges();
     }
     void draw() {
@@ -272,6 +272,7 @@ final class TownWindow extends ChestMenu {
                     for(int i=start;i<Math.min(start+9,roster.size());i++)
                         showJob(t,roster.get(i),local,i-start);
                 }
+                case DEPTHS -> DeepHalls.draw(this,player,realm);
                 case GARRISON -> Hornburg.draw(this,player,MarketCommands.local(player,realm),realm);
                 case HEARTHS -> Edoras.draw(this,player,MarketCommands.local(player,realm));
                 case COURTS -> {
@@ -285,6 +286,7 @@ final class TownWindow extends ChestMenu {
                     link(33,Page.WORK,Items.SMITHING_TABLE);
                     var t=MarketCommands.local(player,realm);
                     icon(4,Items.WHITE_BANNER,t.name+" · гарнизон "+t.guards,null);
+                    if(Delving.CITY.equals(t.id))link(13,Page.DEPTHS,Items.MINECART);
                     if(t.id.equals(FortSupply.CITY)&&net.neoforged.fml.ModList.get().isLoaded("millenaire"))link(13,Page.GARRISON,Items.SHIELD);
                     if(t.id.equals(Edoras.CITY)&&net.neoforged.fml.ModList.get().isLoaded("millenaire"))link(13,Page.HEARTHS,Items.FURNACE);
                     if(t.id.equals(MinasBakery.CITY)){
@@ -334,6 +336,8 @@ final class TownWindow extends ChestMenu {
                     if(guide!=null){
                         boolean into=guide.getTags().stream().anyMatch(tag->tag.startsWith("mar_guide_in_"));
                         icon(20,Items.PAPER,speech,null);
+                        if(!into&&net.neoforged.fml.ModList.get().isLoaded("millenaire"))
+                            icon(22,Items.MINECART,"В центральные залы Кхазад-дума",()->DeepHalls.enter(player,guide));
                         icon(24,Items.LANTERN,into?"Пройти к подземному рынку":"Вернуться к выходу на поверхность",()->Moria.travel(player,guide));
                         break;
                     }
@@ -399,6 +403,16 @@ final class TownWindow extends ChestMenu {
         String kind=site!=null&&person.fixture==null?" · площадка":"";
         icon(col+9,Items.COMPASS,job.station+kind+where,null);
         icon(col+18,Items.CLOCK,job.time()+" · "+job.status(town,person,hour),null);
+        if(Delving.CITY.equals(town.id)){
+            String recipe=switch(job){
+                case MINER -> "2 руды за смену · инструмент на день";
+                case SMITH -> "2 руды и бревно → 1 инструмент";
+                case MASON -> "2 камня в полдень";
+                default -> "2 муки → 3 хлеба";
+            };
+            icon(col+27,Items.PAPER,recipe,null);
+            return;
+        }
         icon(col+27,Items.PAPER,(job==Profession.BAKER?"Выпечка":"Заказ на день")+" · "+job.recipe(),null);
     }
     private int pageStart(int size,int step) {

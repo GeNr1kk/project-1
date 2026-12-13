@@ -246,7 +246,35 @@ public final class EconomyTest {
         r.hour=24;FortSupply.tick(r);r.hour=36;FortSupply.tick(r);
         check(b.guards==guards-1,"two missed shifts");
     }
+    static void delving(){
+        var r=fresh();
+        var t=Delving.found(r);
+        check(t.fixedCity&&t.residents.size()==12,"fixed halls");
+        r.hour=9;Delving.work(r,t);
+        check(t.hallMined==0&&t.hallForged==0,"no stations");
+        t.hallStations=4095;
+        t.residents.get(0).employer="away";
+        Delving.work(r,t);
+        check(t.hallMined==6&&t.hallForged==4&&t.get(Good.ORE)==16&&t.get(Good.WOOD)==14,"staffed production");
+        t.add(Good.WOOD,-14);Delving.work(r,t);
+        check(t.hallForged==4,"fuel shortage");
+        r.town("west_gate","Врата","dwarves",41536,18368,0,0,false);
+        var gate=r.towns.get("west_gate");
+        int coins=gate.treasury+t.treasury;
+        t.hallStations=0;r.hour=18;Delving.work(r,t);
+        check(t.hallSold==4&&gate.get(Good.TOOLS)==22&&t.get(Good.WOOD)==8&&coins==gate.treasury+t.treasury,"gate accounting");
+        var copy=JSON.fromJson(JSON.toJson(r),Realm.class);
+        var town=copy.towns.get(Delving.CITY);
+        check(town.hallForged==4&&town.hallMined==12&&town.hallSold==4,"hall reload");
+        gate.add(Good.TOOLS,58);gate.add(Good.FLOUR,-gate.get(Good.FLOUR));
+        var supplier=r.towns.get("shire");supplier.add(Good.FLOUR,32);
+        r.hour=30;Delving.work(r,t);
+        check(r.trips.stream().anyMatch(j->j.from.equals("west_gate")&&j.good==Good.TOOLS),"gate export");
+        check(r.trips.stream().anyMatch(j->j.to.equals("west_gate")&&j.good==Good.FLOUR),"gate flour");
+        System.out.println("PASS Moria workstations, fuel, staff, gate trade and reload");
+    }
     public static void main(String[] args) {
+        delving();
         hornburg();
         professions();
         household();

@@ -63,6 +63,9 @@ def check(world):
             point = struct.pack(">iii", *(t["meeting"][k] for k in "xyz"))
             if v["center"] != point:
                 raise ValueError(f"{name} market position")
+        if name == "khazad_dum":
+            expected.update(("north_hall", "south_hall", "iron_mine", "stone_mine", "west_forge",
+                             "east_forge", "kitchen", "ore_depot", "timber_depot", "food_depot"))
         guards = 0
         if name == "helms_deep":
             guards = min(16, max(0, t["guards"]))
@@ -105,6 +108,8 @@ def check(world):
             if (minas and person["id"].startswith("mt_court_")) or (
                     name == "edoras" and person["id"].startswith("ed_court_")):
                 home = person["id"][3:].rsplit("_", 1)[0] + "_home"
+            if name == "khazad_dum":
+                home = "north_hall" if person["home"] < 6 else "south_hall"
             if record["home"] not in rooms or rooms[record["home"]]["plan"] != prefix + home:
                 raise ValueError(f"{name} home of {person['id']}")
         total += 1

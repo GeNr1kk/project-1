@@ -51,7 +51,8 @@ final class WorldEconomy {
         if(t.external) return;
         if(t.id.equals("mine") && (t.get(Good.BREAD)<1 || t.get(Good.TOOLS)<1)) return;
         if(t.id.equals("mine")) { t.add(Good.BREAD,-1); t.add(Good.TOOLS,-1); }
-        for(Resident v:t.residents) {
+        if(Delving.CITY.equals(t.id))Delving.work(r,t);
+        else for(Resident v:t.residents) {
             if(!v.employer.isEmpty()) continue;
             switch(v.job) {
                 case "farmer" -> {
@@ -107,7 +108,7 @@ final class WorldEconomy {
             }
         }
         // Local households buy their meals from the inn; merchants receive daily operating income.
-        int meals=Routine.meals(t);
+        int meals=Delving.CITY.equals(t.id)&&r.hour%24!=18?0:Routine.meals(t);
         t.wallets.replaceAll((role,v)->Math.min(1200,v+meals+1));
         t.treasury=Math.min(4800,t.treasury+meals+t.tax);
         if(r.hour%24==0) {
@@ -196,6 +197,7 @@ final class WorldEconomy {
         for(Trip j:r.trips) inTransit.computeIfAbsent(j.from,key->new HashSet<>()).add(j.to);
         Good[] goods=Good.values();
         for(Town from:r.towns.values()) for(Town to:r.towns.values()) {
+            if(Delving.CITY.equals(from.id)||Delving.CITY.equals(to.id))continue;
             if(from==to || r.relations(from.ruler,to.ruler)<0 || inTransit.getOrDefault(from.id,Set.of()).contains(to.id)) continue;
             for(Good g:goods) {
                 int diff=from.get(g)-to.get(g);

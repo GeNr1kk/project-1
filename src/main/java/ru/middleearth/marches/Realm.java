@@ -85,6 +85,8 @@ final class Realm {
         int floodUntil, fairUntil, harvest=0, mine, unrest, truceUntil, beaconUntil, localSupport;
         int bannerY=Integer.MIN_VALUE; boolean riverside, external, fixedCity, cityCache; int warehouseX, warehouseY=Integer.MIN_VALUE, warehouseZ; int lastExchange=-1, restoration, fairStock, mounts;
         Delivery lastDelivery;
+        long hallFittings;
+        int hallStations, hallMined, hallForged, hallSold, hallImported, hallStone;
         boolean fortInitialized;
         int fortFittings, fortGrain, fortWool, fortShortage, fortShipments, fortLastSupply=-1;
         Batch lastBatch;

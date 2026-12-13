@@ -45,7 +45,7 @@ final class Scenery {
             }
             if(StaticMap.middleEarth(level))for(var route:Moria.values())route.populate(level,d,actors,millenaire);
             for(Town t:r.towns.values()) {
-                if(Moria.of(t.id)!=null)continue;
+                if(Moria.of(t.id)!=null||Delving.CITY.equals(t.id))continue;
                 if(t.id.equals(MinasBakery.CITY) && near(level,MinasBakery.GATE.getX(),MinasBakery.GATE.getZ(),64))
                     add(actors,"gate_clerk","lotr:gondor_soldier","Приёмщик городского совета",MinasBakery.GATE.getX()+2,MinasBakery.GATE.getZ(),"town_"+t.id);
                 boolean atKeep=t.id.equals("helms_deep") && near(level,SettlementAtlas.HORNBURG_X,SettlementAtlas.HORNBURG_Z,112);
@@ -233,6 +233,7 @@ final class Scenery {
                 for(var v:edoras.residents)if(courts.sites.containsKey(v.id)&&v.employer.isEmpty())
                     courts.schedule(level,d,edoras,v,localHour,actors,duties);
             }
+            if(millenaire&&StaticMap.middleEarth(level))DeepHalls.populate(level,d,actors,duties,localHour);
             reconcile(level,actors,duties);
         }
     }

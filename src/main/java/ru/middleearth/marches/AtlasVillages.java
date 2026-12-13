@@ -25,6 +25,7 @@ public final class AtlasVillages {
         static final Map<VillageId,Set<BuildingId>> rooms=new HashMap<>();
         static final Set<BuildingId> all=new HashSet<>();
         static {
+            register(Delving.CITY);
             for(String town:SettlementAtlas.index().byId().keySet())register(town);
         }
         static void register(String town){
@@ -33,7 +34,7 @@ public final class AtlasVillages {
             for(String kind:KINDS)ids.add(room(town,kind));
             if(FortSupply.CITY.equals(town))for(String kind:Hornburg.ROOMS)ids.add(room(town,kind));
             if(Edoras.CITY.equals(town))for(var kitchen:Edoras.KITCHENS)ids.add(room(town,kitchen.key()));
-            if(FortSupply.CITY.equals(town))for(String kind:Hornburg.ROOMS)ids.add(room(town,kind));
+            if(Delving.CITY.equals(town))for(String kind:DeepHalls.ROOMS)ids.add(room(town,kind));
             if(Edoras.CITY.equals(town))ids.addAll(CityCourts.EDORAS.buildings);
             rooms.put(id(town),ids);
             all.addAll(ids);
@@ -82,6 +83,7 @@ public final class AtlasVillages {
         points.add(point(SpecialPoint.PATH_START_POS,center));
         MinasCity.bindRoom(village,market,t.id+"/market",center,points);
         districts(village,t,market,null);
+        if(Delving.CITY.equals(t.id))DeepHalls.bind(village);
         if(FortSupply.CITY.equals(t.id))Hornburg.bind(village);
         if(Edoras.CITY.equals(t.id))Edoras.bind(village);
         if(fresh)manager.addVillage(village);
@@ -101,7 +103,7 @@ public final class AtlasVillages {
         var benches=new LinkedHashSet<BlockPos>();
         BlockPos door=defaultHome;
         for(var v:t.residents){
-            if(CityCourts.assigned(t,v))continue;
+            if(Delving.CITY.equals(t.id)||CityCourts.assigned(t,v))continue;
             if(v.lodging!=null&&v.homeX==0){
                 beds.add(pos(v.lodging.rest()));
                 if(door==null)door=pos(v.lodging.entrance());
@@ -134,6 +136,7 @@ public final class AtlasVillages {
             if(defaultHome!=null&&MinasHomes.home(person)!=null)home=room(t.id,MinasHomes.home(person).key());
             if(CityCourts.assigned(t,person))
                 home=room(t.id,CityCourts.of(t.id).sites.get(person.id).key()+"_home");
+            if(Delving.CITY.equals(t.id))home=room(t.id,DeepHalls.home(person.home));
             var type=ResourceLocation.parse("marches:"+person.job);
             var record=village.getVillagerRecord(uuid);
             if(record==null)village.addVillager(uuid,type,home);
