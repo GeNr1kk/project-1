@@ -15,7 +15,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import static ru.middleearth.marches.Realm.*;
 
 final class MarketCommands {
-    static final List<String> ACTIONS=List.of("hero","settlements","people","jobs","paths","window","start","found","caravans","map","market","buy","sell","journal","news","routes","send","escort","guards","land","claim","open","hire","manage","work","deposit","take","contract","invest","loan","repay","mint","bank","factions","aid","war","beacon","repair","restore","companion","scout","fair","evacuate","treaty");
+    static final List<String> ACTIONS=List.of("hero","districts","settlements","people","jobs","paths","window","start","found","caravans","map","market","buy","sell","journal","news","routes","send","escort","guards","land","claim","open","hire","manage","work","deposit","take","contract","invest","loan","repay","mint","bank","factions","aid","war","beacon","repair","restore","companion","scout","fair","evacuate","treaty");
     static void register(RegisterCommandsEvent e) {
         e.getDispatcher().register(Commands.literal("marches")
             .executes(c->run(c.getSource().getPlayerOrException(),""))
@@ -66,7 +66,7 @@ final class MarketCommands {
         if(r.towns.containsKey("helms_deep") && Math.hypot(p.getX()-SettlementAtlas.HORNBURG_X,p.getZ()-SettlementAtlas.HORNBURG_Z)<=64)
             return r.towns.get("helms_deep");
         Town city=r.towns.get(MinasBakery.CITY);
-        if(city!=null && (MinasBakery.STATION.distToCenterSqr(p.getX(),p.getY(),p.getZ())<=24*24 || MinasBakery.GATE.distToCenterSqr(p.getX(),p.getY(),p.getZ())<=24*24)) return city;
+        if(city!=null && (net.neoforged.fml.ModList.get().isLoaded("millenaire")&&MinasDistricts.near(p) || MinasBakery.STATION.distToCenterSqr(p.getX(),p.getY(),p.getZ())<=24*24 || MinasBakery.GATE.distToCenterSqr(p.getX(),p.getY(),p.getZ())<=24*24)) return city;
         Town t=r.nearest(p.getBlockX(),p.getBlockZ());
         require(t.distance(p.getBlockX(),p.getBlockZ())<=64,"Доберитесь до рынка. Координаты есть в /marches map.");
         return t;
@@ -100,6 +100,10 @@ final class MarketCommands {
         String[] a=args.trim().toLowerCase(Locale.ROOT).split("\\s+");
         switch(a[0]) {
             case "" -> menu(p,r);
+            case "districts" -> {
+                require(net.neoforged.fml.ModList.get().isLoaded("millenaire")&&local(p,r).id.equals(MinasBakery.CITY),"Доберитесь до Минас Тирита.");
+                TownWindow.open(p,TownWindow.Page.DISTRICTS);
+            }
             case "settlements" -> {
                 if(StaticMap.middleEarth(p.serverLevel())&&net.neoforged.fml.ModList.get().isLoaded("millenaire"))
                     say(p,AtlasVillages.audit(p.serverLevel(),r));

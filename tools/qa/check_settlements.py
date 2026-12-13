@@ -35,7 +35,8 @@ def check(world):
         hall = "council" if minas else "market"
         expected = {hall}
         if minas:
-            expected.update(["gate", "housing", "bakery"])
+            expected.update(["gate", "housing", "bakery", "customs", "smithy", "kitchens", "archive",
+                             "hearth", "citadel", "gate_homes", "north_homes", "south_homes", "artisan_homes"])
         elif t.get("meeting"):
             point = struct.pack(">iii", *(t["meeting"][k] for k in "xyz"))
             if v["center"] != point:

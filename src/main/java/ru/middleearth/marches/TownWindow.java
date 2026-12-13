@@ -16,7 +16,7 @@ final class TownWindow extends ChestMenu {
     enum Page {
         HOME("Путеводитель"), ORIGIN("Выбор происхождения"), TRADE("Торговые ряды"),
         TRIPS("Караваны"), SHIP("Отправка груза"), FOUND("Основать поселение"),
-        PEOPLE("Семьи и знакомства"), WORK("Мастера и ремёсла"), COUNCIL("Совет наместника"), TALK("Разговор"), DISCOVERY("Открытые места");
+        PEOPLE("Семьи и знакомства"), WORK("Мастера и ремёсла"), COUNCIL("Совет наместника"), DISTRICTS("Кварталы Белого города"), TALK("Разговор"), DISCOVERY("Открытые места");
         final String title;
         Page(String title){this.title=title;}
     }
@@ -141,7 +141,7 @@ final class TownWindow extends ChestMenu {
         if(p.containerMenu==this){draw();sendAllDataToRemote();}
     }
     @Override public void broadcastChanges() {
-        if(player!=null && player.tickCount%20==0 && (page==Page.WORK || page==Page.TALK || page==Page.TRADE || page==Page.COUNCIL || page==Page.TRIPS)) draw();
+        if(player!=null && player.tickCount%20==0 && (page==Page.WORK || page==Page.TALK || page==Page.TRADE || page==Page.COUNCIL || page==Page.DISTRICTS || page==Page.TRIPS)) draw();
         super.broadcastChanges();
     }
     void draw() {
@@ -272,11 +272,15 @@ final class TownWindow extends ChestMenu {
                     for(int i=start;i<Math.min(start+9,roster.size());i++)
                         showJob(t,roster.get(i),local,i-start);
                 }
+                case DISTRICTS -> MinasDistricts.draw(this,player,MarketCommands.local(player,realm),realm.hour);
                 case COUNCIL -> {
                     link(33,Page.WORK,Items.SMITHING_TABLE);
                     var t=MarketCommands.local(player,realm);
                     icon(4,Items.WHITE_BANNER,t.name+" · гарнизон "+t.guards,null);
-                    if(t.id.equals(MinasBakery.CITY)) icon(5,Items.OAK_SIGN,"Главные ворота · приём груза · 78320, 68, 66240",null);
+                    if(t.id.equals(MinasBakery.CITY)){
+                        icon(3,Items.OAK_SIGN,"Главные ворота · приём груза · 78320, 68, 66240",null);
+                        if(t.linked)link(13,Page.DISTRICTS,Items.MAP);
+                    }
 
                     for(Good good:Good.values())
                         icon(18+good.ordinal(),Marches.item(good.item),good.label+" · на складе "+t.get(good),null);
