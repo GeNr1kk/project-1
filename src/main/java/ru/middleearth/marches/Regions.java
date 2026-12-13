@@ -79,6 +79,7 @@ final class Regions {
                     var t=realm.towns.get(id);
                     t.regional=true;t.atlasVillage=village;t.fixedCity=camp;
                     AtlasVillages.include(id);Society.seed(t);d.setDirty();
+                    if(net.neoforged.fml.ModList.get().isLoaded("millenaire"))AtlasVillages.sync(l,t);
                 }
             }
         }

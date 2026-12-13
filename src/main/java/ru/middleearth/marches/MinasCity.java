@@ -50,25 +50,12 @@ public final class MinasCity {
         boolean fresh=city==null;
         if(fresh) city=new Village(ID,ResourceLocation.parse("marches:gondor"),ResourceLocation.parse("marches:gondor/minas_tirith"),HALL);
         city.setVillageName(town.name);
-        var council=new java.util.ArrayList<SpecialPoint>();
-        council.add(point(SpecialPoint.SELLING_POS,HALL));
-        for(var worker:town.residents)if(worker.workplace!=null&&worker.employer.isEmpty()){
-            var p=worker.workplace;
-            council.add(point(SpecialPoint.CRAFTING_POS,new BlockPos(p.x(),p.y(),p.z())));
-        }
-        bind(city,COUNCIL,"council",HALL,council);
+        bind(city,COUNCIL,"council",HALL,List.of(point(SpecialPoint.SELLING_POS,HALL)));
         bind(city,DEPOT,"gate",GATE,List.of(point(SpecialPoint.PATH_START_POS,GATE)));
-        var rooms=new java.util.ArrayList<SpecialPoint>();
-        for(var v:town.residents)if(v.lodging!=null)
-            rooms.add(point(SpecialPoint.SLEEPING_POS,Workplaces.pos(v.lodging.rest())));
-        if(rooms.isEmpty())rooms.add(point(SpecialPoint.SLEEPING_POS,HOME));
-        bind(city,HOUSING,"housing",HOME,rooms);
         bind(city,BAKERY,"bakery",MinasBakery.STATION,List.of(point(SpecialPoint.CHEST,MinasBakery.PANTRY),
                 point(SpecialPoint.FURNACE,MinasBakery.OVEN),point(SpecialPoint.CRAFTING_POS,MinasBakery.STATION)));
-        for(var person:town.residents) {
-            UUID id=MinasBakery.resident("mar_local_"+person.id);
-            if(city.getVillagerRecord(id)==null) city.addVillager(id,ResourceLocation.parse("marches:"+person.job),HOUSING);
-        }
+        AtlasVillages.districts(city,town,COUNCIL,HOME);
+        town.linked=true;
         if(fresh) manager.addVillage(city);
         city.markDirty();
         data.setDirty();

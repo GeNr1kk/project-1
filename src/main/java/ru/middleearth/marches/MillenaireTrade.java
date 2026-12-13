@@ -87,8 +87,8 @@ final class MillenaireTrade {
         BlockPos pos=new BlockPos(town.warehouseX,town.warehouseY,town.warehouseZ);
         if(!level.hasChunkAt(pos) || !(level.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity)) return;
         var village=town.linked?VillageSavedData.get(level).getVillageManager().getVillage(AtlasVillages.id(town.id)):null;
-        var hall=village==null?null:village.getTownhall();
-        var inventory=hall==null?null:hall.getInventory();
+        var depot=AtlasVillages.warehouse(village,town);
+        var inventory=depot==null?null:depot.getInventory();
         balance(level,town,inventory==null?new BuildingInventory(List.of(pos)):inventory);
         if(village!=null)village.markDirty();
         town.lastExchange=hour;

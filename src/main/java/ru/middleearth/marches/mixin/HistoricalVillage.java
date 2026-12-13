@@ -10,7 +10,9 @@ import org.spongepowered.asm.mixin.injection.callback.*;
 import ru.middleearth.marches.AtlasVillages;
 
 @Pseudo @Mixin(targets="org.millenaire.village.Village",remap=false)
-abstract class HistoricalVillage {
+abstract class HistoricalVillage implements AtlasVillages.Anchor {
+    @Shadow @Final @Mutable private net.minecraft.core.BlockPos center;
+    @Override public void marchesCenter(net.minecraft.core.BlockPos position){center=position;}
     @Shadow public abstract VillageId getId();
     @Shadow public abstract BuildingInstance getBuilding(org.millenaire.building.BuildingId id);
     @Inject(method={"tick","backgroundTick"},at=@At("HEAD"),cancellable=true)

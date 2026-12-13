@@ -34,7 +34,10 @@ final class Scenery {
             boolean millenaire=net.neoforged.fml.ModList.get().isLoaded("millenaire");
             if(s.getTickCount()%100==0){
                 if(StaticMap.middleEarth(level))Regions.scan(level,d);
-                if(millenaire)MillenaireTrade.discoverAll(level,d);
+                if(millenaire){
+                    if(StaticMap.middleEarth(level))AtlasVillages.reconcile(level,d);
+                    MillenaireTrade.discoverAll(level,d);
+                }
             }
             if(StaticMap.middleEarth(level))for(var route:Moria.values())route.populate(level,d,actors,millenaire);
             for(Town t:r.towns.values()) {

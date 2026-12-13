@@ -1,0 +1,78 @@
+"""Cross-check a closed Middle-earth save against the native Millénaire registry."""
+import argparse
+import gzip
+import json
+import struct
+from pathlib import Path
+from uuid import UUID
+from hashlib import md5
+
+from check_jobs import read_nbt
+
+
+def key(name):
+    return UUID(bytes=md5(name.encode("utf8")).digest(), version=3).bytes
+
+
+def check(world):
+    def read(path):
+        return read_nbt(gzip.decompress((world / path).read_bytes()))["data"]
+
+    towns = json.loads(read("data/marches_economy.dat")["ledger"])["towns"]
+    saved = read("dimensions/lotr/middle_earth/data/millenaire_villages.dat")["villages"]
+    villages = {v["id"]: v for v in saved}
+    if len(villages) != len(saved):
+        raise ValueError("Duplicate village ID")
+    total = buildings = residents = 0
+    for name, t in towns.items():
+        if t["external"]:
+            continue
+        prefix = "marches:" + name + "/"
+        v = villages[key(prefix + "city")]
+        if v["culture"] != "marches:" + t["culture"]:
+            raise ValueError(f"{name} culture")
+        minas = name == "minas_tirith"
+        hall = "council" if minas else "market"
+        expected = {hall}
+        if minas:
+            expected.update(["gate", "housing", "bakery"])
+        elif t.get("meeting"):
+            point = struct.pack(">iii", *(t["meeting"][k] for k in "xyz"))
+            if v["center"] != point:
+                raise ValueError(f"{name} market position")
+        if t.get("inn"):
+            expected.add("inn")
+        if t["warehouseY"] != -2147483648:
+            expected.add("warehouse")
+        expected.update(k.lower() for k in t["completedSites"])
+        rooms = {b["id"]: b for b in v["buildings"]}
+        if len(rooms) != len(v["buildings"]):
+            raise ValueError(f"{name} duplicate building")
+        for kind in expected:
+            room = rooms[key(prefix + "building/" + kind)]
+            if room["plan"] != prefix + kind or room["status"] != "COMPLETE" or room["upgrades_allowed"]:
+                raise ValueError(f"{name} {kind}")
+        people = {p["uuid"]: p for p in v["villagers"]}
+        if len(people) != len(t["residents"]) or len(people) != len(v["villagers"]):
+            raise ValueError(f"{name} population")
+        for person in t["residents"]:
+            record = people[key(prefix + "resident/mar_local_" + person["id"])]
+            home = hall
+            if person["homeX"] and "house" in expected:
+                home = "house"
+            elif minas or person.get("lodging"):
+                home = "housing"
+            if record["home"] not in rooms or rooms[record["home"]]["plan"] != prefix + home:
+                raise ValueError(f"{name} home of {person['id']}")
+        total += 1
+        buildings += len(rooms)
+        residents += len(people)
+    if not total:
+        raise ValueError("Empty registry")
+    print(f"PASS {total} settlements, {buildings} buildings, {residents} residents")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("world", type=Path)
+    check(parser.parse_args().world)

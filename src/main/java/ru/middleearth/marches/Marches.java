@@ -133,7 +133,7 @@ public final class Marches {
             MillenaireTrade.discoverAll(level,data);
             var town=data.realm.towns.get(MinasBakery.CITY);
             if(town!=null) MinasCity.register(level,town);
-            for(var t:ledger(server).realm.towns.values())if(t.meeting!=null)AtlasVillages.sync(level,t);
+            for(var t:data.realm.towns.values())AtlasVillages.sync(level,t);
         }
     }
     static void interact(PlayerInteractEvent.EntityInteract e) {
