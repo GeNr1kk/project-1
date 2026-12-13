@@ -90,6 +90,7 @@ final class Realm {
         Map<String,Dispatch> dispatches=new HashMap<>();
         Map<String,Integer> districtReceipts=new HashMap<>();
         Set<String> cityOrders=new HashSet<>();
+        boolean courtsSettled;
         int districtShift=-1;
         Map<String,Integer> districtOrders=new HashMap<>(),districtTotals=new HashMap<>();
         VillageProject villageProject;

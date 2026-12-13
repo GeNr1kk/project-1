@@ -28,6 +28,7 @@ enum Profession {
             case "farmer" -> dwarves?MINER:FARMER;
             case "builder" -> t.fixedCity||dwarves?MASON:BUILDER;
             case "smith" -> SMITH;
+            case "cook" -> COOK;
             case "innkeeper" -> INNKEEPER;
             case "miller" -> MinasBakery.CITY.equals(t.id)?BAKER:dwarves?COOK:MILLER;
             default -> null;

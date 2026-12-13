@@ -28,7 +28,7 @@ public final class MinasCity {
     private static final java.util.Set<BuildingId> HOMES=java.util.Set.of(building("gate_homes"),building("north_homes"),
         building("south_homes"),building("artisan_homes"));
     public static boolean fixed(BuildingId id) {
-        return COUNCIL.equals(id) || DEPOT.equals(id) || BAKERY.equals(id) || HOUSING.equals(id) || HOMES.contains(id) || MinasDistricts.fixed(id);
+        return COUNCIL.equals(id) || DEPOT.equals(id) || BAKERY.equals(id) || HOUSING.equals(id) || HOMES.contains(id) || MinasDistricts.fixed(id) || MinasCourts.BUILDINGS.contains(id);
     }
     static SpecialPoint point(String type,BlockPos pos) {return new SpecialPoint(type,"","",pos);}
     private static void bind(Village city,BuildingId id,String name,BlockPos pos,List<SpecialPoint> points) {
@@ -57,6 +57,7 @@ public final class MinasCity {
         bind(city,BAKERY,"bakery",MinasBakery.STATION,List.of(point(SpecialPoint.CHEST,MinasBakery.PANTRY),
                 point(SpecialPoint.FURNACE,MinasBakery.OVEN),point(SpecialPoint.CRAFTING_POS,MinasBakery.STATION)));
         MinasDistricts.bind(city);
+        MinasCourts.bind(city);
         AtlasVillages.districts(city,town,COUNCIL,HOME);
         town.linked=true;
         if(fresh) manager.addVillage(city);

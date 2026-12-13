@@ -123,6 +123,7 @@ final class Scenery {
                 add(actors,"merchant_"+t.id,localType(t,"smith"),"Купец · "+t.name,cx+3,cz,"town_"+t.id);
                 if(t.fixedCity) add(actors,"leader_"+t.id,guardType(t.ruler),"Наместник · "+t.name,cx-3,cz,"town_"+t.id);
                 for(Resident v:t.residents) {
+                    if(millenaire&&t.id.equals(MinasBakery.CITY)&&MinasCourts.SITES.containsKey(v.id)&&v.employer.isEmpty())continue;
                     int dx=(v.home%4)*3-6, dz=4+(v.home/4)*4;
                     if(r.hour%24>=19 || r.hour%24<6) dz+=5;
                     int x=cx+dx,z=cz+dz;
@@ -205,6 +206,10 @@ final class Scenery {
             if(millenaire&&city!=null&&StaticMap.middleEarth(level)){
                 if(s.getTickCount()%100==0)MinasHomes.assign(level,d,city);
                 for(var v:city.residents){
+                    if(MinasCourts.SITES.containsKey(v.id)&&v.employer.isEmpty()){
+                        MinasCourts.schedule(level,d,city,v,localHour,actors,duties);
+                        continue;
+                    }
                     var job=Profession.of(city,v);
                     if(MinasHomes.home(v)==null||Routine.plan(v,job,localHour)!=Routine.SLEEP)continue;
                     // Do not spawn a second copy at the market while the household is out of range.
@@ -235,7 +240,7 @@ final class Scenery {
         Profession job=Profession.of(town,resident);
         return job==null?"комендант":job.title;
     }
-    private static String residentType(Town t,Resident v){
+    static String residentType(Town t,Resident v){
         String specific=switch(t.culture){
             case "rohan" -> switch(v.job){
                 case "farmer" -> (v.outfit&1)==0?"rohan_farmer":"rohan_farmhand";
@@ -244,7 +249,7 @@ final class Scenery {
             };
             case "gondor" -> switch(v.job){
                 case "builder" -> t.fixedCity?"gondor_mason":"gondor_lumberman";
-                case "innkeeper" -> "gondor_bartender";default -> null;
+                case "cook" -> "gondor_baker";case "innkeeper" -> "gondor_bartender";default -> null;
             };
             case "shire" -> switch(v.job){
                 case "innkeeper" -> "hobbit_bartender";case "builder" -> "hobbit_farmhand";

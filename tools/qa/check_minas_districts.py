@@ -8,7 +8,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from check_jobs import read_nbt, sections
-from check_settlements import HOMES, key, check
+from check_settlements import HOMES, key, check, courts
 
 STORES = {
     "customs": (78270, 69, 66282), "smithy": (78286, 69, 66088),
@@ -84,6 +84,26 @@ def audit(world):
         if not set(town[field]) <= STORES.keys() - {"bakery"} or any(n < 0 for n in town[field].values()):
             raise ValueError(field)
     check_copies(world, town)
+    artisans = {v["id"]: v for v in town["residents"]}
+    furnaces, stations, workers = set(), set(), set()
+    for court, actor, job, (oven, work, bed, door, counter) in courts():
+        if actor in workers or work in stations or oven in furnaces:
+            raise ValueError(f"Duplicate work site in {court}")
+        workers.add(actor)
+        stations.add(work)
+        furnaces.add(oven)
+        if actor.endswith("_0") and (rooms[court] != work or rooms[court+"_home"] != bed):
+            raise ValueError(f"{court} origin")
+        if block(*oven)["Name"] != "minecraft:furnace":
+            raise ValueError(f"{court} missing furnace")
+        for x, y, z in (work, door, counter):
+            if any(block(x, y+i, z)["Name"] != "minecraft:air" for i in (0, 1)):
+                raise ValueError(f"{court} blocked at {x} {y} {z}")
+        if actor in artisans:
+            v = artisans[actor]
+            if v["job"] != job or tuple(v["lodging"]["rest"][k] for k in "xyz") != bed:
+                raise ValueError(f"{actor} assignment")
+    print(f"PASS {len(workers)} surveyed stations, {len(workers & artisans.keys())} local artisans")
     occupied = set()
     for person in town["residents"]:
         lodging = person.get("lodging")
@@ -102,7 +122,7 @@ def audit(world):
     for dest, count in town["districtReceipts"].items():
         if count < 0 or count % 4 or not any(dest in names for _, names in routes.values()):
             raise ValueError(f"Invalid receipt for {dest}")
-    print(f"PASS {len(rooms)} city buildings, 7 stores, 3 furnaces, {len(occupied)} beds assigned, receipts {town['districtReceipts']}")
+    print(f"PASS {len(rooms)} city buildings, 7 stores, {3+len(furnaces)} furnaces, {len(occupied)} beds assigned, receipts {town['districtReceipts']}")
 
 
 if __name__ == "__main__":

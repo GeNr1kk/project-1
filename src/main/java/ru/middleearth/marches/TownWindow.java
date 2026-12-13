@@ -16,7 +16,7 @@ final class TownWindow extends ChestMenu {
     enum Page {
         HOME("Путеводитель"), ORIGIN("Выбор происхождения"), TRADE("Торговые ряды"),
         TRIPS("Караваны"), SHIP("Отправка груза"), FOUND("Основать поселение"),
-        PEOPLE("Семьи и знакомства"), WORK("Мастера и ремёсла"), COUNCIL("Совет наместника"), DISTRICTS("Кварталы Белого города"), TALK("Разговор"), DISCOVERY("Открытые места");
+        PEOPLE("Семьи и знакомства"), WORK("Мастера и ремёсла"), COUNCIL("Совет наместника"), DISTRICTS("Кварталы Белого города"), COURTS("Ремесленные дворы"), TALK("Разговор"), DISCOVERY("Открытые места");
         final String title;
         Page(String title){this.title=title;}
     }
@@ -271,6 +271,11 @@ final class TownWindow extends ChestMenu {
                     icon(50,Items.CHEST,t.warehouseY==Integer.MIN_VALUE?"Склад рынка":"Склад · "+t.warehouseX+" "+t.warehouseY+" "+t.warehouseZ,null);
                     for(int i=start;i<Math.min(start+9,roster.size());i++)
                         showJob(t,roster.get(i),local,i-start);
+                }
+                case COURTS -> {
+                    var t=MarketCommands.local(player,realm);
+                    require(t.id.equals(MinasBakery.CITY),"Доберитесь до Минас Тирита.");
+                    MinasCourts.draw(this,t);
                 }
                 case DISTRICTS -> MinasDistricts.draw(this,player,MarketCommands.local(player,realm),realm.hour);
                 case COUNCIL -> {

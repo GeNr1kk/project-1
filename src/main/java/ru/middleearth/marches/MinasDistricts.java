@@ -39,7 +39,7 @@ final class MinasDistricts {
     }
     static boolean near(ServerPlayer p){
         for(var w:WARDS)if(w.chest.distToCenterSqr(p.position())<=48*48)return true;
-        return false;
+        return MinasCourts.near(p);
     }
     static void bind(Village city){
         for(var w:WARDS){
@@ -211,6 +211,7 @@ final class MinasDistricts {
             var names=t.residents.stream().filter(v->MinasHomes.home(v)==house).map(v->v.name).toList();
             menu.icon(slot++,Items.RED_BED,house.title()+" · "+names.size()+"/"+house.beds().size()+" · "+String.join(", ",names),null);
         }
+        menu.link(51,TownWindow.Page.COURTS,Items.CRAFTING_TABLE);
         menu.link(47,TownWindow.Page.COUNCIL,Items.BELL);
     }
 }

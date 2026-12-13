@@ -57,10 +57,12 @@ final class MinasHomes {
     }
     static void assign(ServerLevel l,Marches.Ledger d,Town t){
         for(var house:ALL)for(var b:house.beds)releaseEmptyBed(l,b);
+        for(var site:MinasCourts.SITES.values())releaseEmptyBed(l,site.bed());
         var used=new HashSet<BlockPos>();
         var families=new LinkedHashMap<String,List<Resident>>();
         boolean changed=false;
         for(var v:t.residents){
+            if(MinasCourts.SITES.containsKey(v.id))continue;
             if(v.lodging!=null&&v.lodging.bed()){
                 var rest=pos(v.lodging.rest());
                 var house=home(v);

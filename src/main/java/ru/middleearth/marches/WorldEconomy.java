@@ -67,6 +67,9 @@ final class WorldEconomy {
                         t.add(Good.FLOUR,-2); t.add(Good.BREAD,2);
                     }
                 }
+                case "cook" -> {
+                    if(t.get(Good.FLOUR)>=2&&t.get(Good.BREAD)<32){t.add(Good.FLOUR,-2);t.add(Good.BREAD,3);}
+                }
                 case "smith" -> { if(t.get(Good.ORE)>1 && t.get(Good.TOOLS)<80) { t.add(Good.ORE,-1); t.add(Good.TOOLS,1); } }
                 case "builder" -> {
                     if(t.get(Good.WOOD)<100) t.add(Good.WOOD,2);

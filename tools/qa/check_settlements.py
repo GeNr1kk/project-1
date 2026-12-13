@@ -19,6 +19,16 @@ HOMES = {
 }
 
 
+def courts():
+    path = Path(__file__).resolve().parents[2] / "src/main/resources/marches/minas_courts.tsv"
+    for row in path.read_text(encoding="utf8").splitlines():
+        fields = row.split("\t")
+        if len(fields) != 19:
+            raise ValueError(f"Invalid survey row {row}")
+        name, slot, _, job = fields[:4]
+        yield name, f"mt_{name}_{slot}", job, [tuple(map(int, fields[i:i+3])) for i in range(4, 19, 3)]
+
+
 def key(name):
     return UUID(bytes=md5(name.encode("utf8")).digest(), version=3).bytes
 
@@ -44,6 +54,8 @@ def check(world):
         hall = "council" if minas else "market"
         expected = {hall}
         if minas:
+            for court, _, _, _ in courts():
+                expected.update((court, court + "_home"))
             expected.update(["gate", "housing", "bakery", "customs", "smithy", "kitchens", "archive",
                              "hearth", "citadel", "gate_homes", "north_homes", "south_homes", "artisan_homes"])
         elif t.get("meeting"):
@@ -76,6 +88,8 @@ def check(world):
                 rest = person["lodging"]["rest"]
                 pos = tuple(rest[k] for k in "xyz")
                 home = next((k for k, beds in HOMES.items() if pos in beds and k != "artisan_homes"), home)
+            if minas and person["id"].startswith("mt_court_"):
+                home = person["id"][3:].rsplit("_", 1)[0] + "_home"
             if record["home"] not in rooms or rooms[record["home"]]["plan"] != prefix + home:
                 raise ValueError(f"{name} home of {person['id']}")
         total += 1

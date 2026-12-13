@@ -99,7 +99,7 @@ public final class AtlasVillages {
                 beds.add(pos(v.lodging.rest()));
                 if(door==null)door=pos(v.lodging.entrance());
             }
-            if(v.workplace!=null&&v.employer.isEmpty()&&!t.completedSites.containsValue(v.workplace)
+            if(!(defaultHome!=null&&MinasCourts.SITES.containsKey(v.id))&&v.workplace!=null&&v.employer.isEmpty()&&!t.completedSites.containsValue(v.workplace)
                     &&!(t.id.equals(MinasBakery.CITY)&&MinasBakery.STATION.equals(pos(v.workplace))))
                 benches.add(pos(v.workplace));
         }
@@ -125,6 +125,8 @@ public final class AtlasVillages {
             var home=person.homeX!=0&&t.completedSites.containsKey(BuildingUse.HOUSE)?room(t.id,"house"):
                 door!=null&&(person.lodging!=null||defaultHome!=null)?room(t.id,"housing"):market;
             if(defaultHome!=null&&MinasHomes.home(person)!=null)home=room(t.id,MinasHomes.home(person).key());
+            if(defaultHome!=null&&MinasCourts.SITES.containsKey(person.id))
+                home=room(t.id,MinasCourts.SITES.get(person.id).key()+"_home");
             var type=ResourceLocation.parse("marches:"+person.job);
             var record=village.getVillagerRecord(uuid);
             if(record==null)village.addVillager(uuid,type,home);
