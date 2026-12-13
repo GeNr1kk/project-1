@@ -8,7 +8,7 @@ from pathlib import Path
 from check_jobs import read_nbt, sections, xyz
 
 
-def check(world, keys, complete):
+def check(world, keys, complete, require_homes=False):
     saved = read_nbt(gzip.decompress((world / "data/marches_economy.dat").read_bytes()))
     realm = json.loads(saved["data"]["ledger"])
     if realm["dimension"] != "lotr:middle_earth":
@@ -60,7 +60,7 @@ def check(world, keys, complete):
                 else:
                     clear(rest)
                 homes += 1
-            elif complete:
+            elif complete or require_homes:
                 raise ValueError(f"{who} homeless")
             guests += v["lastSupperDay"] == day
             delivered += v["lastDeliveryDay"] == day
@@ -78,5 +78,6 @@ if __name__ == "__main__":
     parser.add_argument("world", type=Path)
     parser.add_argument("towns", nargs="+")
     parser.add_argument("--complete", action="store_true", help="Require lodging and no outstanding parcels")
+    parser.add_argument("--require-homes", action="store_true", help="Require lodging even for workers still delivering goods")
     args = parser.parse_args()
-    check(args.world, args.towns, args.complete)
+    check(args.world, args.towns, args.complete, args.require_homes)

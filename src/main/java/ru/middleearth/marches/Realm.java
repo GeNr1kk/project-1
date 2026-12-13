@@ -10,7 +10,10 @@ final class Realm {
         TOOLS("инструменты", "minecraft:iron_ingot", 12), WOOL("шерсть", "minecraft:white_wool", 6),
         LEATHER("кожа", "minecraft:leather", 8),
         FISH("улов", "minecraft:cod", 6), WINE("красное вино", "lotr:red_wine", 12),
-        LEMBAS("лембас", "lotr:lembas", 12);
+        LEMBAS("лембас", "lotr:lembas", 12),
+        LEAF("трубочное зелье","lotr:pipeweed_leaf",6), ALE("эль","lotr:ale",9);
+        boolean west(){return this==LEAF||this==ALE;}
+        boolean specialty(){return west()||riverGoods();}
         boolean riverGoods(){return this==FISH||this==WINE||this==LEMBAS;}
         final String label, item;
         final int base;
@@ -88,6 +91,8 @@ final class Realm {
         int floodUntil, fairUntil, harvest=0, mine, unrest, truceUntil, beaconUntil, localSupport;
         int bannerY=Integer.MIN_VALUE; boolean riverside, external, fixedCity, cityCache; int warehouseX, warehouseY=Integer.MIN_VALUE, warehouseZ; int lastExchange=-1, restoration, fairStock, mounts;
         Delivery lastDelivery;
+        int westBuilt, westDisabled, brewDue=-1, brewBatch, brewed, sheaves, leaves, westLoads;
+        boolean westSettled;
         int pierFittings, pierDisabled, cellarReady=-1, cellarBatch, fishCaught, wineBottled, lembasBaked, riverLoads;
         int northFittings, northDisabled, northOutput, northReceived, northLoads, northLast=-1;
         long hallFittings;
@@ -112,6 +117,7 @@ final class Realm {
         int socialDay=-1,familyDay=-1;
         Place meeting, inn, innDoor;
         transient long nextSurvey;
+        transient Lodging newWorkshopBed;
         transient List<Place> innSeats;
         Map<BuildingUse,Place> completedSites=new EnumMap<>(BuildingUse.class);
         transient boolean linked;
@@ -123,7 +129,7 @@ final class Realm {
         private Town() {} // Gson applies field defaults to older saves.
         Town(String id,String name,String culture,int x,int z,boolean river) {
             this.id=id; this.name=name; this.culture=culture; ruler=culture; this.x=x; this.z=z; riverside=river;
-            for (Good g:Good.values()) if(!g.riverGoods())add(g,18);
+            for (Good g:Good.values()) if(!g.specialty())add(g,18);
             for (String role: List.of("miller","smith","innkeeper")) wallets.put(role,160);
         }
         int distance(int px,int pz) { return (int)Math.hypot((double)x-px,(double)z-pz); }
@@ -184,7 +190,7 @@ final class Realm {
 
     enum Passage { ROAD, RIVER, ARMY, RELIEF }
     static class Trip {
-        boolean fortSupply, northTrade, riverTrade, fishRoad;
+        boolean fortSupply, northTrade, riverTrade, fishRoad, westTrade;
         int id,start,end,load,guards,price,paid,leg;
         String from,to,owner="",driver,escort="", faction="";
         boolean riskResolved, escorted, atCityGate;
@@ -257,7 +263,10 @@ final class Realm {
             case "rohan" -> new String[]{"Хама","Гарульф","Хильд","Херубранд"};
             case "gondor" -> new String[]{"Дуилин","Барахир","Иорет","Хиргон"};
             case "elven" -> new String[]{"Линдор","Оргалад","Мэриэль","Финлас"};
-            case "east","harad","jungle" -> new String[]{"Фарид","Махир","Ясмин","Рашид"};
+            case "east" -> new String[]{"Ардан","Керим","Сарин","Айла"};
+            case "harad" -> new String[]{"Фарид","Махир","Ясмин","Рашид"};
+            case "jungle" -> new String[]{"Тари","Кай","Нари","Орек"};
+            case "snow" -> new String[]{"Эйрик","Ингри","Торен","Фрейда"};
             default -> new String[]{"Эдрик","Ивор","Алвин","Мара"};
         };
         String[] jobs={"farmer","builder","miller","smith"};

@@ -34,6 +34,7 @@ public final class AtlasVillages {
             for(String kind:KINDS)ids.add(room(town,kind));
             if(FortSupply.CITY.equals(town))for(String kind:Hornburg.ROOMS)ids.add(room(town,kind));
             if(Edoras.CITY.equals(town))for(var kitchen:Edoras.KITCHENS)ids.add(room(town,kitchen.key()));
+            if(WestRoad.town(town))for(String kind:WestMarkets.rooms(town))ids.add(room(town,kind));
             if(RiverTrade.port(town))for(String kind:RiverPorts.rooms(town))ids.add(room(town,kind));
             if(NorthTrade.city(town))for(String kind:NorthMarkets.rooms(town))ids.add(room(town,kind));
             if(Delving.CITY.equals(town))for(String kind:DeepHalls.ROOMS)ids.add(room(town,kind));
@@ -85,6 +86,7 @@ public final class AtlasVillages {
         points.add(point(SpecialPoint.PATH_START_POS,center));
         MinasCity.bindRoom(village,market,t.id+"/market",center,points);
         districts(village,t,market,null);
+        if(WestRoad.town(t.id))WestMarkets.bind(village,t.id);
         if(RiverTrade.port(t.id))RiverPorts.bind(village,t.id);
         if(NorthTrade.city(t.id))NorthMarkets.bind(village,t.id);
         if(Delving.CITY.equals(t.id))DeepHalls.bind(village);

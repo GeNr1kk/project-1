@@ -122,9 +122,25 @@ final class Households {
             }
             if(v.lodging!=null)continue;
             // Spare places in the same guest rooms, or side alcoves in the underground halls.
-            var rooms=beds.isEmpty()?List.of(t.inn==null?center:pos(t.inn)):beds;
+            var rooms=new ArrayList<>(beds);
+            // Workshops on the outskirts can lie outside the central survey.
+            for(var occupant:t.residents){
+                var home=occupant.lodging;
+                if(home==null||!home.bed())continue;
+                var bed=pos(home.rest());
+                if(l.hasChunkAt(bed)&&head(l,bed)&&!rooms.contains(bed))rooms.add(bed);
+            }
+            if(t.inn!=null)rooms.add(pos(t.inn));
+            // Pre-0.10 workshops have a chest on the left and space for bedrolls on the right.
+            if(!t.fixedCity&&t.built>0&&t.warehouseY!=Integer.MIN_VALUE&&house==null){
+                var shelf=new BlockPos(t.warehouseX,t.warehouseY,t.warehouseZ);
+                if(l.hasChunkAt(shelf)&&l.getBlockState(shelf).is(Blocks.CHEST)
+                        &&l.getBlockState(shelf.below()).is(Blocks.SPRUCE_PLANKS))rooms.add(shelf.east());
+            }
+            if(rooms.isEmpty())rooms.add(center);
+            for(var door:doors)if(rooms.size()<8)rooms.add(door);
             for(var room:rooms){
-                var rest=nearby(l,realm,room,4).stream().filter(q->sheltered(l,q)
+                var rest=nearby(l,realm,room,5).stream().filter(q->sheltered(l,q)
                     &&used.stream().noneMatch(p->p.distSqr(q)<4)&&!q.equals(center)
                     &&(t.inn==null||q.distSqr(pos(t.inn))>=4)).findFirst().orElse(null);
                 if(rest==null)continue;

@@ -20,13 +20,15 @@ final class Workplaces {
     static boolean safe(ServerLevel level,BlockPos at){
         if(!level.hasChunkAt(at))return false;
         var floor=level.getBlockState(at.below());
-        return floor.isFaceSturdy(level,at.below(),Direction.UP)&&!floor.is(BlockTags.LEAVES)
+        return (floor.isFaceSturdy(level,at.below(),Direction.UP)||floor.is(Blocks.DIRT_PATH))&&!floor.is(BlockTags.LEAVES)
             &&!floor.is(Blocks.MAGMA_BLOCK)&&floor.getFluidState().isEmpty()
             &&level.getBlockState(at).isAir()&&level.getBlockState(at.above()).isAir();
     }
     private static boolean matches(Profession job,Block b){
         return switch(job){
             case SMITH -> b==Blocks.SMITHING_TABLE||b==Blocks.ANVIL||b==Blocks.BLAST_FURNACE;
+            case GROWER -> b==Blocks.COMPOSTER;
+            case BREWER -> b==Blocks.BREWING_STAND;
             case FARMER -> b==Blocks.COMPOSTER||b==Blocks.HAY_BLOCK;
             case BUILDER -> b==Blocks.CRAFTING_TABLE;
             case MASON,MINER -> b==Blocks.STONECUTTER;
@@ -102,7 +104,14 @@ final class Workplaces {
             for(var v:t.residents)if(v.workplace!=null)used.add(pos(v.workplace));
             if(center==null)center=Scenery.surface(l,t.x,t.z);
             if(center==null||!l.hasChunkAt(center))continue;
-            boolean changed=Households.survey(l,data.realm,t,center);
+            boolean changed=false;
+            if(!minas&&hall==null&&(!safe(l,center)||Scenery.claimed(data.realm,center,null))){
+                var better=MarketSites.nearby(l,data.realm,center);
+                if(better!=null){
+                    center=better;used.add(center);t.meeting=place(center);changed=true;
+                }
+            }
+            changed|=Households.survey(l,data.realm,t,center);
             List<BlockPos> streets=null;
             for(int i=0;i<t.residents.size();i++){
                 var v=t.residents.get(i);
@@ -123,7 +132,7 @@ final class Workplaces {
                 if(v.workplace!=null){
                     var at=pos(v.workplace);
                     if(!l.hasChunkAt(at)||(v.fixture!=null&&!l.hasChunkAt(pos(v.fixture))))continue;
-                    if(!safe(l,at)||(hall!=null&&!Moria.floor(l,at))||(mill!=null&&!mill.equals(v.fixture))
+                    if(!safe(l,at)||Scenery.claimed(data.realm,at,null)||(hall!=null&&!Moria.floor(l,at))||(mill!=null&&!mill.equals(v.fixture))
                             ||(v.fixture!=null&&!v.fixtureBlock.equals(blockId(l,pos(v.fixture))))){
                         used.remove(at);v.leaveWorkplace();changed=true;
                     }
@@ -176,15 +185,15 @@ final class Workplaces {
         // Older villages used the heightmap for spawning. A worker can be trapped on
         // a roof or in a closed room. Try the street before recovering at the market.
         private BlockPos approach(ServerLevel l,Mob mob){
-            if(NorthTrade.city(town.id)||CityCourts.assigned(town,person)||town.id.equals(MinasBakery.CITY)&&plan==Routine.SLEEP&&MinasHomes.home(person)!=null){
-                if(mob.blockPosition().distSqr(at)>2&&++person.stalled>=8&&safe(l,at)){
+            if(WestRoad.town(town.id)||NorthTrade.city(town.id)||CityCourts.assigned(town,person)||town.id.equals(MinasBakery.CITY)&&plan==Routine.SLEEP&&MinasHomes.home(person)!=null){
+                if(++person.stalled>=8&&safe(l,at)){
                     mob.getNavigation().stop();
                     mob.teleportTo(at.getX()+.5,at.getY(),at.getZ()+.5);
                     person.stalled=0;
                 }
                 return at;
             }
-            if(!town.grows()||town.meeting==null)return at;
+            if(town.meeting==null)return at;
             long now=l.getGameTime();
             double distance=mob.blockPosition().distSqr(at);
             if(now-person.lastWalk>40||distance<person.closest){
@@ -192,9 +201,15 @@ final class Workplaces {
             }else person.stalled++;
             person.lastWalk=now;
             if(person.stalled<8)return at;
+            if(person.stalled>=18&&safe(l,at)&&!Scenery.claimed(data.realm,at,null)){
+                mob.getNavigation().stop();
+                mob.teleportTo(at.getX()+.5,at.getY(),at.getZ()+.5);
+                person.stalled=0;person.closest=Double.MAX_VALUE;
+                return at;
+            }
             var street=pos(town.meeting);
             if(!safe(l,street)||mob.blockPosition().distSqr(street)>=24*24)return at;
-            if(person.stalled>=18||mob.getBlockY()>=Math.max(street.getY(),at.getY())+4){
+            if(mob.getBlockY()>=Math.max(street.getY(),at.getY())+4){
                 if(mob.blockPosition().distSqr(street)>4){
                     mob.getNavigation().stop();
                     mob.teleportTo(street.getX()+.5,street.getY(),street.getZ()+.5);
@@ -218,7 +233,7 @@ final class Workplaces {
                 person.activity="Доставка · "+person.parcel.good().label+" ×"+person.parcel.amount();
                 GoodsDelivery.show(l,mob,person.parcel);
             }
-            if(!guest&&(mob.blockPosition().distSqr(at)>2||mob.getBlockY()!=at.getY()
+            if(!guest&&(mob.blockPosition().distSqr(at)>2||Math.abs(mob.getY()-at.getY())>.55
                     ||plan==Routine.WORK&&person.fixture!=null&&mob.blockPosition().distSqr(pos(person.fixture))>4)){
                 if(plan==Routine.SLEEP)person.activity="Идёт домой";
                 if(plan==Routine.SUPPER)person.activity="Идёт в трактир";

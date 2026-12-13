@@ -113,7 +113,9 @@ final class MillenaireTrade {
                 t.add(g,drawn);
                 held-=drawn;
             }
-            int surplus=t.get(g)-forBuilding;
+            int reserve=forBuilding;
+            if(!t.external&&g==Good.BREAD)reserve=Math.max(reserve,t.residents.size());
+            int surplus=t.get(g)-reserve;
             // Only couriers stock the new lines. Keep enough on the market for the next shift.
             if(g==Good.FLOUR||g==Good.TOOLS){
                 if(!t.external&&held>0&&t.get(g)<8)t.add(g,inventory.remove(level,item,Math.min(held,8-t.get(g))));

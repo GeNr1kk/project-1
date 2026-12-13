@@ -41,8 +41,8 @@ def read_nbt(data):
     return value(root)
 
 
-def sections(world, cx, cz):
-    folder = world / "dimensions/lotr/middle_earth/region"
+def sections(world, cx, cz, *, atlas=False):
+    folder = world / ("region" if atlas else "dimensions/lotr/middle_earth/region")
     with (folder / f"r.{cx // 32}.{cz // 32}.mca").open("rb") as region:
         region.seek(4 * (cx % 32 + cz % 32 * 32))
         sector = int.from_bytes(region.read(3), "big")

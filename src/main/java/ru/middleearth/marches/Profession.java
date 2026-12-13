@@ -5,6 +5,8 @@ import static ru.middleearth.marches.Realm.Good.*;
 
 /** The original job remains the hiring and save key. Local trades specialise it. */
 enum Profession {
+    GROWER("Плантатор","Трубочное поле",6,16,null,0,LEAF,10),
+    BREWER("Пивовар","Пивоварня",8,17,GRAIN,10,ALE,10),
     FARMER("Земледелец","Зерновой двор",6,15,null,0,GRAIN,3),
     MINER("Рудокоп","Рудный двор",6,15,null,0,ORE,3),
     MASON("Каменотёс","Каменная мастерская",7,16,null,0,STONE,3),
@@ -25,7 +27,9 @@ enum Profession {
     static Profession of(Town t,Resident v){
         boolean dwarves="dwarves".equals(t.culture);
         return switch(v.job){
-            case "farmer" -> dwarves?MINER:FARMER;
+            case "grower" -> GROWER;
+            case "brewer" -> BREWER;
+            case "farmer" -> dwarves&&!t.grows()?MINER:FARMER;
             case "builder" -> t.fixedCity||dwarves?MASON:BUILDER;
             case "smith" -> SMITH;
             case "cook" -> COOK;
@@ -59,7 +63,7 @@ enum Profession {
     }
     // One supplementary order per resident and economic day. The Minas oven owns its own batches.
     boolean order(Town t,Resident v,int hour){
-        if(v.parcel!=null||this==BAKER||t.external||!v.employer.isEmpty()||!shift(hour)||v.workplace==null
+        if(v.parcel!=null||this==BAKER||this==GROWER||this==BREWER||t.external||!v.employer.isEmpty()||!shift(hour)||v.workplace==null
                 ||v.atWorkHour!=hour||v.lastOrderDay>=hour/24||of(t,v)!=this
                 ||(this==MILLER&&t.grows()&&!t.millOperating)
                 ||(input!=null&&t.get(input)<used)||t.get(output)+made>limit(t))return false;

@@ -45,7 +45,9 @@ final class Regions {
             if(!t.external&&!SettlementAtlas.index().byId().containsKey(t.id)&&!t.regional){
                 t.regional=true;d.setDirty();
             }
+            if(WestRoad.town(t.id)&&!t.westSettled){WestRoad.settle(t);d.setDirty();}
             if(t.regional)AtlasVillages.include(t.id);
+            if(MarketSites.seed(t))d.setDirty();
             if(Society.seed(t))d.setDirty();
         }
     }
@@ -65,6 +67,8 @@ final class Regions {
                     if(!(key.getNamespace().equals("lotr")&&(village||camp)
                             ||key.getNamespace().equals("minecraft")&&kind.startsWith("village_")))continue;
                     var center=entry.getValue().getBoundingBox().getCenter();
+                    var bounds=entry.getValue().getBoundingBox();
+                    if(StaticMap.nearCity(bounds.minX(),bounds.minZ(),bounds.maxX(),bounds.maxZ(),300))continue;
                     String id="region_"+cpos(chunk);
                     var realm=d.realm;
                     if(realm.towns.containsKey(id)||realm.towns.values().stream().anyMatch(t->t.distance(center.getX(),center.getZ())<48))continue;

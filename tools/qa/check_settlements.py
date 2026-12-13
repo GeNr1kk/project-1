@@ -43,6 +43,10 @@ def check(world):
     villages = {v["id"]: v for v in saved}
     if len(villages) != len(saved):
         raise ValueError("Duplicate village ID")
+    survey = Path(__file__).resolve().parents[2] / "src/main/resources/marches/markets.tsv"
+    markets = {row.split()[0] for row in survey.read_text().splitlines() if row and not row.startswith("#")}
+    if len(markets) != 87 or markets - towns.keys():
+        raise ValueError(f"Incomplete market survey {markets - towns.keys()}")
     total = buildings = residents = 0
     for name, t in towns.items():
         if t["external"]:
@@ -54,6 +58,12 @@ def check(world):
         minas = name == "minas_tirith"
         hall = "council" if minas else "market"
         expected = {hall}
+        if name in markets:
+            if not t.get("meeting"):
+                raise ValueError(f"{name} missing surveyed market")
+            if any(p.get("workplace") and not p["employer"] and p["workplace"] not in t["completedSites"].values()
+                   for p in t["residents"]):
+                expected.add("workshop")
         if minas:
             for court, _, _, _ in courts():
                 expected.update((court, court + "_home"))
@@ -63,6 +73,10 @@ def check(world):
             point = struct.pack(">iii", *(t["meeting"][k] for k in "xyz"))
             if v["center"] != point:
                 raise ValueError(f"{name} market position")
+        if name == "hobbiton":
+            expected.update(("wheat_croft", "leaf_garden", "green_tap"))
+        if name == "bree":
+            expected.update(("brewery", "east_road_inn"))
         if name == "dale_city":
             expected.update(("wheat_field", "grain_mill", "grain_depot"))
         if name == "erebor":

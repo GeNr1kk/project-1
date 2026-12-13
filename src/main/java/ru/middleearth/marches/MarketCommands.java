@@ -106,6 +106,7 @@ final class MarketCommands {
             case "" -> menu(p,r);
             case "districts" -> {
                 var city=local(p,r);
+                if(WestRoad.town(city.id)){TownWindow.open(p,TownWindow.Page.WEST);break;}
                 if(RiverTrade.port(city.id)){TownWindow.open(p,TownWindow.Page.RIVER);break;}
                 if(NorthTrade.city(city.id)){TownWindow.open(p,TownWindow.Page.NORTH);break;}
                 require(net.neoforged.fml.ModList.get().isLoaded("millenaire")&&(city.id.equals(MinasBakery.CITY)||city.id.equals(Edoras.CITY)||city.id.equals(FortSupply.CITY)||city.id.equals(Delving.CITY)),
@@ -222,6 +223,7 @@ final class MarketCommands {
             case "send" -> {
                 Town dest=destination(r,a,1); Good g=kind(Good.class,a,2); int n=number(a,3,1,48);
                 Passage mode=kind(Passage.class,a,4);
+                require(!g.west()||WestRoad.town(t.id)&&WestRoad.town(dest.id),"Местные товары возят между Хоббитоном и Бри.");
                 require(!g.riverGoods()||RiverTrade.pair(t,dest),"Речные товары отправляются между двумя пристанями.");
                 require(mode==Passage.ROAD || mode==Passage.RIVER,"Выберите ROAD или RIVER.");
                 require(count(p,Marches.item(g.item))>=n,"Возьмите груз с собой.");

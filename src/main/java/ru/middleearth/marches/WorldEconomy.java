@@ -28,6 +28,7 @@ final class WorldEconomy {
         }
         FortSupply.tick(r);
         RiverTrade.tick(r);
+        WestRoad.tick(r);
         if(r.hour%3==0) for(Town t:r.towns.values()) work(r,t);
         if(r.hour%6==0) {
             NorthTrade.depart(r);
@@ -59,17 +60,28 @@ final class WorldEconomy {
             if(!v.employer.isEmpty()) continue;
             switch(v.job) {
                 case "farmer" -> {
-                    Good g=t.culture.equals("dwarves")?Good.ORE:Good.GRAIN;
+                    Good g=t.culture.equals("dwarves")&&!t.grows()?Good.ORE:Good.GRAIN;
                     if(t.get(g)<(t.granaryOperating?240:180)) t.add(g,Math.max(1,5+t.harvest+t.mine));
                 }
                 case "miller" -> {
                     if(r.localBakeryEnabled && t.id.equals(MinasBakery.CITY)) continue;
-                    if(t.grows() && !t.millOperating) continue;
-                    if(t.get(Good.GRAIN)>=3 && t.get(Good.FLOUR)<100) {
-                        t.add(Good.GRAIN,-3); t.add(Good.FLOUR,3+(t.projects>0?1:0));
+                    if(t.grows()&&!t.millOperating){
+                        // A village must be able to feed the first builders before the mill exists.
+                        if(t.get(Good.BREAD)<12){
+                            int n=Math.min(4,t.get(Good.FLOUR));
+                            t.add(Good.FLOUR,-n);
+                            int hand=Math.min(4-n,t.get(Good.GRAIN));
+                            t.add(Good.GRAIN,-hand);t.add(Good.BREAD,n+hand);
+                        }
+                        continue;
+                    }
+                    int batch=Math.min(t.get(Good.GRAIN),Math.clamp(t.residents.size()/2+1,3,5));
+                    if(batch>=3 && t.get(Good.FLOUR)<100) {
+                        t.add(Good.GRAIN,-batch); t.add(Good.FLOUR,batch+(t.projects>0?1:0));
                     }
                     if(t.get(Good.FLOUR)>=2 && t.get(Good.BREAD)<100) {
-                        t.add(Good.FLOUR,-2); t.add(Good.BREAD,2);
+                        int n=Math.min(t.get(Good.FLOUR),Math.clamp(t.residents.size()/2+1,2,5));
+                        t.add(Good.FLOUR,-n); t.add(Good.BREAD,n);
                     }
                 }
                 case "cook" -> {
@@ -209,7 +221,11 @@ final class WorldEconomy {
             if(Delving.CITY.equals(from.id)||Delving.CITY.equals(to.id)||NorthTrade.pair(from,to)||RiverTrade.pair(from,to))continue;
             if(from==to || r.relations(from.ruler,to.ruler)<0 || inTransit.getOrDefault(from.id,Set.of()).contains(to.id)) continue;
             for(Good g:goods) {
-                if(g.riverGoods())continue;
+                if(g.specialty())continue;
+                if(g==Good.BREAD&&from.get(g)<20)continue;
+                if(from.grows()&&from.get(g)<switch(g){
+                    case WOOD -> 20;case STONE -> 16;case GRAIN -> from.granaryOperating?16:72;default -> 0;
+                })continue;
                 int diff=from.get(g)-to.get(g);
                 if(diff>best && from.get(g)>12 && to.treasury>=8*to.quote(g,0,false,r.hour)) {
                     best=diff; bestFrom=from; bestTo=to; bestGood=g;
@@ -221,6 +237,15 @@ final class WorldEconomy {
     }
     private static void arrive(Realm r,Trip j) {
         Town a=r.towns.get(j.from), b=r.towns.get(j.to);
+        if(j.westTrade){
+            if(!WestRoad.open(r)){
+                a.add(j.good,j.load);b.treasury+=j.paid;
+                if(!j.escort.isEmpty())r.citizen(j.escort).escort="";
+                r.report("Западный тракт закрыт. Груз и оплата возвращены.");
+                return;
+            }
+            b.westLoads++;
+        }
         if(j.riverTrade||j.fishRoad){
             if(j.fishRoad?!a.ruler.equals(b.ruler):!RiverTrade.open(r)){
                 a.add(j.good,j.load);b.treasury+=j.paid;
@@ -267,7 +292,7 @@ final class WorldEconomy {
             c.coins+=pay; b.treasury-=pay; c.escort=""; if(pay>0) c.credit(b,1);
         }
         if(j.leg==0 && j.owner.isEmpty() && r.relations(a.ruler,b.ruler)>=0) {
-            Good back=Arrays.stream(Good.values()).filter(g->!g.riverGoods()&&g!=j.good && b.get(g)>=5 && a.treasury>=5*a.quote(g,0,false,r.hour))
+            Good back=Arrays.stream(Good.values()).filter(g->!g.specialty()&&g!=j.good && b.get(g)>=5 && a.treasury>=5*a.quote(g,0,false,r.hour))
                     .max(Comparator.comparingInt(g->b.get(g)-a.get(g))).orElse(null);
             if(back!=null) { Trip ret=dispatch(r,b,a,back,5,j.kind,"",null); ret.driver=j.driver; ret.leg=1; }
         }

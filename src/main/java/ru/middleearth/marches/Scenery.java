@@ -104,15 +104,23 @@ final class Scenery {
                         var names=List.of("Ива","Торен","Элла","Бран");
                         int i=Math.floorMod(t.built-1,jobs.size());
                         String job=completed!=null && completed.use==BuildingUse.MILL?"miller":jobs.get(i);
-                        t.residents.add(new Resident("r"+(++r.serial),names.get(i),job,t.residents.size()));
+                        var artisan=new Resident("r"+(++r.serial),names.get(i),job,t.residents.size());
+                        artisan.lodging=t.newWorkshopBed;
+                        t.residents.add(artisan);
+                        t.nextSurvey=0;
                         r.report(t.name+": мастерская готова, прибыл новый житель.");
                     }
                     d.setDirty();
                 }
+                if(millenaire&&onAtlas&&WestRoad.town(t.id))WestMarkets.visit(level,d,t);
                 if(millenaire&&onAtlas&&NorthTrade.city(t.id))NorthMarkets.visit(level,d,t);
                 if((onAtlas||t.regional) && millenaire && !t.linked && !t.id.equals(MinasBakery.CITY)){
                     if(t.meeting==null){
                         var place=cityStreet(level,cx,cz);
+                        if(place==null){
+                            var top=surface(level,cx,cz);
+                            if(top!=null)place=MarketSites.nearby(level,r,top);
+                        }
                         if(place!=null){
                             t.meeting=new Place(place.getX(),place.getY(),place.getZ());
                             d.setDirty();
@@ -241,7 +249,7 @@ final class Scenery {
                     courts.schedule(level,d,edoras,v,localHour,actors,duties);
             }
             if(millenaire&&StaticMap.middleEarth(level))DeepHalls.populate(level,d,actors,duties,localHour);
-            reconcile(level,actors,duties);
+            reconcile(level,actors,duties,r);
         }
     }
     static int[] position(Realm r,Trip j,double fraction) {
@@ -273,11 +281,19 @@ final class Scenery {
                 case "cook" -> "gondor_baker";case "innkeeper" -> "gondor_bartender";default -> null;
             };
             case "shire" -> switch(v.job){
-                case "innkeeper" -> "hobbit_bartender";case "builder" -> "hobbit_farmhand";
+                case "grower" -> "hobbit_orcharder";case "innkeeper" -> "hobbit_bartender";case "builder" -> "hobbit_farmhand";
                 case "miller" -> "hobbit_orcharder";default -> null;
             };
+            case "east" -> switch(v.job){
+                case "builder" -> "easterling_mason";case "miller","cook" -> "easterling_baker";
+                case "innkeeper" -> "easterling_bartender";default -> null;
+            };
+            case "harad" -> switch(v.job){
+                case "miller","cook" -> "near_harad_food_trader";case "innkeeper" -> "near_harad_drinks_trader";default -> null;
+            };
+            case "jungle" -> v.job.equals("builder")?"tauredain_farmhand":null;
             case "bree" -> switch(v.job){
-                case "builder" -> "bree_mason";case "miller" -> "bree_baker";case "innkeeper" -> "bree_innkeeper";default -> null;
+                case "brewer" -> "bree_brewer";case "builder" -> "bree_mason";case "miller" -> "bree_baker";case "innkeeper" -> "bree_innkeeper";default -> null;
             };
             default -> null;
         };
@@ -299,14 +315,18 @@ final class Scenery {
     private static String localType(Town t,String job) {
         if(job.equals("captain")) return guardType(t.ruler);
 
+        if(t.id.equals("thranduil_halls"))return job.equals("smith")?"lotr:wood_elf_smith":"lotr:wood_elf";
+        if(t.id.equals("erebor"))return job.equals("smith")?"lotr:dwarf_smith":"lotr:dwarf_miner";
+        if(t.id.equals("dale_city")||t.id.equals("long_lake"))return job.equals("smith")?"lotr:dale_blacksmith":"lotr:dale_man";
         return switch(t.culture) {
+            case "snow"->"lotr:ranger_north";
             case "shire"->"lotr:hobbit_farmer"; case "dwarves"->job.equals("smith")?"lotr:blue_dwarf_smith":"lotr:blue_dwarf_miner";
             case "mordor"->"lotr:mordor_orc"; case "gondor"->switch(job){case "smith"->"lotr:gondor_blacksmith";case "farmer"->"lotr:gondor_farmer";case "builder"->"lotr:gondor_lumberman";case "miller"->"lotr:gondor_baker";default->"lotr:gondor_man";};
             case "rohan"->job.equals("smith")?"lotr:rohan_blacksmith":"lotr:rohan_farmer";
             case "elven"->job.equals("smith")?"lotr:high_elf_smith":"lotr:high_elf";
             case "east"->job.equals("smith")?"lotr:easterling_blacksmith":"lotr:easterling_farmer";
-            case "harad"->job.equals("smith")?"lotr:near_harad_blacksmith":"lotr:gulf_farmer";
-            case "jungle"->job.equals("smith")?"lotr:tauredain_smith":"lotr:tauredain_farmer";
+            case "harad"->job.equals("smith")?"lotr:near_harad_blacksmith":"lotr:near_haradrim";
+            case "jungle"->job.equals("smith")?"lotr:tauredain":"lotr:tauredain_farmer";
             default->job.equals("smith")?"lotr:bree_blacksmith":"lotr:bree_farmer";
         };
     }
@@ -364,8 +384,12 @@ final class Scenery {
             default -> district;
         };
         var site=SettlementAtlas.index().byId().get(marker);
+        if(marker.equals("thranduil_halls"))return "lotr:wood_elf";
+        if(marker.equals("erebor"))return "lotr:dwarf_miner";
+        if(marker.equals("dale_city")||marker.equals("long_lake"))return "lotr:dale_man";
         if(site==null) return "lotr:bree_man";
         return switch(site.style()) {
+            case SNOW -> "lotr:ranger_north";
             case ROHAN -> "lotr:rohan_man";
             case GONDOR -> "lotr:gondor_man";
             case SHIRE -> "lotr:hobbit_farmer";
@@ -373,7 +397,7 @@ final class Scenery {
             case ELVEN -> "lotr:high_elf";
             case SHADOW -> "lotr:mordor_orc";
             case EAST -> "lotr:easterling_farmer";
-            case HARAD -> "lotr:gulf_farmer";
+            case HARAD -> "lotr:near_haradrim";
             case JUNGLE -> "lotr:tauredain_farmer";
             default -> "lotr:bree_man";
         };
@@ -388,7 +412,7 @@ final class Scenery {
                 pos.set(x+offset,y-1,z);
                 if(!level.hasChunkAt(pos))continue;
                 var floor=level.getBlockState(pos);
-                if(!floor.isFaceSturdy(level,pos,net.minecraft.core.Direction.UP) || floor.is(net.minecraft.tags.BlockTags.LEAVES)
+                if((!floor.isFaceSturdy(level,pos,net.minecraft.core.Direction.UP)&&!floor.is(Blocks.DIRT_PATH)) || floor.is(net.minecraft.tags.BlockTags.LEAVES)
                         || floor.is(net.minecraft.tags.BlockTags.LOGS) || floor.is(net.minecraft.tags.BlockTags.STAIRS))continue;
                 pos.move(0,1,0);
                 if(level.getBlockState(pos).isAir() && level.getBlockState(pos.above()).isAir())return pos.immutable();
@@ -398,7 +422,7 @@ final class Scenery {
     static UUID residentId(String town,String key){
         return UUID.nameUUIDFromBytes(("marches:"+town+"/resident/"+key).getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
-    private static void reconcile(ServerLevel level,Map<String,Actor> desired,Map<String,Workplaces.Duty> duties) {
+    private static void reconcile(ServerLevel level,Map<String,Actor> desired,Map<String,Workplaces.Duty> duties,Realm realm) {
         Set<Entity> visible=new HashSet<>();
         for(ServerPlayer p:level.players()) visible.addAll(level.getEntities((Entity)null,p.getBoundingBox().inflate(112,300,112),e->e.getTags().contains("marches_actor")));
         Map<String,Entity> existing=new HashMap<>();
@@ -418,6 +442,15 @@ final class Scenery {
             boolean street=a.key.startsWith("mar_crowd_")||a.key.startsWith("mar_local_")
                     ||town.equals("helms_deep")||town.equals("thranduil_halls")||town.equals("erebor");
             BlockPos at=duty!=null?duty.at():a.anchor!=null?a.anchor:baker?MinasBakery.workplace(level):street?cityStreet(level,a.x,a.z):surface(level,a.x,a.z);
+            if(at==null&&a.key.startsWith("mar_local_")&&duty==null&&a.anchor==null){
+                // Off-shift villagers can have no street at their home offset on steep terrain.
+                var settlement=realm.towns.get(town);
+                if(settlement!=null&&settlement.meeting!=null){
+                    var center=Workplaces.pos(settlement.meeting);
+                    if(level.hasChunkAt(center)&&level.players().stream().anyMatch(p->p.distanceToSqr(center.getCenter())<92*92))
+                        at=MarketSites.nearby(level,realm,center);
+                }
+            }
             if(at==null)continue;
             boolean guide=a.key.startsWith("mar_guide_");
             boolean sentry=a.key.startsWith(Hornburg.PREFIX);
@@ -610,6 +643,14 @@ final class Scenery {
             }
             if(t.villageProject!=null && t.villageProject.use==BuildingUse.MILL) {
                 t.millX=pos.getX()+2; t.millZ=pos.getZ()-1;
+            }
+            t.newWorkshopBed=null;
+            if(t.villageProject==null||t.villageProject.use==BuildingUse.MILL){
+                var bed=Blocks.WHITE_BED.defaultBlockState().setValue(BedBlock.FACING,net.minecraft.core.Direction.SOUTH);
+                var head=pos.offset(3,0,2);
+                l.setBlock(head.north(),bed,2);
+                l.setBlock(head,bed.setValue(BedBlock.PART,net.minecraft.world.level.block.state.properties.BedPart.HEAD),2);
+                if(Households.head(l,head))t.newWorkshopBed=new Lodging(Workplaces.place(pos.offset(2,0,1)),Workplaces.place(head),true);
             }
             l.setBlockAndUpdate(pos.offset(3,0,4),station.defaultBlockState());
             boolean house=t.villageProject!=null&&t.villageProject.use==BuildingUse.HOUSE;

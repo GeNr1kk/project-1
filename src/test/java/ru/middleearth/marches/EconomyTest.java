@@ -346,7 +346,33 @@ public final class EconomyTest {
             "Dale receives four fish and serves two in the same hour");
         System.out.println("PASS river freight, fishing, cellar, shutdown, delivery and reload");
     }
+    static void westRoad(){
+        var r=fresh();
+        r.town("hobbiton","Хоббитон","shire",704,-320,0,0,false);
+        var h=r.towns.get("hobbiton");var b=r.towns.get("bree");
+        b.fixedCity=true;
+        h.add(Good.GRAIN,96);b.add(Good.GRAIN,96);
+        r.hour=8;WestRoad.tick(r);
+        check(h.sheaves==12&&h.leaves==10&&b.residents.size()==6,"first harvest");
+        r.hour=9;WestRoad.tick(r);
+        check(b.brewBatch==10&&b.brewDue==27,"brew begins");
+        r.hour=10;WestRoad.tick(r);WestRoad.tick(r);
+        check(r.trips.stream().filter(j->j.westTrade).count()==1&&h.get(Good.LEAF)==2,"single leaf shipment");
+        var copy=JSON.fromJson(JSON.toJson(r),Realm.class);
+        var inn=copy.towns.get("bree");inn.westDisabled=1;
+        copy.hour=27;WestRoad.tick(copy);
+        check(inn.brewed==0&&inn.residents.size()==6,"broken brewery");
+        inn.westDisabled=0;copy.hour=28;WestRoad.tick(copy);
+        check(inn.brewed==10&&inn.brewBatch==0,"restored brewery");
+        while(copy.hour<168)WorldEconomy.advance(copy);
+        check(inn.westLoads>0&&copy.towns.get("hobbiton").westLoads>0,"two-way commerce");
+        check(inn.fairUntil>copy.hour&&inn.fairStock==8,"Bree market day");
+        check(!inn.grows()&&inn.built==0,"fixed town");
+        System.out.println("PASS Shire harvest, brewing, trade, fairs, staff and reload");
+    }
     public static void main(String[] args) {
+        westRoad();
+        regionalFood();
         riverTrade();
         northTrade();
         delving();
@@ -442,6 +468,27 @@ public final class EconomyTest {
         village.villageProject=null; village.millOperating=true;
         WorldEconomy.planVillage(village,builder,6);
         check(village.villageProject.use==BuildingUse.GRANARY,"grain surplus without a granary");
+    }
+    static void regionalFood() {
+        Realm r=fresh();
+        var cultures=java.util.List.of("shire","bree","rohan","gondor","elven","dwarves","harad","mordor","east","jungle","snow");
+        for(String culture:cultures){
+            String id="farm_"+culture;
+            r.town(id,id,culture,3000,3000,0,0,false);
+            var t=r.towns.get(id);
+            t.atlasVillage=true;
+            t.goods.clear();
+            t.treasury=0;
+            t.goods.put(Good.WOOD,12);
+            t.goods.put(Good.STONE,8);
+        }
+        for(int i=0;i<48;i++)WorldEconomy.advance(r);
+        for(String culture:cultures){
+            var t=r.towns.get("farm_"+culture);
+            check(t.projects==1&&t.villageProject.use==BuildingUse.HOUSE&&t.get(Good.GRAIN)>=32,
+                "recover from food shortage in "+culture);
+        }
+        System.out.println("PASS 11 village cultures recover from empty food stores");
     }
     static void atlasGrowth() {
         Realm r=fresh();

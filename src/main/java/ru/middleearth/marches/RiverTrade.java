@@ -12,6 +12,7 @@ final class RiverTrade {
         return LAKE.equals(a.id)&&NorthTrade.DALE.equals(b.id);
     }
     static boolean market(Town t,Good g){
+        if(g.west())return WestRoad.town(t.id);
         return !g.riverGoods()||port(t.id)||g==FISH&&NorthTrade.DALE.equals(t.id);
     }
     static boolean pair(Town a,Town b){return a!=b&&port(a.id)&&port(b.id);}
