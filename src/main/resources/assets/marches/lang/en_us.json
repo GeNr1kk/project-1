@@ -1,4 +1,7 @@
 {
+  "key.categories.marches": "LOTR+",
+  "key.marches.talents": "Talent tree",
+  "key.marches.magic": "Magic tree",
   "item.marches.flour": "Flour",
   "item.marches.ledger": "Red Book of the Roads",
   "marches.title.access": "Accessibility",

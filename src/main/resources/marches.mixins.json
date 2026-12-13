@@ -6,6 +6,7 @@
   "mixins": [
     "MiddleEarthSeed",
     "GuestRest",
+    "GreyVisits",
     "MinasResidents",
     "HornburgWaypoint",
     "CityBoundary",

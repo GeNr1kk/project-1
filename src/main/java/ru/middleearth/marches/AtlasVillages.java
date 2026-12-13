@@ -19,7 +19,7 @@ public final class AtlasVillages {
         return UUID.nameUUIDFromBytes(("marches:"+town+"/"+part).getBytes(StandardCharsets.UTF_8));
     }
     static VillageId id(String town){return new VillageId(key(town,"city"));}
-    private static BuildingId room(String town,String kind){return new BuildingId(key(town,"building/"+kind));}
+    static BuildingId room(String town,String kind){return new BuildingId(key(town,"building/"+kind));}
     private static final List<String> KINDS=List.of("market","house","mill","granary","inn","warehouse","housing","workshop");
     private static final class Registry {
         static final Map<VillageId,Set<BuildingId>> rooms=new HashMap<>();
@@ -31,6 +31,7 @@ public final class AtlasVillages {
             if(rooms.containsKey(id(town)))return;
             Set<BuildingId> ids=new HashSet<>();
             for(String kind:KINDS)ids.add(room(town,kind));
+            if(Edoras.CITY.equals(town))for(var kitchen:Edoras.KITCHENS)ids.add(room(town,kitchen.key()));
             rooms.put(id(town),ids);
             all.addAll(ids);
         }
@@ -78,6 +79,7 @@ public final class AtlasVillages {
         points.add(point(SpecialPoint.PATH_START_POS,center));
         MinasCity.bindRoom(village,market,t.id+"/market",center,points);
         districts(village,t,market,null);
+        if(Edoras.CITY.equals(t.id))Edoras.bind(village);
         if(fresh)manager.addVillage(village);
         village.markDirty();data.setDirty();t.linked=t.meeting!=null;
     }

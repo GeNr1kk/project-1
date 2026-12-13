@@ -62,6 +62,8 @@ def check(world):
             point = struct.pack(">iii", *(t["meeting"][k] for k in "xyz"))
             if v["center"] != point:
                 raise ValueError(f"{name} market position")
+        if name == "edoras":
+            expected.update(("west", "market_kitchen", "lower", "hill", "east", "outer", "upper"))
         if t.get("inn"):
             expected.add("inn")
         if t["warehouseY"] != -2147483648:

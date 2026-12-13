@@ -57,10 +57,6 @@ public final class LoreScreen extends Screen {
         if(button==0&&overPlate(x,y)){enlarged=true;return true;}
         return super.mouseClicked(x,y,button);
     }
-    @Override public boolean keyPressed(int key,int scan,int modifiers){
-        if(enlarged){enlarged=false;return true;}
-        return super.keyPressed(key,scan,modifiers);
-    }
     private final boolean paths;
     private final ChestMenu menu;
     private final Set<String> learned=new HashSet<>();
@@ -201,6 +197,15 @@ public final class LoreScreen extends Screen {
     }
     @Override public void renderBackground(GuiGraphics g,int x,int y,float delta){}
     @Override public boolean isPauseScreen(){return false;}
+    @Override public boolean keyPressed(int key,int scan,int modifiers){
+        if(enlarged){enlarged=false;return true;}
+        boolean talents=TreeKeys.TALENTS.matches(key,scan);
+        if(talents||TreeKeys.MAGIC.matches(key,scan)){
+            if(talents==paths)onClose();else TreeKeys.request(talents);
+            return true;
+        }
+        return super.keyPressed(key,scan,modifiers);
+    }
     @Override public void onClose(){if(minecraft.player!=null)minecraft.player.closeContainer();}
     private final class Tab extends Button{
         final int index;

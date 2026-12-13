@@ -84,9 +84,12 @@ final class MinasDistricts {
         require(queue(l,d,t,w,inv,w.input),"Склад не принял груз.");
         MarketCommands.remove(p,item,4);
     }
-    private static final String RECEIPT="marches_minas_due";
+    static final String RECEIPT="marches_minas_due";
     private static boolean queue(ServerLevel l,Marches.Ledger d,Town t,Ward w,BuildingInventory inv,Good cargo){
-        if(!(l.getBlockEntity(w.chest) instanceof ChestBlockEntity chest)||!chest.isEmpty())return false;
+        return queueBatch(l,d,t,w.key,w.chest,inv,cargo);
+    }
+    static boolean queueBatch(ServerLevel l,Marches.Ledger d,Town t,String key,BlockPos pos,BuildingInventory inv,Good cargo){
+        if(!(l.getBlockEntity(pos) instanceof ChestBlockEntity chest)||!chest.isEmpty())return false;
         var item=Marches.item(cargo.item);
         int placed=inv.add(l,item,4);
         if(placed!=4){
@@ -96,7 +99,7 @@ final class MinasDistricts {
         int due=d.realm.hour+1;
         chest.getPersistentData().putInt(RECEIPT,due);
         chest.setChanged();
-        t.districtOrders.put(w.key,due);
+        t.districtOrders.put(key,due);
         d.setDirty();
         return true;
     }

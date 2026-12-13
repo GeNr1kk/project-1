@@ -30,7 +30,19 @@ final class Spellcraft {
             ByteBufCodecs.VAR_INT,Cast::spell,ByteBufCodecs.VAR_INT,Cast::face,ByteBufCodecs.VAR_INT,Cast::bonus,Cast::new);
         public Type<Cast> type(){return TYPE;}
     }
+    record OpenTree(boolean paths) implements CustomPacketPayload {
+        static final Type<OpenTree> TYPE=new Type<>(ResourceLocation.parse("marches:open_tree"));
+        static final StreamCodec<RegistryFriendlyByteBuf,OpenTree> CODEC=StreamCodec.composite(
+            ByteBufCodecs.BOOL,OpenTree::paths,OpenTree::new);
+        public Type<OpenTree> type(){return TYPE;}
+    }
     static void network(RegisterPayloadHandlersEvent event){
+        event.registrar("2").playToServer(OpenTree.TYPE,OpenTree.CODEC,(packet,ctx)->ctx.enqueueWork(()->{
+            if(!(ctx.player() instanceof ServerPlayer p)||!p.isAlive()||p.isSleeping()||p.isSpectator())return;
+            if(p.containerMenu!=p.inventoryMenu&&!(p.containerMenu instanceof LoreMenu))return;
+            if(Marches.ledger(p.server).realm.citizen(p.getStringUUID()).choosingOrigin)return;
+            if(packet.paths())LoreMenu.paths(p);else LoreMenu.open(p);
+        }));
         event.registrar("2").playToClient(Cast.TYPE,Cast.CODEC,(packet,ctx)->ctx.enqueueWork(()->FateScreen.receive(packet)));
     }
     private record Pending(Art spell,Check check,int due,Level level,LivingEntity target,boolean enhanced){}

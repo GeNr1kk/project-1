@@ -32,7 +32,10 @@ final class Scenery {
                 if(Society.evening(t,localHour)||changed)d.setDirty();
             }
             boolean millenaire=net.neoforged.fml.ModList.get().isLoaded("millenaire");
-            if(millenaire&&StaticMap.middleEarth(level))MinasDistricts.tick(level,d);
+            if(millenaire&&StaticMap.middleEarth(level)){
+                MinasDistricts.tick(level,d);
+                Edoras.tick(level,d);
+            }
             if(s.getTickCount()%100==0){
                 if(StaticMap.middleEarth(level))Regions.scan(level,d);
                 if(millenaire){

@@ -65,6 +65,7 @@ final class MarketCommands {
         for(var route:Moria.values())if(route.inside(p)&&r.towns.containsKey(route.id))return r.towns.get(route.id);
         if(r.towns.containsKey("helms_deep") && Math.hypot(p.getX()-SettlementAtlas.HORNBURG_X,p.getZ()-SettlementAtlas.HORNBURG_Z)<=64)
             return r.towns.get("helms_deep");
+        if(r.towns.containsKey(Edoras.CITY)&&Edoras.near(p))return r.towns.get(Edoras.CITY);
         Town city=r.towns.get(MinasBakery.CITY);
         if(city!=null && (net.neoforged.fml.ModList.get().isLoaded("millenaire")&&MinasDistricts.near(p) || MinasBakery.STATION.distToCenterSqr(p.getX(),p.getY(),p.getZ())<=24*24 || MinasBakery.GATE.distToCenterSqr(p.getX(),p.getY(),p.getZ())<=24*24)) return city;
         Town t=r.nearest(p.getBlockX(),p.getBlockZ());
@@ -101,8 +102,10 @@ final class MarketCommands {
         switch(a[0]) {
             case "" -> menu(p,r);
             case "districts" -> {
-                require(net.neoforged.fml.ModList.get().isLoaded("millenaire")&&local(p,r).id.equals(MinasBakery.CITY),"Доберитесь до Минас Тирита.");
-                TownWindow.open(p,TownWindow.Page.DISTRICTS);
+                var city=local(p,r);
+                require(net.neoforged.fml.ModList.get().isLoaded("millenaire")&&(city.id.equals(MinasBakery.CITY)||city.id.equals(Edoras.CITY)),
+                    "Доберитесь до Минас Тирита или Эдораса.");
+                TownWindow.open(p,city.id.equals(Edoras.CITY)?TownWindow.Page.HEARTHS:TownWindow.Page.DISTRICTS);
             }
             case "settlements" -> {
                 if(StaticMap.middleEarth(p.serverLevel())&&net.neoforged.fml.ModList.get().isLoaded("millenaire"))
