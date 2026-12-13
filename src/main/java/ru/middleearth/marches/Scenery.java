@@ -207,6 +207,9 @@ final class Scenery {
                 for(var v:city.residents){
                     var job=Profession.of(city,v);
                     if(MinasHomes.home(v)==null||Routine.plan(v,job,localHour)!=Routine.SLEEP)continue;
+                    // Do not spawn a second copy at the market while the household is out of range.
+                    actors.remove("mar_local_"+v.id);
+                    duties.remove("mar_local_"+v.id);
                     var at=Workplaces.pos(v.lodging.entrance());
                     if(!Workplaces.safe(level,at)||!level.hasChunkAt(Workplaces.pos(v.lodging.rest())))continue;
                     add(actors,"local_"+v.id,residentType(city,v),v.name+" · "+role(city,v),at.getX(),at.getZ(),"town_"+city.id);

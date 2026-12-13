@@ -9,8 +9,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** The city ledger owns these actors. A second snapshot in a distant chunk would reuse their UUID. */
 @Mixin(Entity.class)
 abstract class MinasResidents {
-    @Inject(method="shouldBeSaved",at=@At("HEAD"),cancellable=true)
-    private void marchesCityResident(CallbackInfoReturnable<Boolean> result){
+    @Inject(method="save",at=@At("HEAD"),cancellable=true)
+    private void marchesCityResident(net.minecraft.nbt.CompoundTag tag,CallbackInfoReturnable<Boolean> result){
         var entity=(Entity)(Object)this;
         var tags=entity.getTags();
         if(tags.contains("marches_town_minas_tirith")&&tags.contains("marches_actor")
