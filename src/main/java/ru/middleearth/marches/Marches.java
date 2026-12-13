@@ -149,7 +149,8 @@ public final class Marches {
             int id=Integer.parseInt(tag.substring("marches_trip_".length()));
             TownWindow.open(p,TownWindow.Page.TRIPS); return;
         }
-        if(tags.contains("mar_gate_clerk") || tags.stream().anyMatch(t->t.startsWith("mar_leader_"))) TownWindow.open(p,TownWindow.Page.COUNCIL);
+        if(tags.stream().anyMatch(t->t.startsWith(Hornburg.PREFIX)))TownWindow.open(p,TownWindow.Page.GARRISON);
+        else if(tags.contains("mar_gate_clerk") || tags.stream().anyMatch(t->t.startsWith("mar_leader_"))) TownWindow.open(p,TownWindow.Page.COUNCIL);
         else if(tags.stream().anyMatch(t->t.startsWith("mar_merchant_"))) TownWindow.open(p,TownWindow.Page.TRADE);
         else TownWindow.talk(p,e.getTarget());
     }

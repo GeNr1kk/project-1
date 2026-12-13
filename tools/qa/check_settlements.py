@@ -63,6 +63,10 @@ def check(world):
             point = struct.pack(">iii", *(t["meeting"][k] for k in "xyz"))
             if v["center"] != point:
                 raise ValueError(f"{name} market position")
+        guards = 0
+        if name == "helms_deep":
+            guards = min(16, max(0, t["guards"]))
+            expected.update(("west_barracks", "east_barracks", "grain_store", "quartermaster", "watch"))
         if name == "edoras":
             for court, _, _, _ in courts("edoras"):
                 expected.update((court, court + "_home"))
@@ -80,8 +84,13 @@ def check(world):
             if room["plan"] != prefix + kind or room["status"] != "COMPLETE" or room["upgrades_allowed"]:
                 raise ValueError(f"{name} {kind}")
         people = {p["uuid"]: p for p in v["villagers"]}
-        if len(people) != len(t["residents"]) or len(people) != len(v["villagers"]):
+        if len(people) != len(t["residents"]) + guards or len(people) != len(v["villagers"]):
             raise ValueError(f"{name} population")
+        for i in range(guards):
+            guard = people[key(prefix + "resident/mar_local_horn_" + str(i))]
+            barracks = ("west_barracks", "east_barracks")[i % 2]
+            if guard["home"] != key(prefix + "building/" + barracks):
+                raise ValueError(f"{name} guard {i} barracks")
         for person in t["residents"]:
             record = people[key(prefix + "resident/mar_local_" + person["id"])]
             home = hall

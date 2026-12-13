@@ -59,7 +59,9 @@ final class Scenery {
                 boolean onAtlas=site!=null;
                 int cx=t.id.equals("helms_deep")?SettlementAtlas.HORNBURG_X:t.x;
                 int cz=t.id.equals("helms_deep")?SettlementAtlas.HORNBURG_Z:t.z;
-                if(onAtlas) {
+                boolean military=millenaire&&atKeep;
+                if(military)Hornburg.populate(level,d,t,actors);
+                if(onAtlas&&!military) {
                     int pairs=switch(site.plan()) {
                         case CITY, NATIVE, PORT -> 5;
                         case FORT, HALL, GATE -> 3;
@@ -170,7 +172,7 @@ final class Scenery {
                     }
                     add(actors,"local_"+v.id,residentType(t,v),v.name+" · "+title,x,z,"town_"+t.id);
                 }
-                for(int i=0;i<Math.min(4,(t.guards+2)/3);i++) add(actors,"guard_"+t.id+i,guardType(t.ruler),
+                if(!military)for(int i=0;i<Math.min(4,(t.guards+2)/3);i++) add(actors,"guard_"+t.id+i,guardType(t.ruler),
                         "Стража · "+t.ruler,cx+5+i*2,cz-3,"town_"+t.id);
                 if(t.beaconUntil>r.hour) {
                     BlockPos at=surface(level,t.x,t.z);
@@ -299,7 +301,7 @@ final class Scenery {
             default->job.equals("smith")?"lotr:bree_blacksmith":"lotr:bree_farmer";
         };
     }
-    private static String guardType(String faction) {
+    static String guardType(String faction) {
         return switch(faction) {
             case "gondor"->"lotr:gondor_soldier"; case "mordor"->"lotr:mordor_orc"; case "dwarves"->"lotr:blue_dwarf_warrior";
             case "rohan"->"lotr:rohirrim"; case "elven"->"lotr:high_elf_warrior"; case "east"->"lotr:easterling_warrior";
@@ -409,7 +411,8 @@ final class Scenery {
             BlockPos at=duty!=null?duty.at():a.anchor!=null?a.anchor:baker?MinasBakery.workplace(level):street?cityStreet(level,a.x,a.z):surface(level,a.x,a.z);
             if(at==null)continue;
             boolean guide=a.key.startsWith("mar_guide_");
-            if(duty==null&&a.anchor!=null&&!a.key.startsWith("mar_guide_in_")&&!Moria.floor(level,at))continue;
+            boolean sentry=a.key.startsWith(Hornburg.PREFIX);
+            if(!sentry&&duty==null&&a.anchor!=null&&!a.key.startsWith("mar_guide_in_")&&!Moria.floor(level,at))continue;
             Entity e=existing.get(a.key);
             var type=BuiltInRegistries.ENTITY_TYPE.getOptional(ResourceLocation.parse(a.type)).orElse(null);
             if(type==null) continue;
@@ -449,6 +452,7 @@ final class Scenery {
                 if(e.isCustomNameVisible()!=show)e.setCustomNameVisible(show);
             }
             if(e instanceof Mob mob) {
+                if(sentry){Hornburg.duty(level,mob,a);continue;}
                 if(residentId!=null){
                     if(!mob.getTags().contains("marches_attire")||mob.getTags().contains("marches_young")){
                         var home=Marches.ledger(level.getServer()).realm.towns.get(town);

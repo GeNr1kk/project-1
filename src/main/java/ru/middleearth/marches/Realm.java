@@ -85,6 +85,8 @@ final class Realm {
         int floodUntil, fairUntil, harvest=0, mine, unrest, truceUntil, beaconUntil, localSupport;
         int bannerY=Integer.MIN_VALUE; boolean riverside, external, fixedCity, cityCache; int warehouseX, warehouseY=Integer.MIN_VALUE, warehouseZ; int lastExchange=-1, restoration, fairStock, mounts;
         Delivery lastDelivery;
+        boolean fortInitialized;
+        int fortFittings, fortGrain, fortWool, fortShortage, fortShipments, fortLastSupply=-1;
         Batch lastBatch;
         record Dispatch(String source,Good good,int arrival){}
         Map<String,Dispatch> dispatches=new HashMap<>();
@@ -175,6 +177,7 @@ final class Realm {
 
     enum Passage { ROAD, RIVER, ARMY, RELIEF }
     static class Trip {
+        boolean fortSupply;
         int id,start,end,load,guards,price,paid,leg;
         String from,to,owner="",driver,escort="", faction="";
         boolean riskResolved, escorted, atCityGate;

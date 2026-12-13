@@ -14,6 +14,7 @@ abstract class MinasResidents {
         var entity=(Entity)(Object)this;
         var tags=entity.getTags();
         if(tags.contains("marches_actor")&&(tags.contains("marches_town_minas_tirith")
+                ||tags.contains("marches_town_helms_deep")&&tags.stream().anyMatch(k->k.startsWith("mar_local_horn_"))
                 ||tags.contains("marches_town_edoras")&&tags.stream().anyMatch(k->k.startsWith("mar_local_ed_court_")))
                 &&tags.stream().anyMatch(k->k.startsWith("mar_local_"))&&!entity.isVehicle()&&!entity.isPassenger())
             result.setReturnValue(false);

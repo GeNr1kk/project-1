@@ -16,7 +16,7 @@ final class TownWindow extends ChestMenu {
     enum Page {
         HOME("Путеводитель"), ORIGIN("Выбор происхождения"), TRADE("Торговые ряды"),
         TRIPS("Караваны"), SHIP("Отправка груза"), FOUND("Основать поселение"),
-        PEOPLE("Семьи и знакомства"), WORK("Мастера и ремёсла"), COUNCIL("Совет наместника"), DISTRICTS("Кварталы Белого города"), COURTS("Ремесленные дворы"), HEARTHS("Очаги Эдораса"), TALK("Разговор"), DISCOVERY("Открытые места");
+        PEOPLE("Семьи и знакомства"), WORK("Мастера и ремёсла"), COUNCIL("Совет наместника"), DISTRICTS("Кварталы Белого города"), COURTS("Ремесленные дворы"), GARRISON("Гарнизон Хорнбурга"), HEARTHS("Очаги Эдораса"), TALK("Разговор"), DISCOVERY("Открытые места");
         final String title;
         Page(String title){this.title=title;}
     }
@@ -141,7 +141,7 @@ final class TownWindow extends ChestMenu {
         if(p.containerMenu==this){draw();sendAllDataToRemote();}
     }
     @Override public void broadcastChanges() {
-        if(player!=null && player.tickCount%20==0 && (page==Page.WORK || page==Page.TALK || page==Page.TRADE || page==Page.COUNCIL || page==Page.DISTRICTS || page==Page.HEARTHS || page==Page.TRIPS)) draw();
+        if(player!=null && player.tickCount%20==0 && (page==Page.WORK || page==Page.TALK || page==Page.TRADE || page==Page.COUNCIL || page==Page.DISTRICTS || page==Page.GARRISON || page==Page.HEARTHS || page==Page.TRIPS)) draw();
         super.broadcastChanges();
     }
     void draw() {
@@ -272,6 +272,7 @@ final class TownWindow extends ChestMenu {
                     for(int i=start;i<Math.min(start+9,roster.size());i++)
                         showJob(t,roster.get(i),local,i-start);
                 }
+                case GARRISON -> Hornburg.draw(this,player,MarketCommands.local(player,realm),realm);
                 case HEARTHS -> Edoras.draw(this,player,MarketCommands.local(player,realm));
                 case COURTS -> {
                     var t=MarketCommands.local(player,realm);
@@ -284,6 +285,7 @@ final class TownWindow extends ChestMenu {
                     link(33,Page.WORK,Items.SMITHING_TABLE);
                     var t=MarketCommands.local(player,realm);
                     icon(4,Items.WHITE_BANNER,t.name+" · гарнизон "+t.guards,null);
+                    if(t.id.equals(FortSupply.CITY)&&net.neoforged.fml.ModList.get().isLoaded("millenaire"))link(13,Page.GARRISON,Items.SHIELD);
                     if(t.id.equals(Edoras.CITY)&&net.neoforged.fml.ModList.get().isLoaded("millenaire"))link(13,Page.HEARTHS,Items.FURNACE);
                     if(t.id.equals(MinasBakery.CITY)){
                         icon(3,Items.OAK_SIGN,"Главные ворота · приём груза · 78320, 68, 66240",null);

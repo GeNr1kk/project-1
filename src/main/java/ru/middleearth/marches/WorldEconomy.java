@@ -26,6 +26,7 @@ final class WorldEconomy {
                 arrive(r,trip);
             }
         }
+        FortSupply.tick(r);
         if(r.hour%3==0) for(Town t:r.towns.values()) work(r,t);
         if(r.hour%6==0) {
             for(var entry:r.citizens.entrySet()) {
@@ -110,7 +111,7 @@ final class WorldEconomy {
         t.wallets.replaceAll((role,v)->Math.min(1200,v+meals+1));
         t.treasury=Math.min(4800,t.treasury+meals+t.tax);
         if(r.hour%24==0) {
-            t.guards=Math.min(14+t.garrisonBonus,t.guards+1);
+            if(!FortSupply.CITY.equals(t.id))t.guards=Math.min(14+t.garrisonBonus,t.guards+1);
             for(Citizen c:r.citizens.values()) {
                 int share=c.investments.getOrDefault(t.id,0);
                 if(share>0 && meals>0 && t.treasury>=share) { c.coins+=share; t.treasury-=share; }
@@ -208,6 +209,7 @@ final class WorldEconomy {
     }
     private static void arrive(Realm r,Trip j) {
         Town a=r.towns.get(j.from), b=r.towns.get(j.to);
+        if(j.fortSupply){FortSupply.arrive(r,j,a,b);return;}
         if(j.kind==Passage.RELIEF) {
             b.guards+=j.guards; r.report("Подкрепление прибыло в "+b.name+"."); return;
         }

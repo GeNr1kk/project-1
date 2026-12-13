@@ -220,7 +220,34 @@ public final class EconomyTest {
         v.leaveWorkplace();
         check(v.workplace==null&&v.lastOrderDay==3&&v.atWorkHour==-1,"migration clears site only");
     }
+    static void hornburg(){
+        var r=fresh();
+        r.town("edoras","Эдорас","rohan",48704,53568,0,0,false);
+        r.town("helms_deep","Хорнбург","rohan",40890,49141,0,0,false);
+        var a=r.towns.get("edoras");var b=r.towns.get("helms_deep");
+        a.add(Good.GRAIN,40);a.add(Good.WOOL,10);
+        int stock=a.get(Good.GRAIN),money=b.treasury;
+        r.hour=6;FortSupply.tick(r);
+        var grain=r.trips.stream().filter(j->j.fortSupply&&j.good==Good.GRAIN).findFirst().orElseThrow();
+        check(a.get(Good.GRAIN)==stock-grain.load&&b.treasury<money,"fort reserves shipment");
+        r.hour=12;FortSupply.tick(r);
+        check(r.trips.stream().filter(j->j.fortSupply).count()==2,"one convoy per good");
+        var copy=JSON.fromJson(JSON.toJson(r),Realm.class);
+        copy.hour=17;WorldEconomy.advance(copy);
+        var fort=copy.towns.get("helms_deep");
+        check(fort.fortShipments==2&&fort.fortGrain==b.fortGrain+grain.load,"delivery after reload");
+        WorldEconomy.advance(copy);
+        check(fort.fortShipments==2,"delivery once");
+        b.ruler="mordor";
+        for(var j:r.trips)if(j.fortSupply)FortSupply.arrive(r,j,a,b);
+        check(b.fortShipments==0&&a.get(Good.GRAIN)==stock&&b.treasury>=money,"closed route refund");
+        b.fortGrain=b.fortWool=b.fortShortage=0;
+        int guards=b.guards;
+        r.hour=24;FortSupply.tick(r);r.hour=36;FortSupply.tick(r);
+        check(b.guards==guards-1,"two missed shifts");
+    }
     public static void main(String[] args) {
+        hornburg();
         professions();
         household();
         society();

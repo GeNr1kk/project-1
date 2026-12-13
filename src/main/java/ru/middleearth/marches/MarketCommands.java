@@ -103,9 +103,9 @@ final class MarketCommands {
             case "" -> menu(p,r);
             case "districts" -> {
                 var city=local(p,r);
-                require(net.neoforged.fml.ModList.get().isLoaded("millenaire")&&(city.id.equals(MinasBakery.CITY)||city.id.equals(Edoras.CITY)),
-                    "Доберитесь до Минас Тирита или Эдораса.");
-                TownWindow.open(p,city.id.equals(Edoras.CITY)?TownWindow.Page.HEARTHS:TownWindow.Page.DISTRICTS);
+                require(net.neoforged.fml.ModList.get().isLoaded("millenaire")&&(city.id.equals(MinasBakery.CITY)||city.id.equals(Edoras.CITY)||city.id.equals(FortSupply.CITY)),
+                    "Доберитесь до Минас Тирита, Эдораса или Хорнбурга.");
+                TownWindow.open(p,city.id.equals(FortSupply.CITY)?TownWindow.Page.GARRISON:city.id.equals(Edoras.CITY)?TownWindow.Page.HEARTHS:TownWindow.Page.DISTRICTS);
             }
             case "settlements" -> {
                 if(StaticMap.middleEarth(p.serverLevel())&&net.neoforged.fml.ModList.get().isLoaded("millenaire"))
