@@ -86,6 +86,10 @@ final class Realm {
         int bannerY=Integer.MIN_VALUE; boolean riverside, external, fixedCity, cityCache; int warehouseX, warehouseY=Integer.MIN_VALUE, warehouseZ; int lastExchange=-1, restoration, fairStock, mounts;
         Delivery lastDelivery;
         Batch lastBatch;
+        record Dispatch(String source,Good good,int arrival){}
+        Map<String,Dispatch> dispatches=new HashMap<>();
+        Map<String,Integer> districtReceipts=new HashMap<>();
+        Set<String> cityOrders=new HashSet<>();
         int districtShift=-1;
         Map<String,Integer> districtOrders=new HashMap<>(),districtTotals=new HashMap<>();
         VillageProject villageProject;

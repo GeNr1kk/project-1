@@ -200,7 +200,20 @@ final class Scenery {
                             c.companion+" · спутник",p.getBlockX()-2,p.getBlockZ()+1,"companion");
                 }
             }
-            reconcile(level,actors,Workplaces.prepare(level,d,actors,millenaire));
+            var duties=Workplaces.prepare(level,d,actors,millenaire);
+            var city=r.towns.get(MinasBakery.CITY);
+            if(millenaire&&city!=null&&StaticMap.middleEarth(level)){
+                if(s.getTickCount()%100==0)MinasHomes.assign(level,d,city);
+                for(var v:city.residents){
+                    var job=Profession.of(city,v);
+                    if(MinasHomes.home(v)==null||Routine.plan(v,job,localHour)!=Routine.SLEEP)continue;
+                    var at=Workplaces.pos(v.lodging.entrance());
+                    if(!Workplaces.safe(level,at)||!level.hasChunkAt(Workplaces.pos(v.lodging.rest())))continue;
+                    add(actors,"local_"+v.id,residentType(city,v),v.name+" · "+role(city,v),at.getX(),at.getZ(),"town_"+city.id);
+                    duties.put("mar_local_"+v.id,new Workplaces.Duty(d,city,v,job,at,Routine.SLEEP));
+                }
+            }
+            reconcile(level,actors,duties);
         }
     }
     static int[] position(Realm r,Trip j,double fraction) {

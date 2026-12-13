@@ -59,6 +59,7 @@ public final class Marches {
         NeoForge.EVENT_BUS.addListener(HeroProgress::respawn);
         NeoForge.EVENT_BUS.addListener(Marches::fire);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST,Marches::login);
+        NeoForge.EVENT_BUS.addListener(MinasHomes::legacyActor);
         NeoForge.EVENT_BUS.addListener(Scenery::breakBlock);
         NeoForge.EVENT_BUS.addListener(Scenery::placeBlock);
         LogUtils.getLogger().info("Marches {} loaded",ModList.get().getModContainerById("marches").orElseThrow().getModInfo().getVersion());

@@ -49,9 +49,7 @@ final class MinasDistricts {
             if(w.oven!=null)points.add(point(SpecialPoint.FURNACE,w.oven));
             MinasCity.bindRoom(city,w.id,"minas_tirith/"+w.key,w.chest,points);
         }
-        homes(city,"gate_homes",78267,78,66294,78270,78,66294,78272,78,66294);
-        homes(city,"north_homes",78284,74,66088);
-        homes(city,"south_homes",78259,79,66306,78259,79,66308,78259,79,66310);
+        MinasHomes.bind(city);
         homes(city,"artisan_homes",78149,161,66263,78151,161,66263,78153,161,66263);
     }
     private static void homes(Village city,String key,int... coords){
@@ -76,20 +74,20 @@ final class MinasDistricts {
         var t=MarketCommands.local(p,d.realm);
         require(t.id.equals(MinasBakery.CITY)&&w!=Ward.BAKERS&&w.chest.distToCenterSqr(p.position())<=36
                 &&!p.isSpectator(),"Подойдите к складу квартала.");
-        require(!t.districtOrders.containsKey(w.key),"Заказ уже принят.");
+        require(!t.districtOrders.containsKey(w.key)&&!t.dispatches.containsKey(w.key),"Заказ уже принят.");
         var l=p.serverLevel();
         var inv=inventory(l,w);
         require(inv!=null&&l.getBlockEntity(w.chest) instanceof ChestBlockEntity chest
                 &&chest.canOpen(p)&&chest.isEmpty(),"Для заказа нужен свободный склад.");
         var item=Marches.item(w.input.item);
         require(MarketCommands.count(p,item)>=4,"Нужно 4 ед. · "+w.input.label);
-        require(queue(l,d,t,w,inv),"Склад не принял груз.");
+        require(queue(l,d,t,w,inv,w.input),"Склад не принял груз.");
         MarketCommands.remove(p,item,4);
     }
     private static final String RECEIPT="marches_minas_due";
-    private static boolean queue(ServerLevel l,Marches.Ledger d,Town t,Ward w,BuildingInventory inv){
+    private static boolean queue(ServerLevel l,Marches.Ledger d,Town t,Ward w,BuildingInventory inv,Good cargo){
         if(!(l.getBlockEntity(w.chest) instanceof ChestBlockEntity chest)||!chest.isEmpty())return false;
-        var item=Marches.item(w.input.item);
+        var item=Marches.item(cargo.item);
         int placed=inv.add(l,item,4);
         if(placed!=4){
             if(placed>0)inv.remove(l,item,placed);
@@ -110,13 +108,43 @@ final class MinasDistricts {
             if(t.districtOrders.containsKey(w.key)||t.get(w.input)<12||t.get(w.output)>=32)continue;
             var inv=inventory(l,w);
             if(inv!=null&&l.getBlockEntity(w.chest) instanceof ChestBlockEntity chest&&chest.isEmpty()
-                    &&!chest.saveWithoutMetadata(l.registryAccess()).contains("Lock")&&queue(l,d,t,w,inv))
+                    &&!chest.saveWithoutMetadata(l.registryAccess()).contains("Lock")&&queue(l,d,t,w,inv,w.input)){
                 t.add(w.input,-4);
+                t.cityOrders.add(w.key);
+            }
+        }
+    }
+    // A dispatch owns four goods until either the destination chest or the market receives them.
+    private static void dispatch(Town t,Ward source,int hour){
+        var pair=source==Ward.NORTH?List.of(Ward.GATE,Ward.KEEP):List.of(Ward.HOUSES,Ward.SCRIBES);
+        for(int i=0;i<2;i++){
+            var dest=pair.get((t.districtTotals.getOrDefault(source.key,0)/4+i)%2);
+            if(t.dispatches.containsKey(dest.key)||t.districtOrders.containsKey(dest.key))continue;
+            t.dispatches.put(dest.key,new Town.Dispatch(source.key,source.output,hour+1));
+            return;
+        }
+        t.add(source.output,4);
+    }
+    private static void receive(ServerLevel l,Marches.Ledger d,Town t){
+        for(var w:WARDS){
+            var trip=t.dispatches.get(w.key);
+            if(trip==null||d.realm.hour<trip.arrival()||t.districtOrders.containsKey(w.key))continue;
+            if(d.realm.hour-trip.arrival()>=12){
+                t.add(trip.good(),4);
+                t.dispatches.remove(w.key);
+                d.setDirty();
+                continue;
+            }
+            var inv=inventory(l,w);
+            if(inv!=null&&l.getBlockEntity(w.chest) instanceof ChestBlockEntity chest&&chest.isEmpty()
+                    &&!chest.saveWithoutMetadata(l.registryAccess()).contains("Lock"))
+                queue(l,d,t,w,inv,trip.good());
         }
     }
     static void tick(ServerLevel l,Marches.Ledger d){
         var t=d.realm.towns.get(MinasBakery.CITY);
         if(t==null)return;
+        if(!t.dispatches.isEmpty())receive(l,d,t);
         shift(l,d,t);
         if(t.districtOrders.isEmpty())return;
         for(var w:WARDS){
@@ -124,7 +152,9 @@ final class MinasDistricts {
             if(w==Ward.BAKERS||due==null||due>d.realm.hour||!l.hasChunkAt(w.chest)
                     ||w.oven!=null&&!l.hasChunkAt(w.oven))continue;
             var inv=inventory(l,w);
-            var item=Marches.item(w.input.item);
+            var trip=t.dispatches.remove(w.key);
+            boolean automatic=t.cityOrders.remove(w.key);
+            var item=Marches.item((trip==null?w.input:trip.good()).item);
             // Never substitute unrelated goods if the consignment was moved or the chest replaced.
             if(inv!=null&&l.getBlockEntity(w.chest) instanceof ChestBlockEntity chest
                     &&chest.getPersistentData().getInt(RECEIPT)==due
@@ -132,9 +162,12 @@ final class MinasDistricts {
                     &&chest.getItem(0).getCount()==4){
                 int used=inv.remove(l,item,4);
                 if(used>0){
-                    t.add(w.output,used);
-                    t.districtTotals.merge(w.key,used,Integer::sum);
-                    d.realm.report(w.title+" · на рынок поступило "+used+" ед. · "+w.output.label);
+                    var goods=trip==null?w.output:trip.good();
+                    if(automatic&&used==4)dispatch(t,w,d.realm.hour);
+                    else t.add(goods,used);
+                    if(trip!=null)t.districtReceipts.merge(w.key,used,Integer::sum);
+                    else t.districtTotals.merge(w.key,used,Integer::sum);
+                    d.realm.report(w.title+" · обработано "+used+" ед. · "+goods.label);
                 }
             }
             if(l.getBlockEntity(w.chest) instanceof ChestBlockEntity chest){
@@ -151,10 +184,12 @@ final class MinasDistricts {
         menu.icon(4,Items.WHITE_BANNER,"Минас Тирит · семь кварталов",null);
         for(var w:WARDS){
             int col=1+w.ordinal();
+            var transit=t.dispatches.get(w.key);
             var inv=inventory(l,w);
+            var cargo=transit==null?w.input:transit.good();
             String stock=!l.hasChunkAt(w.chest)?"вдали":inv==null?"недоступен":
-                "в наличии "+inv.getCount(l,Marches.item(w.input.item));
-            menu.icon(9+col,Marches.item(w.input.item),w.title+" · "+w.input.label+" · "+stock,null);
+                "в наличии "+inv.getCount(l,Marches.item(cargo.item));
+            menu.icon(9+col,Marches.item(cargo.item),w.title+" · "+cargo.label+" · "+stock,null);
             menu.icon(18+col,Items.COMPASS,w.chest.toShortString()+" · "+
                 (int)Math.sqrt(w.chest.distToCenterSqr(player.position()))+" м",null);
             if(w==Ward.BAKERS){
@@ -163,9 +198,18 @@ final class MinasDistricts {
                 continue;
             }
             var due=t.districtOrders.get(w.key);
-            menu.icon(27+col,Items.CHEST,due==null?"Передать 4 ед. · "+w.input.label+" → "+w.output.label+" · 1 ч":
+            if(transit!=null){
+                String from=transit.source().equals(Ward.NORTH.key)?Ward.NORTH.title:Ward.SOUTH.title;
+                menu.icon(27+col,Items.CHEST_MINECART,from+" → "+w.title+" · "+cargo.label+" ×4 · "+
+                    (due==null?"в пути":"разгрузка"),null);
+            }else menu.icon(27+col,Items.CHEST,due==null?"Передать 4 ед. · "+w.input.label+" → "+w.output.label+" · 1 ч":
                 "Заказ принят · осталось часов "+Math.max(0,due-hour),due==null?()->submit(player,w):null);
-            menu.icon(36+col,Marches.item(w.output.item),"На рынок · "+w.output.label+" ×"+t.districtTotals.getOrDefault(w.key,0),null);
+            menu.icon(36+col,Marches.item(w.output.item),"Обработано · "+w.output.label+" ×"+t.districtTotals.getOrDefault(w.key,0)+" · получено из кварталов "+t.districtReceipts.getOrDefault(w.key,0),null);
+        }
+        int slot=0;
+        for(var house:MinasHomes.ALL){
+            var names=t.residents.stream().filter(v->MinasHomes.home(v)==house).map(v->v.name).toList();
+            menu.icon(slot++,Items.RED_BED,house.title()+" · "+names.size()+"/"+house.beds().size()+" · "+String.join(", ",names),null);
         }
         menu.link(47,TownWindow.Page.COUNCIL,Items.BELL);
     }

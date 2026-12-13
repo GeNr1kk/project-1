@@ -15,13 +15,13 @@ import static ru.middleearth.marches.Workplaces.*;
 
 /** Read existing rooms, including the three beds built for a new family. */
 final class Households {
-    private static boolean head(ServerLevel l,BlockPos p){
+    static boolean head(ServerLevel l,BlockPos p){
         var state=l.getBlockState(p);
         if(!(state.getBlock() instanceof BedBlock)||state.getValue(BedBlock.PART)!=BedPart.HEAD)return false;
         var foot=p.relative(state.getValue(BedBlock.FACING).getOpposite());
         return l.hasChunkAt(foot)&&l.getBlockState(foot).is(state.getBlock())&&l.getBlockState(p.above()).isAir();
     }
-    private static boolean reserved(ServerLevel l,Realm r,BlockPos p){
+    static boolean reserved(ServerLevel l,Realm r,BlockPos p){
         return Scenery.claimed(r,p,null)||l.players().stream().anyMatch(player->
             l.dimension().equals(player.getRespawnDimension())&&player.getRespawnPosition()!=null
             &&player.getRespawnPosition().distSqr(p)<=1);

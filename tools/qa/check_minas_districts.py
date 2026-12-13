@@ -3,11 +3,12 @@ import argparse
 import gzip
 import json
 import struct
+import zlib
 from functools import lru_cache
 from pathlib import Path
 
 from check_jobs import read_nbt, sections
-from check_settlements import key, check
+from check_settlements import HOMES, key, check
 
 STORES = {
     "customs": (78270, 69, 66282), "smithy": (78286, 69, 66088),
@@ -15,12 +16,36 @@ STORES = {
     "hearth": (78148, 154, 66263), "bakery": (78002, 189, 66129),
     "citadel": (77757, 250, 66249),
 }
-HOMES = {
-    "gate_homes": [(x, 78, 66294) for x in (78267, 78270, 78272)],
-    "north_homes": [(78284, 74, 66088)],
-    "south_homes": [(78259, 79, z) for z in (66306, 66308, 66310)],
-    "artisan_homes": [(x, 161, 66263) for x in (78149, 78151, 78153)],
-}
+
+
+def check_copies(world, town):
+    """Check legacy resident UUIDs in the region files spanning city quarters."""
+    expected = {key("marches:minas_tirith/resident/mar_local_" + v["id"]): v["id"] for v in town["residents"]}
+    seen = set()
+    folder = world / "dimensions/lotr/middle_earth/entities"
+    for path in folder.glob("r.15[123].12[89].mca"):
+        raw = path.read_bytes()
+        for i in range(1024):
+            offset = int.from_bytes(raw[4*i:4*i+3], "big") * 4096
+            if not offset:
+                continue
+            size = int.from_bytes(raw[offset:offset+4], "big")
+            codec = raw[offset+4]
+            if codec & 128:
+                rx, rz = map(int, path.stem.split(".")[1:])
+                compressed = (folder / f"c.{rx*32+i%32}.{rz*32+i//32}.mcc").read_bytes()
+            else:
+                compressed = raw[offset+5:offset+4+size]
+            data = {1: gzip.decompress, 2: zlib.decompress, 3: bytes}[codec & 127](compressed)
+            if b"mar_local_" not in data:
+                continue
+            for entity in read_nbt(data)["Entities"]:
+                uid = entity.get("UUID")
+                if uid in expected:
+                    if uid in seen:
+                        raise ValueError(f"Duplicate saved resident {expected[uid]}")
+                    seen.add(uid)
+    print(f"Saved actor snapshots remaining: {len(seen)}")
 
 
 def audit(world):
@@ -58,7 +83,26 @@ def audit(world):
     for field in ("districtOrders", "districtTotals"):
         if not set(town[field]) <= STORES.keys() - {"bakery"} or any(n < 0 for n in town[field].values()):
             raise ValueError(field)
-    print(f"PASS {len(rooms)} city buildings, 7 stores, 3 furnaces, 10 beds, totals {town['districtTotals']}")
+    check_copies(world, town)
+    occupied = set()
+    for person in town["residents"]:
+        lodging = person.get("lodging")
+        if not lodging or not lodging["bed"]:
+            continue
+        pos = tuple(lodging["rest"][k] for k in "xyz")
+        x, y, z = pos
+        if pos in occupied or not block(*pos)["Name"].endswith("_bed") or block(x, y+1, z)["Name"] != "minecraft:air":
+            raise ValueError(f"Invalid bed at {pos}")
+        occupied.add(pos)
+    routes = {"smithy": ("TOOLS", {"customs", "citadel"}), "kitchens": ("BREAD", {"hearth", "archive"})}
+    for dest, trip in town["dispatches"].items():
+        good, destinations = routes[trip["source"]]
+        if dest not in destinations or good != trip["good"] or trip["arrival"] < 0:
+            raise ValueError(f"Invalid shipment to {dest}")
+    for dest, count in town["districtReceipts"].items():
+        if count < 0 or count % 4 or not any(dest in names for _, names in routes.values()):
+            raise ValueError(f"Invalid receipt for {dest}")
+    print(f"PASS {len(rooms)} city buildings, 7 stores, 3 furnaces, {len(occupied)} beds assigned, receipts {town['districtReceipts']}")
 
 
 if __name__ == "__main__":

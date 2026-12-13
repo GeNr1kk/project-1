@@ -10,6 +10,15 @@ from hashlib import md5
 from check_jobs import read_nbt
 
 
+HOMES = {
+    "housing": [(x, 195, 66123) for x in (78001, 78005, 78007)],
+    "gate_homes": [(x, 78, 66294) for x in (78267, 78270, 78272)],
+    "north_homes": [(78284, 74, 66088)],
+    "south_homes": [(x, 78, 66307) for x in (78242, 78240, 78237)],
+    "artisan_homes": [(x, 161, 66263) for x in (78149, 78151, 78153)],
+}
+
+
 def key(name):
     return UUID(bytes=md5(name.encode("utf8")).digest(), version=3).bytes
 
@@ -63,6 +72,10 @@ def check(world):
                 home = "house"
             elif minas or person.get("lodging"):
                 home = "housing"
+            if minas and (person.get("lodging") or {}).get("bed"):
+                rest = person["lodging"]["rest"]
+                pos = tuple(rest[k] for k in "xyz")
+                home = next((k for k, beds in HOMES.items() if pos in beds and k != "artisan_homes"), home)
             if record["home"] not in rooms or rooms[record["home"]]["plan"] != prefix + home:
                 raise ValueError(f"{name} home of {person['id']}")
         total += 1

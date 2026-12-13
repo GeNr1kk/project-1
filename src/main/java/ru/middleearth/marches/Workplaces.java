@@ -175,6 +175,14 @@ final class Workplaces {
         // Older villages used the heightmap for spawning. A worker can be trapped on
         // a roof or in a closed room. Try the street before recovering at the market.
         private BlockPos approach(ServerLevel l,Mob mob){
+            if(plan==Routine.SLEEP&&town.id.equals(MinasBakery.CITY)&&MinasHomes.home(person)!=null){
+                if(mob.blockPosition().distSqr(at)>2&&++person.stalled>=8&&safe(l,at)){
+                    mob.getNavigation().stop();
+                    mob.teleportTo(at.getX()+.5,at.getY(),at.getZ()+.5);
+                    person.stalled=0;
+                }
+                return at;
+            }
             if(!town.grows()||town.meeting==null)return at;
             long now=l.getGameTime();
             double distance=mob.blockPosition().distSqr(at);

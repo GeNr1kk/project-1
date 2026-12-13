@@ -104,7 +104,7 @@ public final class AtlasVillages {
                 benches.add(pos(v.workplace));
         }
         if(beds.isEmpty()&&defaultHome!=null)beds.add(defaultHome);
-        if(door!=null)MinasCity.bindRoom(village,room(t.id,"housing"),t.id+"/housing",door,
+        if(door!=null&&defaultHome==null)MinasCity.bindRoom(village,room(t.id,"housing"),t.id+"/housing",door,
             beds.stream().map(p->point(SpecialPoint.SLEEPING_POS,p)).toList());
         if(!benches.isEmpty())MinasCity.bindRoom(village,room(t.id,"workshop"),t.id+"/workshop",benches.getFirst(),
             benches.stream().map(p->point(SpecialPoint.CRAFTING_POS,p)).toList());
@@ -124,6 +124,7 @@ public final class AtlasVillages {
             current.add(uuid);
             var home=person.homeX!=0&&t.completedSites.containsKey(BuildingUse.HOUSE)?room(t.id,"house"):
                 door!=null&&(person.lodging!=null||defaultHome!=null)?room(t.id,"housing"):market;
+            if(defaultHome!=null&&MinasHomes.home(person)!=null)home=room(t.id,MinasHomes.home(person).key());
             var type=ResourceLocation.parse("marches:"+person.job);
             var record=village.getVillagerRecord(uuid);
             if(record==null)village.addVillager(uuid,type,home);
