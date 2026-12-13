@@ -27,6 +27,7 @@ final class WorldEconomy {
             }
         }
         FortSupply.tick(r);
+        RiverTrade.tick(r);
         if(r.hour%3==0) for(Town t:r.towns.values()) work(r,t);
         if(r.hour%6==0) {
             NorthTrade.depart(r);
@@ -110,6 +111,10 @@ final class WorldEconomy {
             }
         }
         // Local households buy their meals from the inn; merchants receive daily operating income.
+        if(NorthTrade.DALE.equals(t.id)&&t.get(Good.FISH)>0){
+            int fish=Math.min(t.get(Good.FISH),Math.max(1,t.residents.size()/2));
+            t.add(Good.FISH,-fish);t.mealsServed+=fish;
+        }
         int meals=Delving.CITY.equals(t.id)&&r.hour%24!=18?0:Routine.meals(t);
         t.wallets.replaceAll((role,v)->Math.min(1200,v+meals+1));
         t.treasury=Math.min(4800,t.treasury+meals+t.tax);
@@ -201,9 +206,10 @@ final class WorldEconomy {
         for(Trip j:r.trips) inTransit.computeIfAbsent(j.from,key->new HashSet<>()).add(j.to);
         Good[] goods=Good.values();
         for(Town from:r.towns.values()) for(Town to:r.towns.values()) {
-            if(Delving.CITY.equals(from.id)||Delving.CITY.equals(to.id)||NorthTrade.pair(from,to))continue;
+            if(Delving.CITY.equals(from.id)||Delving.CITY.equals(to.id)||NorthTrade.pair(from,to)||RiverTrade.pair(from,to))continue;
             if(from==to || r.relations(from.ruler,to.ruler)<0 || inTransit.getOrDefault(from.id,Set.of()).contains(to.id)) continue;
             for(Good g:goods) {
+                if(g.riverGoods())continue;
                 int diff=from.get(g)-to.get(g);
                 if(diff>best && from.get(g)>12 && to.treasury>=8*to.quote(g,0,false,r.hour)) {
                     best=diff; bestFrom=from; bestTo=to; bestGood=g;
@@ -215,6 +221,15 @@ final class WorldEconomy {
     }
     private static void arrive(Realm r,Trip j) {
         Town a=r.towns.get(j.from), b=r.towns.get(j.to);
+        if(j.riverTrade||j.fishRoad){
+            if(j.fishRoad?!a.ruler.equals(b.ruler):!RiverTrade.open(r)){
+                a.add(j.good,j.load);b.treasury+=j.paid;
+                if(!j.escort.isEmpty())r.citizen(j.escort).escort="";
+                r.report("Речная торговля остановлена. Груз возвращён в "+a.name+".");
+                return;
+            }
+            if(j.riverTrade)b.riverLoads++;
+        }
         if(j.northTrade){
             if(!NorthTrade.open(r)){
                 a.add(j.good,j.load);b.treasury+=j.paid;
@@ -252,7 +267,7 @@ final class WorldEconomy {
             c.coins+=pay; b.treasury-=pay; c.escort=""; if(pay>0) c.credit(b,1);
         }
         if(j.leg==0 && j.owner.isEmpty() && r.relations(a.ruler,b.ruler)>=0) {
-            Good back=Arrays.stream(Good.values()).filter(g->g!=j.good && b.get(g)>=5 && a.treasury>=5*a.quote(g,0,false,r.hour))
+            Good back=Arrays.stream(Good.values()).filter(g->!g.riverGoods()&&g!=j.good && b.get(g)>=5 && a.treasury>=5*a.quote(g,0,false,r.hour))
                     .max(Comparator.comparingInt(g->b.get(g)-a.get(g))).orElse(null);
             if(back!=null) { Trip ret=dispatch(r,b,a,back,5,j.kind,"",null); ret.driver=j.driver; ret.leg=1; }
         }

@@ -34,6 +34,7 @@ public final class AtlasVillages {
             for(String kind:KINDS)ids.add(room(town,kind));
             if(FortSupply.CITY.equals(town))for(String kind:Hornburg.ROOMS)ids.add(room(town,kind));
             if(Edoras.CITY.equals(town))for(var kitchen:Edoras.KITCHENS)ids.add(room(town,kitchen.key()));
+            if(RiverTrade.port(town))for(String kind:RiverPorts.rooms(town))ids.add(room(town,kind));
             if(NorthTrade.city(town))for(String kind:NorthMarkets.rooms(town))ids.add(room(town,kind));
             if(Delving.CITY.equals(town))for(String kind:DeepHalls.ROOMS)ids.add(room(town,kind));
             if(Edoras.CITY.equals(town))ids.addAll(CityCourts.EDORAS.buildings);
@@ -57,7 +58,7 @@ public final class AtlasVillages {
                 t.regional=true;include(t.id);data.setDirty();
             }
             var v=manager.getVillage(id(t.id));
-            if(v!=null&&v.getVillagerRecords().size()==t.residents.size()+Hornburg.count(t)&&
+            if(v!=null&&v.getVillagerRecords().size()==t.residents.size()+Hornburg.count(t)+RiverPorts.count(t)&&
                     (t.linked||t.meeting==null&&!t.id.equals(MinasBakery.CITY)))continue;
             if(t.id.equals(MinasBakery.CITY))MinasCity.register(level,t);
             else sync(level,t);
@@ -84,6 +85,7 @@ public final class AtlasVillages {
         points.add(point(SpecialPoint.PATH_START_POS,center));
         MinasCity.bindRoom(village,market,t.id+"/market",center,points);
         districts(village,t,market,null);
+        if(RiverTrade.port(t.id))RiverPorts.bind(village,t.id);
         if(NorthTrade.city(t.id))NorthMarkets.bind(village,t.id);
         if(Delving.CITY.equals(t.id))DeepHalls.bind(village);
         if(FortSupply.CITY.equals(t.id))Hornburg.bind(village);
@@ -148,6 +150,7 @@ public final class AtlasVillages {
             }
         }
         Hornburg.roster(village,t,current);
+        RiverPorts.roster(village,t,current);
         for(var uuid:List.copyOf(village.getVillagerRecords().keySet()))
             if(!current.contains(uuid))village.removeVillagerRecord(uuid);
     }
@@ -164,7 +167,7 @@ public final class AtlasVillages {
             if(t.linked)resolved++;
             buildings+=v.getBuildings().size();
             if(!v.getCultureId().equals(ResourceLocation.parse("marches:"+t.culture))||v.getTownhall()==null
-                    ||v.getVillagerRecords().size()!=t.residents.size()+Hornburg.count(t))errors++;
+                    ||v.getVillagerRecords().size()!=t.residents.size()+Hornburg.count(t)+RiverPorts.count(t))errors++;
             if(t.warehouseY!=Integer.MIN_VALUE){
                 var b=warehouse(v,t);
                 if(b!=null&&b.getInventory()!=null&&b.getInventory().getChestPositions()

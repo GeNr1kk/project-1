@@ -70,6 +70,9 @@ def check(world):
         if name == "khazad_dum":
             expected.update(("north_hall", "south_hall", "iron_mine", "stone_mine", "west_forge",
                              "east_forge", "kitchen", "ore_depot", "timber_depot", "food_depot"))
+        piers = {"long_lake": ("fishery", "smokehouse", "lake_quay"),
+                 "thranduil_halls": ("wine_cellar", "waybread", "forest_quay")}.get(name, ())
+        expected.update(piers)
         guards = 0
         if name == "helms_deep":
             guards = min(16, max(0, t["guards"]))
@@ -91,8 +94,12 @@ def check(world):
             if room["plan"] != prefix + kind or room["status"] != "COMPLETE" or room["upgrades_allowed"]:
                 raise ValueError(f"{name} {kind}")
         people = {p["uuid"]: p for p in v["villagers"]}
-        if len(people) != len(t["residents"]) + guards or len(people) != len(v["villagers"]):
+        if len(people) != len(t["residents"]) + guards + len(piers) or len(people) != len(v["villagers"]):
             raise ValueError(f"{name} population")
+        for i, pier in enumerate(piers):
+            worker = people[key(prefix + f"resident/mar_local_wharf_{name}_{i}")]
+            if worker["home"] != key(prefix + "building/" + pier):
+                raise ValueError(f"{name} river worker {i}")
         for i in range(guards):
             guard = people[key(prefix + "resident/mar_local_horn_" + str(i))]
             barracks = ("west_barracks", "east_barracks")[i % 2]

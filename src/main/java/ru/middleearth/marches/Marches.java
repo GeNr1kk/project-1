@@ -131,6 +131,7 @@ public final class Marches {
         for(var level:server.getAllLevels()) if(StaticMap.middleEarth(level)) {
             var data=ledger(server);
             Regions.load(level,data);
+            RiverPorts.register(data);
             MillenaireTrade.discoverAll(level,data);
             var town=data.realm.towns.get(MinasBakery.CITY);
             if(town!=null){CityCourts.MINAS.settle(data,town);MinasCity.register(level,town);}
@@ -149,7 +150,8 @@ public final class Marches {
             int id=Integer.parseInt(tag.substring("marches_trip_".length()));
             TownWindow.open(p,TownWindow.Page.TRIPS); return;
         }
-        if(tags.stream().anyMatch(t->t.startsWith("mar_guide_lift_")))TownWindow.open(p,TownWindow.Page.DEPTHS);
+        if(tags.stream().anyMatch(t->t.startsWith("mar_local_wharf_")))TownWindow.open(p,TownWindow.Page.RIVER);
+        else if(tags.stream().anyMatch(t->t.startsWith("mar_guide_lift_")))TownWindow.open(p,TownWindow.Page.DEPTHS);
         else if(tags.stream().anyMatch(t->t.startsWith(Hornburg.PREFIX)))TownWindow.open(p,TownWindow.Page.GARRISON);
         else if(tags.contains("mar_gate_clerk") || tags.stream().anyMatch(t->t.startsWith("mar_leader_"))) TownWindow.open(p,TownWindow.Page.COUNCIL);
         else if(tags.stream().anyMatch(t->t.startsWith("mar_merchant_"))) TownWindow.open(p,TownWindow.Page.TRADE);

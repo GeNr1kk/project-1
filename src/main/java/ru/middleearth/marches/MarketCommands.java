@@ -62,6 +62,8 @@ final class MarketCommands {
     static boolean here(ServerPlayer p,Realm r) { return p.serverLevel().dimension().location().toString().equals(r.dimension); }
     static Town local(ServerPlayer p,Realm r) {
         require(here(p,r),"Действие доступно в "+r.dimension+".");
+        for(var id:List.of(RiverTrade.LAKE,RiverTrade.FOREST))
+            if(r.towns.containsKey(id)&&RiverPorts.near(p,id))return r.towns.get(id);
         if(DeepHalls.inside(p)&&r.towns.containsKey(Delving.CITY))return r.towns.get(Delving.CITY);
         for(var route:Moria.values())if(route.inside(p)&&r.towns.containsKey(route.id))return r.towns.get(route.id);
         if(r.towns.containsKey("helms_deep") && Math.hypot(p.getX()-SettlementAtlas.HORNBURG_X,p.getZ()-SettlementAtlas.HORNBURG_Z)<=64)
@@ -104,9 +106,10 @@ final class MarketCommands {
             case "" -> menu(p,r);
             case "districts" -> {
                 var city=local(p,r);
+                if(RiverTrade.port(city.id)){TownWindow.open(p,TownWindow.Page.RIVER);break;}
                 if(NorthTrade.city(city.id)){TownWindow.open(p,TownWindow.Page.NORTH);break;}
                 require(net.neoforged.fml.ModList.get().isLoaded("millenaire")&&(city.id.equals(MinasBakery.CITY)||city.id.equals(Edoras.CITY)||city.id.equals(FortSupply.CITY)||city.id.equals(Delving.CITY)),
-                    "Доберитесь до Минас Тирита, Эдораса, Хорнбурга, Кхазад-дума, Эребора или Дейла.");
+                    "Доберитесь до Минас Тирита, Эдораса, Хорнбурга, Кхазад-дума, Эребора, Дейла, Озёрного города или залов Трандуила.");
                 TownWindow.open(p,city.id.equals(Delving.CITY)?TownWindow.Page.DEPTHS:city.id.equals(FortSupply.CITY)?TownWindow.Page.GARRISON:city.id.equals(Edoras.CITY)?TownWindow.Page.HEARTHS:TownWindow.Page.DISTRICTS);
             }
             case "settlements" -> {
@@ -153,6 +156,10 @@ final class MarketCommands {
         d.setDirty(); return 1;
     }
     static void inspectTrip(ServerPlayer p,Realm r,Trip j) {
+        if(RiverPorts.crossing(r,j)&&!RiverPorts.atPier(j,r.hour+(p.server.overworld().getGameTime()-r.lastTick)/1000d)){
+            say(p,"Баржа №"+j.id+" · "+j.good.label+" ×"+j.load+" · между пристанями · до прибытия "+(j.end-r.hour)+" ч.");
+            return;
+        }
         int[] at=Scenery.position(r,j,(p.server.overworld().getGameTime()-r.lastTick)/1000d);
         say(p,"№"+j.id+" "+j.driver+" · "+r.towns.get(j.from).name+" → "+r.towns.get(j.to).name+" · "+j.good.label+" ×"+j.load
             +" · позиция "+at[0]+", "+at[1]+(j.atCityGate?" · разгрузка у главных ворот":" · осталось "+(j.end-r.hour)+" ч."));
@@ -164,7 +171,7 @@ final class MarketCommands {
         switch(a[0]) {
             case "market" -> {
                 say(p,t.name+" · склад и прилавки. Малый остаток повышает цену.");
-                for(Good g:Good.values()) row(p,g.label+" · "+t.get(g),
+                for(Good g:Good.values())if(RiverTrade.market(t,g)) row(p,g.label+" · "+t.get(g),
                         "купить "+t.quote(g,c.skill,true,r.hour),"buy "+g+" 1","продать "+t.quote(g,c.skill,false,r.hour),"sell "+g+" 1");
                 say(p,"Кошельки: мельник "+t.wallets.get("miller")+", кузнец "+t.wallets.get("smith")+", трактирщик "+t.wallets.get("innkeeper")+".");
                 row(p,"Лавка","Вложить 30 серебра","invest","Кредит","loan","Вернуть долг","repay","Внести монету","bank 1","Забрать монету","mint 1");
@@ -215,6 +222,7 @@ final class MarketCommands {
             case "send" -> {
                 Town dest=destination(r,a,1); Good g=kind(Good.class,a,2); int n=number(a,3,1,48);
                 Passage mode=kind(Passage.class,a,4);
+                require(!g.riverGoods()||RiverTrade.pair(t,dest),"Речные товары отправляются между двумя пристанями.");
                 require(mode==Passage.ROAD || mode==Passage.RIVER,"Выберите ROAD или RIVER.");
                 require(count(p,Marches.item(g.item))>=n,"Возьмите груз с собой.");
                 Plot manifest=new Plot(); manifest.add(g,n);
@@ -295,6 +303,8 @@ final class MarketCommands {
         Trip j=findTrip(r,a);
         require(j.kind==Passage.ROAD || j.kind==Passage.RIVER,"Здесь нет торгового обоза.");
         require(c.escort.isEmpty() && j.escort.isEmpty(),"Охрана уже назначена.");
+        require(!RiverPorts.crossing(r,j)||RiverPorts.atPier(j,r.hour+(p.server.overworld().getGameTime()-r.lastTick)/1000d),
+            "Дождитесь баржи у одной из пристаней.");
         int[] pos=Scenery.position(r,j,(p.server.overworld().getGameTime()-r.lastTick)/1000d);
         require(here(p,r) && Math.hypot(pos[0]-p.getX(),pos[1]-p.getZ())<72,"Доберитесь до обоза.");
         c.escort=""+j.id; j.escort=p.getStringUUID(); say(p,"Вы в охране. Для выплаты встретьте обоз на последнем участке пути.");
@@ -319,6 +329,7 @@ final class MarketCommands {
         if(!p.getInventory().add(stack)) p.drop(stack,false);
     }
     static void trade(ServerPlayer p,Realm r,Town t,Citizen c,Good g,int n,boolean buying) {
+        require(RiverTrade.market(t,g),"Здесь нет такого товара.");
         Item item=Marches.item(g.item); String shop=t.merchant(g);
         require(!buying || t.get(g)>=n,"На прилавке мало товара.");
         require(buying || count(p,item)>=n,"Возьмите товар с собой.");

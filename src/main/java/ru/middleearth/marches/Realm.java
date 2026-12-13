@@ -8,7 +8,10 @@ final class Realm {
         BREAD("хлеб", "minecraft:bread", 10), WOOD("брёвна", "minecraft:oak_log", 5),
         STONE("камень", "minecraft:cobblestone", 3), ORE("руда", "minecraft:raw_iron", 8),
         TOOLS("инструменты", "minecraft:iron_ingot", 12), WOOL("шерсть", "minecraft:white_wool", 6),
-        LEATHER("кожа", "minecraft:leather", 8);
+        LEATHER("кожа", "minecraft:leather", 8),
+        FISH("улов", "minecraft:cod", 6), WINE("красное вино", "lotr:red_wine", 12),
+        LEMBAS("лембас", "lotr:lembas", 12);
+        boolean riverGoods(){return this==FISH||this==WINE||this==LEMBAS;}
         final String label, item;
         final int base;
         Good(String label, String item, int base) { this.label=label; this.item=item; this.base=base; }
@@ -85,6 +88,7 @@ final class Realm {
         int floodUntil, fairUntil, harvest=0, mine, unrest, truceUntil, beaconUntil, localSupport;
         int bannerY=Integer.MIN_VALUE; boolean riverside, external, fixedCity, cityCache; int warehouseX, warehouseY=Integer.MIN_VALUE, warehouseZ; int lastExchange=-1, restoration, fairStock, mounts;
         Delivery lastDelivery;
+        int pierFittings, pierDisabled, cellarReady=-1, cellarBatch, fishCaught, wineBottled, lembasBaked, riverLoads;
         int northFittings, northDisabled, northOutput, northReceived, northLoads, northLast=-1;
         long hallFittings;
         int hallStations, hallMined, hallForged, hallSold, hallImported, hallStone;
@@ -119,7 +123,7 @@ final class Realm {
         private Town() {} // Gson applies field defaults to older saves.
         Town(String id,String name,String culture,int x,int z,boolean river) {
             this.id=id; this.name=name; this.culture=culture; ruler=culture; this.x=x; this.z=z; riverside=river;
-            for (Good g:Good.values()) add(g,18);
+            for (Good g:Good.values()) if(!g.riverGoods())add(g,18);
             for (String role: List.of("miller","smith","innkeeper")) wallets.put(role,160);
         }
         int distance(int px,int pz) { return (int)Math.hypot((double)x-px,(double)z-pz); }
@@ -180,7 +184,7 @@ final class Realm {
 
     enum Passage { ROAD, RIVER, ARMY, RELIEF }
     static class Trip {
-        boolean fortSupply, northTrade;
+        boolean fortSupply, northTrade, riverTrade, fishRoad;
         int id,start,end,load,guards,price,paid,leg;
         String from,to,owner="",driver,escort="", faction="";
         boolean riskResolved, escorted, atCityGate;

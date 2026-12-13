@@ -16,7 +16,7 @@ final class TownWindow extends ChestMenu {
     enum Page {
         HOME("Путеводитель"), ORIGIN("Выбор происхождения"), TRADE("Торговые ряды"),
         TRIPS("Караваны"), SHIP("Отправка груза"), FOUND("Основать поселение"),
-        PEOPLE("Семьи и знакомства"), WORK("Мастера и ремёсла"), COUNCIL("Совет наместника"), DISTRICTS("Кварталы Белого города"), COURTS("Ремесленные дворы"), NORTH("Дейл и Эребор · торговый путь"), DEPTHS("Кхазад-дум · подъёмник"), GARRISON("Гарнизон Хорнбурга"), HEARTHS("Очаги Эдораса"), TALK("Разговор"), DISCOVERY("Открытые места");
+        PEOPLE("Семьи и знакомства"), WORK("Мастера и ремёсла"), COUNCIL("Совет наместника"), DISTRICTS("Кварталы Белого города"), COURTS("Ремесленные дворы"), RIVER("Лесная река · пристани"), NORTH("Дейл и Эребор · торговый путь"), DEPTHS("Кхазад-дум · подъёмник"), GARRISON("Гарнизон Хорнбурга"), HEARTHS("Очаги Эдораса"), TALK("Разговор"), DISCOVERY("Открытые места");
         final String title;
         Page(String title){this.title=title;}
     }
@@ -141,7 +141,7 @@ final class TownWindow extends ChestMenu {
         if(p.containerMenu==this){draw();sendAllDataToRemote();}
     }
     @Override public void broadcastChanges() {
-        if(player!=null && player.tickCount%20==0 && (page==Page.WORK || page==Page.TALK || page==Page.TRADE || page==Page.COUNCIL || page==Page.DISTRICTS || page==Page.NORTH || page==Page.DEPTHS || page==Page.GARRISON || page==Page.HEARTHS || page==Page.TRIPS)) draw();
+        if(player!=null && player.tickCount%20==0 && (page==Page.WORK || page==Page.TALK || page==Page.TRADE || page==Page.COUNCIL || page==Page.DISTRICTS || page==Page.RIVER || page==Page.NORTH || page==Page.DEPTHS || page==Page.GARRISON || page==Page.HEARTHS || page==Page.TRIPS)) draw();
         super.broadcastChanges();
     }
     void draw() {
@@ -171,12 +171,19 @@ final class TownWindow extends ChestMenu {
                 case TRADE -> {
                     Town town=MarketCommands.local(player,realm);
                     for(Good good:Good.values()) {
+                        if(good.riverGoods())continue;
                         int i=good.ordinal(); Item item=Marches.item(good.item);
                         icon(i,item,"Купить "+good.label+" · "+FateMenu.quote(player,citizen,town,town.quote(good,citizen.skill,true,realm.hour))+" серебра · в наличии "+town.get(good),
                             ()->transact(realm,good,true));
                         icon(i+18,item,"Продать "+good.label+" · "+town.quote(good,citizen.skill,false,realm.hour)+" серебра",
                             ()->transact(realm,good,false));
                     }
+                    if(NorthTrade.DALE.equals(town.id)){
+                        var fish=Good.FISH;
+                        icon(10,Items.COD,"Купить рыбу · "+FateMenu.quote(player,citizen,town,town.quote(fish,citizen.skill,true,realm.hour))+" · запас "+town.get(fish),()->transact(realm,fish,true));
+                        icon(16,Items.COD,"Продать рыбу · "+town.quote(fish,citizen.skill,false,realm.hour),()->transact(realm,fish,false));
+                    }
+                    if(RiverTrade.port(town.id))link(37,Page.RIVER,Items.OAK_BOAT);
                     if(NorthTrade.city(town.id))link(37,Page.NORTH,Items.CHEST_MINECART);
                     icon(39,Items.AMETHYST_SHARD,"Торг · бросить D20",()->FateMenu.haggle(player,town.id));
                     icon(40,Items.GOLD_NUGGET,town.name+" · кошелёк: "+citizen.coins,null);
@@ -206,7 +213,7 @@ final class TownWindow extends ChestMenu {
                 }
                 case SHIP -> {
                     Town from=MarketCommands.local(player,realm);
-                    for(Good good:Good.values()) icon(good.ordinal(),Marches.item(good.item),
+                    for(Good good:Good.values())if(!good.riverGoods()||RiverTrade.port(from.id))icon(good.riverGoods()?good.ordinal()+4:good.ordinal(),Marches.item(good.item),
                             (good==cargo?"✓ ":"")+good.label,()->cargo=good);
                     icon(10,Items.BUNDLE,"Груз ×"+quantity+" · изменить",()->quantity=switch(quantity) {
                         case 1 -> 4;
@@ -215,7 +222,7 @@ final class TownWindow extends ChestMenu {
                         default -> 1;
                     });
                     icon(12,river?Items.OAK_BOAT:Items.SADDLE,river?"Баржа · сменить":"Обоз · сменить",()->{river=!river;offset=0;});
-                    var towns=realm.towns.values().stream().filter(t->t!=from && (!river || t.riverside && from.riverside)
+                    var towns=realm.towns.values().stream().filter(t->(!cargo.riverGoods()||RiverTrade.pair(from,t))&&t!=from && (!river || t.riverside && from.riverside)
                             && realm.relations(from.ruler,t.ruler)>=0).toList();
                     int start=pageStart(towns.size(),18);
                     for(int i=start;i<Math.min(start+18,towns.size());i++) {
@@ -273,6 +280,7 @@ final class TownWindow extends ChestMenu {
                     for(int i=start;i<Math.min(start+9,roster.size());i++)
                         showJob(t,roster.get(i),local,i-start);
                 }
+                case RIVER -> RiverPorts.draw(this,player,MarketCommands.local(player,realm),realm);
                 case NORTH -> NorthMarkets.draw(this,MarketCommands.local(player,realm),realm);
                 case DEPTHS -> DeepHalls.draw(this,player,realm);
                 case GARRISON -> Hornburg.draw(this,player,MarketCommands.local(player,realm),realm);
@@ -288,6 +296,7 @@ final class TownWindow extends ChestMenu {
                     link(33,Page.WORK,Items.SMITHING_TABLE);
                     var t=MarketCommands.local(player,realm);
                     icon(4,Items.WHITE_BANNER,t.name+" · гарнизон "+t.guards,null);
+                    if(RiverTrade.port(t.id))link(13,Page.RIVER,Items.OAK_BOAT);
                     if(NorthTrade.city(t.id))link(13,Page.NORTH,Items.CHEST_MINECART);
                     if(Delving.CITY.equals(t.id))link(13,Page.DEPTHS,Items.MINECART);
                     if(t.id.equals(FortSupply.CITY)&&net.neoforged.fml.ModList.get().isLoaded("millenaire"))link(13,Page.GARRISON,Items.SHIELD);
@@ -297,7 +306,7 @@ final class TownWindow extends ChestMenu {
                         if(t.linked)link(13,Page.DISTRICTS,Items.MAP);
                     }
 
-                    for(Good good:Good.values())
+                    for(Good good:Good.values())if(RiverTrade.market(t,good))
                         icon(18+good.ordinal(),Marches.item(good.item),good.label+" · на складе "+t.get(good),null);
                     if(t.lastDelivery!=null) {
                         Delivery receipt=t.lastDelivery;
@@ -373,7 +382,7 @@ final class TownWindow extends ChestMenu {
         if(page!=Page.HOME && page!=Page.ORIGIN)link(49,Page.HOME,Items.BOOK);
         if(!feedback.isEmpty())icon(53,Items.PAPER,feedback,null);
     }
-    private void transact(Realm realm,Good good,boolean buy) {
+    void transact(Realm realm,Good good,boolean buy) {
         var d=Marches.ledger(player.server);
         MarketCommands.trade(player,realm,MarketCommands.local(player,realm),realm.citizen(player.getStringUUID()),good,1,buy);
         d.setDirty(); feedback=(buy?"Куплено: ":"Продано: ")+good.label;

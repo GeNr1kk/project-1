@@ -149,6 +149,11 @@ final class NorthMarkets {
                 "№"+j.id+" · "+j.good.label+" ×"+j.load+" · прибытие через "+(j.end-r.hour)+" ч",()->w.navigate(TownWindow.Page.TRIPS));
             w.icon(slot+27,Items.PAPER,"Получено обозов "+t.northLoads+" · "+(dale?"инструментов ":"зерна ")+t.northReceived,null);
         }
+        if(r.towns.containsKey(RiverTrade.LAKE)){
+            var j=r.trips.stream().filter(q->q.fishRoad).findFirst().orElse(null);
+            w.icon(40,Items.COD,"Рыба из Эсгарота · в Дейле "+r.towns.get(DALE).get(Good.FISH)
+                +(j==null?" · отправление в 20 ч":" · в пути ×"+j.load),()->w.navigate(TownWindow.Page.TRIPS));
+        }
         w.link(47,TownWindow.Page.TRADE,Items.EMERALD);w.link(51,TownWindow.Page.TRIPS,Items.LEAD);
     }
 }

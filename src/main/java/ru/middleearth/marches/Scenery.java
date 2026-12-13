@@ -35,6 +35,7 @@ final class Scenery {
             if(millenaire&&StaticMap.middleEarth(level)){
                 MinasDistricts.tick(level,d);
                 Edoras.tick(level,d);
+                RiverPorts.populate(level,d,actors);
             }
             if(s.getTickCount()%100==0){
                 if(StaticMap.middleEarth(level))Regions.scan(level,d);
@@ -185,10 +186,15 @@ final class Scenery {
                 if(!near(level,x,z,88)) continue;
                 String group="trip_"+j.id;
                 boolean army=j.kind==Passage.ARMY || j.kind==Passage.RELIEF;
+                if(RiverPorts.crossing(r,j)){
+                    if(!RiverPorts.atPier(j,r.hour+fraction))continue;
+                    RiverPorts.boat(level,actors,j,x,z);
+                }else{
                 add(actors,group+"_driver",army?guardType(j.faction):localType(r.towns.get(j.from),"driver"),j.driver,x,z,group);
                 if(j.kind==Passage.RIVER) add(actors,group+"_boat","minecraft:chest_boat","Баржа · "+j.good.label,x+1,z,group);
                 if(j.kind==Passage.ROAD) add(actors,group+"_pony","minecraft:donkey","Вьючный пони · "+j.good.label+" ×"+j.load,x+2,z,group);
                 for(int i=0;i<Math.min(j.guards,4);i++) add(actors,group+"_guard"+i,guardType(j.faction),"Дружинник",x-2-i,z+1,group);
+                }
                 if(!j.escort.isEmpty()) {
                     var p=s.getPlayerList().getPlayer(UUID.fromString(j.escort));
                     if(p!=null && p.serverLevel()==level && Math.hypot(p.getX()-x,p.getZ()-z)<72) {
@@ -241,6 +247,7 @@ final class Scenery {
     static int[] position(Realm r,Trip j,double fraction) {
         var a=r.towns.get(j.from); var b=r.towns.get(j.to);
         double f=j.progress(r.hour+fraction);
+        if(RiverPorts.crossing(r,j))return RiverPorts.position(j,f);
         if(j.kind==Passage.ROAD && j.to.equals(MinasBakery.CITY)) {
             var gate=MinasBakery.GATE;
             if(f>=0.98) return new int[]{gate.getX()+(int)Math.round(64*(1-f)/0.02),gate.getZ()};
@@ -414,7 +421,9 @@ final class Scenery {
             if(at==null)continue;
             boolean guide=a.key.startsWith("mar_guide_");
             boolean sentry=a.key.startsWith(Hornburg.PREFIX);
-            if(!sentry&&duty==null&&a.anchor!=null&&!a.key.startsWith("mar_guide_in_")&&!Moria.floor(level,at))continue;
+            boolean quay=a.key.startsWith("mar_local_wharf_");
+            boolean vessel=a.key.startsWith("mar_trip_")&&a.key.endsWith("_boat");
+            if(!vessel&&!quay&&!sentry&&duty==null&&a.anchor!=null&&!a.key.startsWith("mar_guide_in_")&&!Moria.floor(level,at))continue;
             Entity e=existing.get(a.key);
             var type=BuiltInRegistries.ENTITY_TYPE.getOptional(ResourceLocation.parse(a.type)).orElse(null);
             if(type==null) continue;
@@ -450,10 +459,15 @@ final class Scenery {
             }
             if((residentId!=null||a.anchor!=null)&&!a.name.equals(e.getName().getString()))e.setCustomName(Component.literal(a.name));
             if(a.anchor!=null){
-                boolean show=guide||a.key.startsWith("mar_merchant_");
+                boolean show=quay||vessel||guide||a.key.startsWith("mar_merchant_");
                 if(e.isCustomNameVisible()!=show)e.setCustomNameVisible(show);
             }
             if(e instanceof Mob mob) {
+                if(quay){
+                    mob.setNoAi(true);
+                    if(mob.blockPosition().distSqr(at)>1)mob.teleportTo(at.getX()+.5,at.getY(),at.getZ()+.5);
+                    continue;
+                }
                 if(sentry){Hornburg.duty(level,mob,a);continue;}
                 if(residentId!=null){
                     if(!mob.getTags().contains("marches_attire")||mob.getTags().contains("marches_young")){

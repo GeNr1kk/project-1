@@ -307,7 +307,47 @@ public final class EconomyTest {
         check(d.northOutput==before+8&&e.northOutput==forged,"damaged workplaces");
         System.out.println("PASS Dale and Erebor shipments, costs, reload, embargo, harvest and forge");
     }
+    static void riverTrade(){
+        var r=fresh();
+        r.town("long_lake","Эсгарот","bree",83392,-12480,0,0,true);
+        r.town("thranduil_halls","Лесное королевство","elven",78144,-12352,0,0,false);
+        r.hour=10;RiverTrade.tick(r);
+        var copy=JSON.fromJson(JSON.toJson(r),Realm.class);
+        var elves=copy.towns.get(RiverTrade.FOREST);
+        var lake=copy.towns.get(RiverTrade.LAKE);
+        check(elves.cellarBatch==6&&elves.get(Good.WINE)==0&&elves.riverside,"fermentation and gate migration");
+        while(copy.hour<33)WorldEconomy.advance(copy);
+        check(elves.wineBottled==0,"no premature wine");
+        elves.pierDisabled=1;WorldEconomy.advance(copy);
+        check(elves.wineBottled==0,"broken cellar");
+        elves.pierDisabled=0;WorldEconomy.advance(copy);
+        check(elves.wineBottled==6&&elves.cellarBatch==0,"one restored batch");
+        while(copy.hour<38)WorldEconomy.advance(copy);
+        var j=copy.trips.stream().filter(q->q.riverTrade&&q.good==Good.WINE).findFirst().orElseThrow();
+        check(j.kind==Passage.RIVER&&j.load==4&&j.paid==48&&j.end==68,"barge manifest and price");
+        var reload=JSON.fromJson(JSON.toJson(copy),Realm.class);
+        while(reload.hour<68)WorldEconomy.advance(reload);
+        check(reload.towns.get(RiverTrade.LAKE).get(Good.WINE)==4,"delivery after reload");
+        check(reload.trips.stream().noneMatch(q->q.id==j.id),"completed boat removed");
+        check(reload.towns.get(RiverTrade.FOREST).riverLoads>0,"fish delivered");
+        copy.diplomacy.put(copy.key("bree","elven"),-70);
+        while(copy.hour<69)WorldEconomy.advance(copy);
+        check(lake.riverLoads==0&&lake.get(Good.WINE)==0&&copy.trips.stream().noneMatch(q->q.riverTrade),"river embargo");
+        r.town("dale_city","Дейл","bree",83776,-14656,0,0,false);
+        var port=r.towns.get(RiverTrade.LAKE);
+        port.add(Good.FISH,19);r.hour=20;RiverTrade.tick(r);
+        check(r.trips.stream().noneMatch(q->q.fishRoad),"keep fish reserve");
+        port.add(Good.FISH,1);RiverTrade.tick(r);
+        var fish=r.trips.stream().filter(q->q.fishRoad).findFirst().orElseThrow();
+        check(fish.load==4&&port.get(Good.FISH)==16,"fish export");
+        while(r.hour<fish.end)WorldEconomy.advance(r);
+        var dale=r.towns.get("dale_city");
+        check(dale.lastDelivery.tripId()==fish.id&&dale.lastDelivery.quantity()==4&&dale.get(Good.FISH)==2,
+            "Dale receives four fish and serves two in the same hour");
+        System.out.println("PASS river freight, fishing, cellar, shutdown, delivery and reload");
+    }
     public static void main(String[] args) {
+        riverTrade();
         northTrade();
         delving();
         hornburg();
