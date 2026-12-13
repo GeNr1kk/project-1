@@ -63,6 +63,10 @@ def check(world):
             point = struct.pack(">iii", *(t["meeting"][k] for k in "xyz"))
             if v["center"] != point:
                 raise ValueError(f"{name} market position")
+        if name == "dale_city":
+            expected.update(("wheat_field", "grain_mill", "grain_depot"))
+        if name == "erebor":
+            expected.update(("ore_yard", "mountain_forge", "tool_depot"))
         if name == "khazad_dum":
             expected.update(("north_hall", "south_hall", "iron_mine", "stone_mine", "west_forge",
                              "east_forge", "kitchen", "ore_depot", "timber_depot", "food_depot"))

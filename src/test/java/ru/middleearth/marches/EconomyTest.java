@@ -273,7 +273,42 @@ public final class EconomyTest {
         check(r.trips.stream().anyMatch(j->j.to.equals("west_gate")&&j.good==Good.FLOUR),"gate flour");
         System.out.println("PASS Moria workstations, fuel, staff, gate trade and reload");
     }
+    static void northTrade(){
+        var r=fresh();
+        r.town("dale_city","Дейл","bree",83776,-14656,0,0,false);
+        r.town("erebor","Эребор","dwarves",83648,-15424,0,0,false);
+        var d=r.towns.get("dale_city");var e=r.towns.get("erebor");
+        // Isolate the two treasuries from unrelated purchases by the global market.
+        r.towns.keySet().removeIf(id->!NorthTrade.city(id));
+        d.fixedCity=e.fixedCity=true;
+        d.add(Good.GRAIN,24);
+        int balance=e.treasury;
+        r.hour=6;
+        NorthTrade.depart(r);NorthTrade.depart(r);
+        var wagon=NorthTrade.wagon(r,d.id);
+        check(wagon!=null&&r.trips.size()==1&&wagon.end==12&&e.treasury==balance-48,"scheduled grain and escrow");
+        check(d.get(Good.GRAIN)==30&&e.get(Good.GRAIN)==18,"no early delivery");
+        var copy=JSON.fromJson(JSON.toJson(r),Realm.class);
+        copy.hour=11;WorldEconomy.advance(copy);
+        var mountain=copy.towns.get(e.id);
+        check(mountain.northReceived==12&&mountain.northOutput==4&&mountain.northLoads==1,"reload grain and forge");
+        check(NorthTrade.wagon(copy,e.id).load==4,"outbound tools");
+        for(int i=0;i<6;i++)WorldEconomy.advance(copy);
+        check(copy.towns.get(d.id).northReceived==4&&mountain.northLoads==1,"tools delivered once");
+        wagon.escort="test";r.citizen("test").escort=""+wagon.id;
+        r.diplomacy.put(r.key("bree","dwarves"),-60);
+        r.hour=11;WorldEconomy.advance(r);
+        check(r.citizen("test").escort.isEmpty()&&e.northLoads==0&&e.treasury==balance+e.tax+2&&NorthTrade.wagon(r,e.id)==null,"closed border refund");
+        d.add(Good.TOOLS,-d.get(Good.TOOLS));int before=d.northOutput;
+        r.hour=24;NorthTrade.work(r,d);
+        check(d.northOutput==before+8,"hand harvest");
+        d.northDisabled=1;e.northDisabled=2;int forged=e.northOutput;
+        r.hour=36;NorthTrade.work(r,d);NorthTrade.work(r,e);
+        check(d.northOutput==before+8&&e.northOutput==forged,"damaged workplaces");
+        System.out.println("PASS Dale and Erebor shipments, costs, reload, embargo, harvest and forge");
+    }
     public static void main(String[] args) {
+        northTrade();
         delving();
         hornburg();
         professions();

@@ -118,6 +118,7 @@ final class Workplaces {
                     }
                     continue;
                 }
+                if(millenaire&&NorthTrade.city(t.id)&&NorthMarkets.assigned(t,v))continue;
                 Place mill=job==Profession.MILLER?t.completedSites.get(BuildingUse.MILL):null;
                 if(v.workplace!=null){
                     var at=pos(v.workplace);
@@ -175,7 +176,7 @@ final class Workplaces {
         // Older villages used the heightmap for spawning. A worker can be trapped on
         // a roof or in a closed room. Try the street before recovering at the market.
         private BlockPos approach(ServerLevel l,Mob mob){
-            if(CityCourts.assigned(town,person)||town.id.equals(MinasBakery.CITY)&&plan==Routine.SLEEP&&MinasHomes.home(person)!=null){
+            if(NorthTrade.city(town.id)||CityCourts.assigned(town,person)||town.id.equals(MinasBakery.CITY)&&plan==Routine.SLEEP&&MinasHomes.home(person)!=null){
                 if(mob.blockPosition().distSqr(at)>2&&++person.stalled>=8&&safe(l,at)){
                     mob.getNavigation().stop();
                     mob.teleportTo(at.getX()+.5,at.getY(),at.getZ()+.5);
@@ -272,7 +273,7 @@ final class Workplaces {
                 mob.getLookControl().setLookAt(target.getX()+.5,target.getY()+.5,target.getZ()+.5);
             }
             person.atWorkHour=hour;
-            if(!Delving.CITY.equals(town.id)&&job.order(town,person,hour)){
+            if(!NorthTrade.city(town.id)&&!Delving.CITY.equals(town.id)&&job.order(town,person,hour)){
                 data.setDirty();
                 l.sendParticles(ParticleTypes.HAPPY_VILLAGER,mob.getX(),mob.getY()+1.6,mob.getZ(),4,.2,.15,.2,.03);
             }

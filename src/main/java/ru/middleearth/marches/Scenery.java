@@ -108,6 +108,7 @@ final class Scenery {
                     }
                     d.setDirty();
                 }
+                if(millenaire&&onAtlas&&NorthTrade.city(t.id))NorthMarkets.visit(level,d,t);
                 if((onAtlas||t.regional) && millenaire && !t.linked && !t.id.equals(MinasBakery.CITY)){
                     if(t.meeting==null){
                         var place=cityStreet(level,cx,cz);

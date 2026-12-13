@@ -85,6 +85,7 @@ final class Realm {
         int floodUntil, fairUntil, harvest=0, mine, unrest, truceUntil, beaconUntil, localSupport;
         int bannerY=Integer.MIN_VALUE; boolean riverside, external, fixedCity, cityCache; int warehouseX, warehouseY=Integer.MIN_VALUE, warehouseZ; int lastExchange=-1, restoration, fairStock, mounts;
         Delivery lastDelivery;
+        int northFittings, northDisabled, northOutput, northReceived, northLoads, northLast=-1;
         long hallFittings;
         int hallStations, hallMined, hallForged, hallSold, hallImported, hallStone;
         boolean fortInitialized;
@@ -179,7 +180,7 @@ final class Realm {
 
     enum Passage { ROAD, RIVER, ARMY, RELIEF }
     static class Trip {
-        boolean fortSupply;
+        boolean fortSupply, northTrade;
         int id,start,end,load,guards,price,paid,leg;
         String from,to,owner="",driver,escort="", faction="";
         boolean riskResolved, escorted, atCityGate;

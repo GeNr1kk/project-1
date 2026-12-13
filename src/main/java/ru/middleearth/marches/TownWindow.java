@@ -16,7 +16,7 @@ final class TownWindow extends ChestMenu {
     enum Page {
         HOME("Путеводитель"), ORIGIN("Выбор происхождения"), TRADE("Торговые ряды"),
         TRIPS("Караваны"), SHIP("Отправка груза"), FOUND("Основать поселение"),
-        PEOPLE("Семьи и знакомства"), WORK("Мастера и ремёсла"), COUNCIL("Совет наместника"), DISTRICTS("Кварталы Белого города"), COURTS("Ремесленные дворы"), DEPTHS("Кхазад-дум · подъёмник"), GARRISON("Гарнизон Хорнбурга"), HEARTHS("Очаги Эдораса"), TALK("Разговор"), DISCOVERY("Открытые места");
+        PEOPLE("Семьи и знакомства"), WORK("Мастера и ремёсла"), COUNCIL("Совет наместника"), DISTRICTS("Кварталы Белого города"), COURTS("Ремесленные дворы"), NORTH("Дейл и Эребор · торговый путь"), DEPTHS("Кхазад-дум · подъёмник"), GARRISON("Гарнизон Хорнбурга"), HEARTHS("Очаги Эдораса"), TALK("Разговор"), DISCOVERY("Открытые места");
         final String title;
         Page(String title){this.title=title;}
     }
@@ -141,7 +141,7 @@ final class TownWindow extends ChestMenu {
         if(p.containerMenu==this){draw();sendAllDataToRemote();}
     }
     @Override public void broadcastChanges() {
-        if(player!=null && player.tickCount%20==0 && (page==Page.WORK || page==Page.TALK || page==Page.TRADE || page==Page.COUNCIL || page==Page.DISTRICTS || page==Page.DEPTHS || page==Page.GARRISON || page==Page.HEARTHS || page==Page.TRIPS)) draw();
+        if(player!=null && player.tickCount%20==0 && (page==Page.WORK || page==Page.TALK || page==Page.TRADE || page==Page.COUNCIL || page==Page.DISTRICTS || page==Page.NORTH || page==Page.DEPTHS || page==Page.GARRISON || page==Page.HEARTHS || page==Page.TRIPS)) draw();
         super.broadcastChanges();
     }
     void draw() {
@@ -177,6 +177,7 @@ final class TownWindow extends ChestMenu {
                         icon(i+18,item,"Продать "+good.label+" · "+town.quote(good,citizen.skill,false,realm.hour)+" серебра",
                             ()->transact(realm,good,false));
                     }
+                    if(NorthTrade.city(town.id))link(37,Page.NORTH,Items.CHEST_MINECART);
                     icon(39,Items.AMETHYST_SHARD,"Торг · бросить D20",()->FateMenu.haggle(player,town.id));
                     icon(40,Items.GOLD_NUGGET,town.name+" · кошелёк: "+citizen.coins,null);
                     link(43,Page.SHIP,Items.CHEST_MINECART);
@@ -272,6 +273,7 @@ final class TownWindow extends ChestMenu {
                     for(int i=start;i<Math.min(start+9,roster.size());i++)
                         showJob(t,roster.get(i),local,i-start);
                 }
+                case NORTH -> NorthMarkets.draw(this,MarketCommands.local(player,realm),realm);
                 case DEPTHS -> DeepHalls.draw(this,player,realm);
                 case GARRISON -> Hornburg.draw(this,player,MarketCommands.local(player,realm),realm);
                 case HEARTHS -> Edoras.draw(this,player,MarketCommands.local(player,realm));
@@ -286,6 +288,7 @@ final class TownWindow extends ChestMenu {
                     link(33,Page.WORK,Items.SMITHING_TABLE);
                     var t=MarketCommands.local(player,realm);
                     icon(4,Items.WHITE_BANNER,t.name+" · гарнизон "+t.guards,null);
+                    if(NorthTrade.city(t.id))link(13,Page.NORTH,Items.CHEST_MINECART);
                     if(Delving.CITY.equals(t.id))link(13,Page.DEPTHS,Items.MINECART);
                     if(t.id.equals(FortSupply.CITY)&&net.neoforged.fml.ModList.get().isLoaded("millenaire"))link(13,Page.GARRISON,Items.SHIELD);
                     if(t.id.equals(Edoras.CITY)&&net.neoforged.fml.ModList.get().isLoaded("millenaire"))link(13,Page.HEARTHS,Items.FURNACE);
@@ -403,6 +406,10 @@ final class TownWindow extends ChestMenu {
         String kind=site!=null&&person.fixture==null?" · площадка":"";
         icon(col+9,Items.COMPASS,job.station+kind+where,null);
         icon(col+18,Items.CLOCK,job.time()+" · "+job.status(town,person,hour),null);
+        if(NorthTrade.city(town.id)){
+            icon(col+27,Items.PAPER,NorthMarkets.task(town,job),null);
+            return;
+        }
         if(Delving.CITY.equals(town.id)){
             String recipe=switch(job){
                 case MINER -> "2 руды за смену · инструмент на день";

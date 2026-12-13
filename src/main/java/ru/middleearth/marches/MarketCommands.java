@@ -104,8 +104,9 @@ final class MarketCommands {
             case "" -> menu(p,r);
             case "districts" -> {
                 var city=local(p,r);
+                if(NorthTrade.city(city.id)){TownWindow.open(p,TownWindow.Page.NORTH);break;}
                 require(net.neoforged.fml.ModList.get().isLoaded("millenaire")&&(city.id.equals(MinasBakery.CITY)||city.id.equals(Edoras.CITY)||city.id.equals(FortSupply.CITY)||city.id.equals(Delving.CITY)),
-                    "Доберитесь до Минас Тирита, Эдораса, Хорнбурга или Кхазад-дума.");
+                    "Доберитесь до Минас Тирита, Эдораса, Хорнбурга, Кхазад-дума, Эребора или Дейла.");
                 TownWindow.open(p,city.id.equals(Delving.CITY)?TownWindow.Page.DEPTHS:city.id.equals(FortSupply.CITY)?TownWindow.Page.GARRISON:city.id.equals(Edoras.CITY)?TownWindow.Page.HEARTHS:TownWindow.Page.DISTRICTS);
             }
             case "settlements" -> {

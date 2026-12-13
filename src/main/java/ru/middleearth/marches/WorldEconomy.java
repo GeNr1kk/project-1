@@ -29,6 +29,7 @@ final class WorldEconomy {
         FortSupply.tick(r);
         if(r.hour%3==0) for(Town t:r.towns.values()) work(r,t);
         if(r.hour%6==0) {
+            NorthTrade.depart(r);
             for(var entry:r.citizens.entrySet()) {
                 Citizen c=entry.getValue();
                 for(Plot p:c.plots) if(!p.worker.isEmpty() && p.manager) produce(c,p,r.towns.get(p.town));
@@ -51,7 +52,8 @@ final class WorldEconomy {
         if(t.external) return;
         if(t.id.equals("mine") && (t.get(Good.BREAD)<1 || t.get(Good.TOOLS)<1)) return;
         if(t.id.equals("mine")) { t.add(Good.BREAD,-1); t.add(Good.TOOLS,-1); }
-        if(Delving.CITY.equals(t.id))Delving.work(r,t);
+        if(NorthTrade.city(t.id))NorthTrade.work(r,t);
+        else if(Delving.CITY.equals(t.id))Delving.work(r,t);
         else for(Resident v:t.residents) {
             if(!v.employer.isEmpty()) continue;
             switch(v.job) {
@@ -167,12 +169,14 @@ final class WorldEconomy {
         return true;
     }
     static Trip dispatch(Realm r,Town from,Town to,Good g,int n,Passage kind,String owner,Plot plot) {
+        return dispatch(r,from,to,g,n,kind,owner,plot,to.quote(g,0,false,r.hour));
+    }
+    static Trip dispatch(Realm r,Town from,Town to,Good g,int n,Passage kind,String owner,Plot plot,int price) {
         require(from!=to && n>=1 && n<=48,"Проверьте назначение и объём (1–48).");
         require(kind!=Passage.RIVER || from.riverside && to.riverside,"На обоих концах речного пути нужна пристань.");
         require(r.relations(from.ruler,to.ruler)>-50,"Граница закрыта для торговых рейсов.");
         Stock stock=plot==null?from:plot;
         require(stock.get(g)>=n,"Недостаточно груза в месте отправления.");
-        int price=to.quote(g,0,false,r.hour);
         require(to.treasury>=price*n,"У получателя нет денег для заказа.");
         int toll=to.tax+(kind==Passage.RIVER?2:1);
         if(!owner.isEmpty()) {
@@ -197,7 +201,7 @@ final class WorldEconomy {
         for(Trip j:r.trips) inTransit.computeIfAbsent(j.from,key->new HashSet<>()).add(j.to);
         Good[] goods=Good.values();
         for(Town from:r.towns.values()) for(Town to:r.towns.values()) {
-            if(Delving.CITY.equals(from.id)||Delving.CITY.equals(to.id))continue;
+            if(Delving.CITY.equals(from.id)||Delving.CITY.equals(to.id)||NorthTrade.pair(from,to))continue;
             if(from==to || r.relations(from.ruler,to.ruler)<0 || inTransit.getOrDefault(from.id,Set.of()).contains(to.id)) continue;
             for(Good g:goods) {
                 int diff=from.get(g)-to.get(g);
@@ -211,6 +215,15 @@ final class WorldEconomy {
     }
     private static void arrive(Realm r,Trip j) {
         Town a=r.towns.get(j.from), b=r.towns.get(j.to);
+        if(j.northTrade){
+            if(!NorthTrade.open(r)){
+                a.add(j.good,j.load);b.treasury+=j.paid;
+                if(!j.escort.isEmpty())r.citizen(j.escort).escort="";
+                r.report("Граница закрылась. Обоз вернулся в "+a.name+", заказчику возвращена оплата.");
+                return;
+            }
+            b.northLoads++;b.northReceived+=j.load;b.northLast=r.hour;
+        }
         if(j.fortSupply){FortSupply.arrive(r,j,a,b);return;}
         if(j.kind==Passage.RELIEF) {
             b.guards+=j.guards; r.report("Подкрепление прибыло в "+b.name+"."); return;
