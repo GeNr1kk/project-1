@@ -35,7 +35,7 @@ def check(world, towns, require_orders):
         town = realm["towns"][key]
         count = done = fixtures = 0
         for worker in town["residents"]:
-            if worker["employer"] or worker["job"] == "captain":
+            if worker["employer"] or worker["job"] in ("captain", "child"):
                 continue
             if key == "minas_tirith" and worker["job"] == "miller":
                 continue  # Separate oven and batch ledger.

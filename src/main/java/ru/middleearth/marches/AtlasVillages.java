@@ -78,7 +78,10 @@ public final class AtlasVillages {
         for(var person:t.residents){
             var uuid=Scenery.residentId(t.id,"mar_local_"+person.id);
             var home=person.homeX!=0&&t.completedSites.containsKey(BuildingUse.HOUSE)?room(t.id,"house"):market;
-            if(village.getVillagerRecord(uuid)==null)village.addVillager(uuid,ResourceLocation.parse("marches:"+person.job),home);
+            var type=ResourceLocation.parse("marches:"+person.job);
+            var record=village.getVillagerRecord(uuid);
+            if(record==null)village.addVillager(uuid,type,home);
+            else if(!type.equals(record.getVillagerTypeId()))record.setVillagerTypeId(type);
         }
         if(fresh)manager.addVillage(village);
         village.markDirty();data.setDirty();t.linked=true;

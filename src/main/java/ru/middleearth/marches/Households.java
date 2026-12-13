@@ -63,7 +63,7 @@ final class Households {
         if(t.inn!=null&&l.hasChunkAt(pos(t.inn))&&(!safe(l,pos(t.inn))||Scenery.claimed(realm,pos(t.inn),null))){
             t.inn=t.innDoor=null;changed=true;
         }
-        if(t.inn!=null&&t.residents.stream().allMatch(v->v.lodging!=null||Profession.of(t,v)==null))return changed;
+        if(t.inn!=null&&t.residents.stream().allMatch(v->v.lodging!=null||!v.minor()&&Profession.of(t,v)==null))return changed;
         var beds=new ArrayList<BlockPos>();
         var doors=new ArrayList<BlockPos>();
         var counters=new ArrayList<BlockPos>();
@@ -97,7 +97,7 @@ final class Households {
             }
         }
         for(var v:t.residents){
-            if(v.lodging!=null||Profession.of(t,v)==null)continue;
+            if(v.lodging!=null||!v.minor()&&Profession.of(t,v)==null)continue;
             if(house!=null&&v.homeX!=0){
                 var entry=new BlockPos(v.homeX,house.y(),v.homeZ);
                 for(int dx=-1;dx<=1;dx++){

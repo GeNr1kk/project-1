@@ -40,7 +40,10 @@ final class WorldEconomy {
             if(a.get(Good.GRAIN)>=8 && b.treasury>=8*b.quote(Good.GRAIN,0,false,r.hour))
                 dispatch(r,a,b,Good.GRAIN,8,Passage.ROAD,"",null);
         }
-        if(r.hour%24==0) event(r);
+        if(r.hour%24==0){
+            for(Town t:r.towns.values())Lineage.advance(r,t,r.hour/24);
+            event(r);
+        }
     }
 
     private static void work(Realm r,Town t) {
@@ -303,7 +306,7 @@ final class WorldEconomy {
             }
             case 6 -> {
                 Town source=r.towns.values().stream().max(Comparator.comparingInt(t->t.unrest+(t==watch?1:0))).orElse(watch);
-                Resident migrant=source.residents.stream().filter(v->v.employer.isEmpty()&&v.job.equals("smith")).findFirst().orElse(null);
+                Resident migrant=source.residents.stream().filter(v->Lineage.canMove(v)&&v.job.equals("smith")).findFirst().orElse(null);
                 if(migrant!=null && shire.residents.size()<shire.housing && source!=shire) {
                     source.residents.remove(migrant); migrant.relocate(source); source.linked=shire.linked=false; migrant.home=shire.residents.size(); shire.residents.add(migrant);
                     r.report(migrant.name+" переселился в Шир и привёз кузнечное ремесло.");

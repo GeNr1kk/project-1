@@ -98,6 +98,38 @@ public final class EconomyTest {
     static boolean handIn(Town t,Resident v,int hour){
         return Routine.deliver(v,hour,p->{t.add(p.good(),p.amount());return true;});
     }
+    static void generations(){
+        var r=fresh();
+        var t=r.towns.get("shire");t.atlasVillage=true;
+        Society.seed(t);
+        var a=t.residents.get(0);var b=t.residents.get(2);
+        for(var v:t.residents)v.lodging=new Lodging(new Place(0,0,0),new Place(v.home,0,0),true);
+        var sibling=t.residents.get(1);
+        a.bonds.put(sibling.id,100);sibling.bonds.put(a.id,100);
+        Lineage.advance(r,t,1);check(a.spouse.isEmpty(),"no close kin marriage");
+        a.bonds.put(b.id,70);b.bonds.put(a.id,70);
+        Lineage.advance(r,t,2);
+        check(a.spouse.equals(b.id)&&b.spouse.equals(a.id),"mutual marriage");
+        t.housing=4;
+        Lineage.advance(r,t,6);check(t.residents.size()==4,"no housing");
+        t.housing=6;t.goods.clear();
+        Lineage.advance(r,t,7);check(t.residents.size()==4,"no bread");
+        t.add(Good.BREAD,12);t.fixedCity=true;
+        Lineage.advance(r,t,8);check(t.residents.size()==4,"fixed city");
+        t.fixedCity=false;
+        Lineage.advance(r,t,9);Lineage.advance(r,t,9);
+        var child=t.residents.getLast();
+        check(t.residents.size()==5&&child.minor()&&Lineage.parentOf(a,child)&&Lineage.parentOf(b,child),"one child");
+        check(!Lineage.canMove(child)&&Routine.plan(child,null,20)==Routine.SLEEP,"child routine");
+        var saved=JSON.fromJson(JSON.toJson(t),Town.class);
+        Lineage.advance(r,saved,19);
+        var next=saved.residents.getLast();
+        check(next.minor()&&next.id.equals(child.id)&&!Lineage.eligible(next),"apprentice");
+        Lineage.advance(r,saved,27);
+        check(saved.residents.size()==5&&!next.minor()&&next.job.equals(next.apprenticeship)
+              &&Lineage.related(next,sibling)&&Lineage.related(next,t.residents.get(3)),"adult with both lineages");
+        System.out.println("PASS generations, housing, inheritance, reload, kinship");
+    }
     static void society(){
         var town=fresh().towns.get("shire");
         check(Society.seed(town)&&!Society.seed(town),"init exactly once");
@@ -192,6 +224,7 @@ public final class EconomyTest {
         professions();
         household();
         society();
+        generations();
         heroProgress();
         paths();
         lore();

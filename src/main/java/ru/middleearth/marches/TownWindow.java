@@ -86,6 +86,7 @@ final class TownWindow extends ChestMenu {
     }
     static List<String> residentLines(Town t,Resident person,int hour,List<String> fallback){
         String evening=hour%24>=19||hour%24<6?"Работа подождёт до рассвета.":"Загляните на рынок до заката.";
+        if(person.minor())return List.of("Покажете дорогу на площадь?","Я помогаю дома.","Когда вырасту, тоже освою ремесло.","Слушаю рассказы путников.","К вечеру мне пора домой.");
         var job=Profession.of(t,person);
         if(job==null)return fallback;
         if(job==Profession.SMITH)return WORKSHOP;
@@ -248,6 +249,7 @@ final class TownWindow extends ChestMenu {
                     if(worker==null||!people.contains(worker))worker=people.get(first);
                     icon(13,Items.WRITABLE_BOOK,worker.name+" · "+worker.surname+" · "+worker.trait.title,null);
                     icon(22,Items.PAPER,worker.trait.line,null);
+                    if(!t.external)icon(15,worker.minor()?Items.OAK_SAPLING:Items.CLOCK,Lineage.stage(worker,realm.hour/24),null);
                     var others=new ArrayList<>(people);others.remove(worker);
                     others.sort(Comparator.comparingInt((Resident v)->Society.kin(worker,v)?200:Society.affinity(worker,v)).reversed());
                     for(int i=0;i<Math.min(18,others.size());i++){
@@ -321,8 +323,9 @@ final class TownWindow extends ChestMenu {
                         icon(24,Items.LANTERN,into?"Пройти к подземному рынку":"Вернуться к выходу на поверхность",()->Moria.travel(player,guide));
                         break;
                     }
-                    if(worker!=null&&Profession.of(speakerTown,worker)!=null){
-                        showJob(speakerTown,worker,Routine.clock(realm.hour,player.serverLevel().getDayTime()),1);
+                    if(worker!=null&&worker.trait!=null){
+                        if(worker.minor())icon(10,Items.OAK_SAPLING,Lineage.stage(worker,realm.hour/24),null);
+                        else if(Profession.of(speakerTown,worker)!=null)showJob(speakerTown,worker,Routine.clock(realm.hour,player.serverLevel().getDayTime()),1);
                         if(worker.trait!=null){
                             icon(12,Items.PLAYER_HEAD,worker.surname+" · "+worker.trait.title,null);
                             icon(14,Items.PAPER,worker.trait.line,null);

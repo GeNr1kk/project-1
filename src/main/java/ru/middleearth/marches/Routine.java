@@ -11,6 +11,7 @@ enum Routine {
         return economicHour/24*24+(int)((Math.floorMod(dayTime,24000L)/1000+6)%24);
     }
     static Routine plan(Resident v,Profession job,int hour){
+        if(v.minor())return hour%24>=20||hour%24<7?SLEEP:FREE;
         if(!v.employer.isEmpty()||job==null)return FREE;
         int h=hour%24;
         if(h>=22||h<6)return SLEEP;

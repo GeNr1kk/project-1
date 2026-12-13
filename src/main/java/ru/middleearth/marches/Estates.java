@@ -50,7 +50,7 @@ final class Estates {
             }
             case "hire" -> {
                 require(p.trade!=null && p.worker.isEmpty(),"Откройте дело со свободным местом.");
-                Resident v=t.residents.stream().filter(w->w.employer.isEmpty())
+                Resident v=t.residents.stream().filter(w->!w.minor()&&w.employer.isEmpty())
                         .min(Comparator.comparingInt(w->w.job.equals(p.trade==Trade.FORGE?"smith":"miller")?0:1)).orElseThrow(()->new IllegalArgumentException("Свободных жителей нет."));
                 spend(c,8); if(v.parcel!=null)v.parcel.returnTo(t,v); p.worker=v.id; p.manager=true; v.employer=player.getStringUUID(); say(player,v.name+" нанят. Работа каждые 6 игровых часов при наличии сырья и серебра.");
             }

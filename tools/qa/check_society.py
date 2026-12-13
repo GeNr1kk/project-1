@@ -24,6 +24,17 @@ def check(world, required):
             people[v["id"]] = v
             families.add(v["familyId"])
     for key, person in people.items():
+        spouse = person.get("spouse")
+        if spouse and (key == spouse or people.get(spouse, {}).get("spouse") != key):
+            raise ValueError(f"Invalid partnership {key} {spouse}")
+        if person.get("born", -1) >= 0:
+            parents = {person["parent"], person["secondParent"]}
+            if len(parents) != 2 or key in parents or not parents.issubset(people):
+                raise ValueError(f"Invalid parents {key}")
+            if not all(people[parent]["familyId"] in person["ancestry"] for parent in parents):
+                raise ValueError(f"Missing lineage {key}")
+        if person["job"] == "child" and (spouse or person["employer"] or person.get("workplace")):
+            raise ValueError(f"Adult assignment on child {key}")
         for other, value in person["bonds"].items():
             if abs(value) > 100 or key == other:
                 raise ValueError(f"Invalid relationship {key} {other}")

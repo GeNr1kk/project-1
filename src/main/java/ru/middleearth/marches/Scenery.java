@@ -147,7 +147,20 @@ final class Scenery {
                         var owner=r.citizens.get(v.employer);
                         if(owner!=null) for(Plot p:owner.plots) if(p.worker.equals(v.id)) { x=p.x; z=p.z; }
                     }
-                    add(actors,"local_"+v.id,residentType(t,v),v.name+" · "+role(t,v),x,z,"town_"+t.id);
+                    String title=role(t,v);
+                    if(v.minor()){
+                        boolean apprentice=r.hour/24-v.born>=Lineage.APPRENTICE;
+                        title=apprentice?"ученик":"ребёнок";
+                        if(apprentice&&localHour%24>=9&&localHour%24<15){
+                            for(var adult:t.residents)if(Lineage.parentOf(adult,v)&&adult.job.equals(v.apprenticeship)
+                                    &&adult.workplace!=null&&adult.employer.isEmpty()){
+                                x=adult.workplace.x();z=adult.workplace.z();break;
+                            }
+                        }else if(v.lodging!=null&&localHour%24>=17){
+                            x=v.lodging.entrance().x();z=v.lodging.entrance().z();
+                        }
+                    }
+                    add(actors,"local_"+v.id,residentType(t,v),v.name+" · "+title,x,z,"town_"+t.id);
                 }
                 for(int i=0;i<Math.min(4,(t.guards+2)/3);i++) add(actors,"guard_"+t.id+i,guardType(t.ruler),
                         "Стража · "+t.ruler,cx+5+i*2,cz-3,"town_"+t.id);
@@ -402,9 +415,21 @@ final class Scenery {
             }
             if(e instanceof Mob mob) {
                 if(residentId!=null){
-                    if(!mob.getTags().contains("marches_attire")){
+                    if(!mob.getTags().contains("marches_attire")||mob.getTags().contains("marches_young")){
                         var home=Marches.ledger(level.getServer()).realm.towns.get(town);
-                        if(home!=null)for(var v:home.residents)if(a.key.equals("mar_local_"+v.id)){dress(mob,v);break;}
+                        if(home!=null)for(var v:home.residents)if(a.key.equals("mar_local_"+v.id)){
+                            dress(mob,v);
+                            var scale=mob.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.SCALE);
+                            if(scale!=null&&v.minor()){
+                                if(mob.addTag("marches_young"))mob.getPersistentData().putDouble("marches_adult_scale",scale.getBaseValue());
+                                double size=Marches.ledger(level.getServer()).realm.hour/24-v.born<Lineage.APPRENTICE?.62:.82;
+                                scale.setBaseValue(mob.getPersistentData().getDouble("marches_adult_scale")*size);
+                            }else if(scale!=null&&mob.removeTag("marches_young")){
+                                scale.setBaseValue(mob.getPersistentData().getDouble("marches_adult_scale"));
+                                mob.getPersistentData().remove("marches_adult_scale");
+                            }
+                            break;
+                        }
                     }
                     Households.leave(mob,duty==null?Routine.FREE:duty.plan());
                     boolean visibleName=a.anchor==null&&!mob.isSleeping()&&!mob.getTags().contains("marches_inn");

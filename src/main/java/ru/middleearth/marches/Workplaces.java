@@ -142,7 +142,7 @@ final class Workplaces {
                 var job=Profession.of(t,v);
                 String key="mar_local_"+v.id;
                 var actor=actors.get(key);
-                if(actor==null||job==null)continue;
+                if(actor==null||job==null&&!v.minor())continue;
                 var plan=Routine.plan(v,job,hour);
                 if(job==Profession.INNKEEPER&&plan==Routine.WORK&&t.inn!=null)plan=Routine.SUPPER;
                 BlockPos at=switch(plan){

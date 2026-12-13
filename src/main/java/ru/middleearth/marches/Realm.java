@@ -39,6 +39,10 @@ final class Realm {
         int home;
         String origin="";
         String familyId="",surname="",parent="";
+        String spouse="",secondParent="",apprenticeship="";
+        Set<String> ancestry=new HashSet<>();
+        int born=-1, wedding=-1, lastBirth=-1;
+        boolean minor(){return "child".equals(job);}
         Society.Trait trait;
         int outfit=-1;
         Map<String,Integer> bonds=new HashMap<>();
@@ -89,7 +93,7 @@ final class Realm {
         int mealsServed;
         boolean regional;
         List<Resident> visitors=new ArrayList<>();
-        int socialDay=-1;
+        int socialDay=-1,familyDay=-1;
         Place meeting, inn, innDoor;
         transient long nextSurvey;
         transient List<Place> innSeats;

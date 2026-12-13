@@ -48,12 +48,13 @@ final class Society {
         return changed;
     }
     static String familyRole(Resident viewer,Resident relative){
-        if(viewer.parent.equals(relative.id))return "Родитель";
-        if(relative.parent.equals(viewer.id))return "Взрослый ребёнок";
+        if(viewer.spouse.equals(relative.id))return "Супруги";
+        if(Lineage.parentOf(relative,viewer))return "Родитель";
+        if(Lineage.parentOf(viewer,relative))return relative.minor()?"Ребёнок":"Взрослый ребёнок";
         if(!viewer.parent.isEmpty()&&viewer.parent.equals(relative.parent))return "Брат или сестра";
         return "Родня";
     }
-    static boolean kin(Resident a,Resident b){return !a.familyId.isEmpty()&&a.familyId.equals(b.familyId);}
+    static boolean kin(Resident a,Resident b){return a.spouse.equals(b.id)||Lineage.related(a,b);}
     static int affinity(Resident a,Resident b){
         String pair=a.id.compareTo(b.id)<0?a.id+"/"+b.id:b.id+"/"+a.id;
         int start=Math.floorMod(Integer.rotateLeft(pair.hashCode()*0x9e3779b9,13),41)-15;
