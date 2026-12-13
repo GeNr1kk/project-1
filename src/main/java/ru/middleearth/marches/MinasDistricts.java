@@ -39,7 +39,7 @@ final class MinasDistricts {
     }
     static boolean near(ServerPlayer p){
         for(var w:WARDS)if(w.chest.distToCenterSqr(p.position())<=48*48)return true;
-        return MinasCourts.near(p);
+        return CityCourts.MINAS.near(p);
     }
     static void bind(Village city){
         for(var w:WARDS){

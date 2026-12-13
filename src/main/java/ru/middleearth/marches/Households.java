@@ -53,7 +53,10 @@ final class Households {
         var used=new HashSet<BlockPos>();
         var house=t.completedSites.get(BuildingUse.HOUSE);
         for(var v:t.residents){
-            if(t.id.equals(MinasBakery.CITY)&&v.id.startsWith("mt_court_"))continue;
+            if(CityCourts.assigned(t,v)){
+                if(v.lodging!=null)used.add(pos(v.lodging.rest()));
+                continue;
+            }
             var home=v.lodging;
             if(home==null)continue;
             var p=pos(home.rest());
@@ -98,7 +101,7 @@ final class Households {
             }
         }
         for(var v:t.residents){
-            if(t.id.equals(MinasBakery.CITY)&&v.id.startsWith("mt_court_"))continue;
+            if(CityCourts.assigned(t,v))continue;
             if(v.lodging!=null||!v.minor()&&Profession.of(t,v)==null)continue;
             if(house!=null&&v.homeX!=0){
                 var entry=new BlockPos(v.homeX,house.y(),v.homeZ);

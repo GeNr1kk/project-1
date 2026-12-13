@@ -19,14 +19,15 @@ HOMES = {
 }
 
 
-def courts():
-    path = Path(__file__).resolve().parents[2] / "src/main/resources/marches/minas_courts.tsv"
+def courts(city="minas"):
+    prefix = {"minas": "mt", "edoras": "ed"}[city]
+    path = Path(__file__).resolve().parents[2] / f"src/main/resources/marches/{city}_courts.tsv"
     for row in path.read_text(encoding="utf8").splitlines():
         fields = row.split("\t")
         if len(fields) != 19:
             raise ValueError(f"Invalid survey row {row}")
         name, slot, _, job = fields[:4]
-        yield name, f"mt_{name}_{slot}", job, [tuple(map(int, fields[i:i+3])) for i in range(4, 19, 3)]
+        yield name, f"{prefix}_{name}_{slot}", job, [tuple(map(int, fields[i:i+3])) for i in range(4, 19, 3)]
 
 
 def key(name):
@@ -63,6 +64,8 @@ def check(world):
             if v["center"] != point:
                 raise ValueError(f"{name} market position")
         if name == "edoras":
+            for court, _, _, _ in courts("edoras"):
+                expected.update((court, court + "_home"))
             expected.update(("west", "market_kitchen", "lower", "hill", "east", "outer", "upper"))
         if t.get("inn"):
             expected.add("inn")
@@ -90,7 +93,8 @@ def check(world):
                 rest = person["lodging"]["rest"]
                 pos = tuple(rest[k] for k in "xyz")
                 home = next((k for k, beds in HOMES.items() if pos in beds and k != "artisan_homes"), home)
-            if minas and person["id"].startswith("mt_court_"):
+            if (minas and person["id"].startswith("mt_court_")) or (
+                    name == "edoras" and person["id"].startswith("ed_court_")):
                 home = person["id"][3:].rsplit("_", 1)[0] + "_home"
             if record["home"] not in rooms or rooms[record["home"]]["plan"] != prefix + home:
                 raise ValueError(f"{name} home of {person['id']}")

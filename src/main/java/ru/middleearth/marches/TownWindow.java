@@ -275,8 +275,9 @@ final class TownWindow extends ChestMenu {
                 case HEARTHS -> Edoras.draw(this,player,MarketCommands.local(player,realm));
                 case COURTS -> {
                     var t=MarketCommands.local(player,realm);
-                    require(t.id.equals(MinasBakery.CITY),"Доберитесь до Минас Тирита.");
-                    MinasCourts.draw(this,t);
+                    var plan=CityCourts.of(t.id);
+                    require(plan!=null,"Доберитесь до Минас Тирита или Эдораса.");
+                    plan.draw(this,t);
                 }
                 case DISTRICTS -> MinasDistricts.draw(this,player,MarketCommands.local(player,realm),realm.hour);
                 case COUNCIL -> {

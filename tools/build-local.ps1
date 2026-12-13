@@ -19,7 +19,8 @@ $mill = Join-Path $ServerDir 'mods/millenaire-9.1.1.jar'
 if (!(Test-Path $mill)) { throw 'Place Millenaire 9.1.1 in the test server mods directory for compilation.' }
 $lotr = Join-Path $ServerDir 'mods/lotr-Release.jar'
 $classpath = ($jars + (Resolve-Path $mill).Path + (Resolve-Path $lotr).Path) -join [IO.Path]::PathSeparator
-$out = 'build/classes-local'
+# Isolate each compilation so renamed or removed classes never enter the next JAR.
+$out = Join-Path 'build/classes-local' ([Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Force $out,build/libs | Out-Null
 function Compile-Sources($src, $dest, $cp) {
     $files = @(Get-ChildItem -Path $src -Recurse -Filter '*.java' | ForEach-Object { '"' + $_.FullName.Replace('\','/') + '"' })
@@ -30,10 +31,10 @@ function Compile-Sources($src, $dest, $cp) {
     if ($LASTEXITCODE) { throw 'Java compilation failed' }
 }
 Compile-Sources 'src/main/java' $out $classpath
-& "$Jdk/bin/jar.exe" --create --file build/libs/middle-earth-marches-0.10.0-pilot.11.jar -C $out . -C src/main/resources .
+& "$Jdk/bin/jar.exe" --create --file build/libs/middle-earth-marches-0.10.0-pilot.12.jar -C $out . -C src/main/resources .
 if ($LASTEXITCODE) { throw 'JAR packaging failed' }
 if (!$WithoutAtlas -and (Test-Path 'build/atlas/marches/atlas/manifest.tsv')) {
-    & "$Jdk/bin/jar.exe" --update --file build/libs/middle-earth-marches-0.10.0-pilot.11.jar -C build/atlas marches
+    & "$Jdk/bin/jar.exe" --update --file build/libs/middle-earth-marches-0.10.0-pilot.12.jar -C build/atlas marches
     if ($LASTEXITCODE) { throw 'City snapshot packaging failed' }
 }
 if (Test-Path 'src/test/java/ru/middleearth/marches/EconomyTest.java') {

@@ -126,7 +126,7 @@ final class Scenery {
                 add(actors,"merchant_"+t.id,localType(t,"smith"),"Купец · "+t.name,cx+3,cz,"town_"+t.id);
                 if(t.fixedCity) add(actors,"leader_"+t.id,guardType(t.ruler),"Наместник · "+t.name,cx-3,cz,"town_"+t.id);
                 for(Resident v:t.residents) {
-                    if(millenaire&&t.id.equals(MinasBakery.CITY)&&MinasCourts.SITES.containsKey(v.id)&&v.employer.isEmpty())continue;
+                    if(millenaire&&CityCourts.assigned(t,v)&&v.employer.isEmpty())continue;
                     int dx=(v.home%4)*3-6, dz=4+(v.home/4)*4;
                     if(r.hour%24>=19 || r.hour%24<6) dz+=5;
                     int x=cx+dx,z=cz+dz;
@@ -209,8 +209,8 @@ final class Scenery {
             if(millenaire&&city!=null&&StaticMap.middleEarth(level)){
                 if(s.getTickCount()%100==0)MinasHomes.assign(level,d,city);
                 for(var v:city.residents){
-                    if(MinasCourts.SITES.containsKey(v.id)&&v.employer.isEmpty()){
-                        MinasCourts.schedule(level,d,city,v,localHour,actors,duties);
+                    if(CityCourts.MINAS.sites.containsKey(v.id)&&v.employer.isEmpty()){
+                        CityCourts.MINAS.schedule(level,d,city,v,localHour,actors,duties);
                         continue;
                     }
                     var job=Profession.of(city,v);
@@ -223,6 +223,13 @@ final class Scenery {
                     add(actors,"local_"+v.id,residentType(city,v),v.name+" · "+role(city,v),at.getX(),at.getZ(),"town_"+city.id);
                     duties.put("mar_local_"+v.id,new Workplaces.Duty(d,city,v,job,at,Routine.SLEEP));
                 }
+            }
+            var edoras=r.towns.get(Edoras.CITY);
+            if(millenaire&&edoras!=null&&StaticMap.middleEarth(level)){
+                var courts=CityCourts.EDORAS;
+                if(s.getTickCount()%100==0)for(var site:courts.sites.values())MinasHomes.releaseEmptyBed(level,site.bed());
+                for(var v:edoras.residents)if(courts.sites.containsKey(v.id)&&v.employer.isEmpty())
+                    courts.schedule(level,d,edoras,v,localHour,actors,duties);
             }
             reconcile(level,actors,duties);
         }
@@ -248,7 +255,7 @@ final class Scenery {
             case "rohan" -> switch(v.job){
                 case "farmer" -> (v.outfit&1)==0?"rohan_farmer":"rohan_farmhand";
                 case "builder" -> (v.outfit&1)==0?"rohan_builder":"rohan_lumberman";
-                case "miller" -> "rohan_baker"; case "innkeeper" -> "rohan_meadhost"; default -> null;
+                case "miller","cook" -> "rohan_baker"; case "innkeeper" -> "rohan_meadhost"; default -> null;
             };
             case "gondor" -> switch(v.job){
                 case "builder" -> t.fixedCity?"gondor_mason":"gondor_lumberman";

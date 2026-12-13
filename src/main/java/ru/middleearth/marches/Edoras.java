@@ -40,9 +40,10 @@ final class Edoras {
         new Kitchen("outer",48775,76,53676,48774,53679),
         new Kitchen("upper",48689,87,53689,48688,53688));
     static boolean near(ServerPlayer p){
-        return KITCHENS.stream().anyMatch(k->k.chest.distToCenterSqr(p.position())<=32*32);
+        return CityCourts.EDORAS.near(p)||KITCHENS.stream().anyMatch(k->k.chest.distToCenterSqr(p.position())<=32*32);
     }
     static void bind(Village village){
+        CityCourts.EDORAS.bind(village);
         for(var k:KITCHENS)MinasCity.bindRoom(village,AtlasVillages.room(CITY,k.key),CITY+"/"+k.key,k.oven,
             List.of(point(SpecialPoint.FURNACE,k.oven),point(SpecialPoint.CHEST,k.chest)));
     }
@@ -94,6 +95,7 @@ final class Edoras {
             menu.icon(slot+9,Items.CHEST,"Кладовая · "+k.chest.toShortString(),null);
             menu.icon(slot+18,Items.BREAD,"На рынок · хлеб ×"+t.districtTotals.getOrDefault(k.key,0),null);
         }
+        menu.link(51,TownWindow.Page.COURTS,Items.CRAFTING_TABLE);
         menu.link(47,TownWindow.Page.COUNCIL,Items.BELL);
     }
 }

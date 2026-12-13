@@ -133,7 +133,9 @@ public final class Marches {
             Regions.load(level,data);
             MillenaireTrade.discoverAll(level,data);
             var town=data.realm.towns.get(MinasBakery.CITY);
-            if(town!=null){MinasCourts.settle(data,town);MinasCity.register(level,town);}
+            if(town!=null){CityCourts.MINAS.settle(data,town);MinasCity.register(level,town);}
+            var edoras=data.realm.towns.get(Edoras.CITY);
+            if(edoras!=null)CityCourts.EDORAS.settle(data,edoras);
             for(var t:data.realm.towns.values())AtlasVillages.sync(level,t);
         }
     }
