@@ -25,7 +25,9 @@ final class Scenery {
         for(ServerLevel level:s.getAllLevels()) {
             if(!level.dimension().location().toString().equals(r.dimension) || level.players().isEmpty()) continue;
             Map<String,Actor> actors=new HashMap<>();
+            long atlasStart=LoadProfile.now();
             if(s.getTickCount()%100==0) for(ServerPlayer p:level.players()) SettlementAtlas.visit(p,d);
+            LoadProfile.record(LoadProfile.ATLAS,atlasStart);
             int localHour=Routine.clock(r.hour,level.getDayTime());
             for(var t:r.towns.values())if(!t.external){
                 boolean changed=Society.seed(t);
@@ -33,18 +35,23 @@ final class Scenery {
             }
             boolean millenaire=net.neoforged.fml.ModList.get().isLoaded("millenaire");
             if(millenaire&&StaticMap.middleEarth(level)){
+                long housingStart=LoadProfile.now();
                 Restoration.visit(level,d);
                 MinasDistricts.tick(level,d);
                 Edoras.tick(level,d);
                 RiverPorts.populate(level,d,actors);
+                LoadProfile.record(LoadProfile.HOUSING,housingStart);
             }
             if(s.getTickCount()%100==0){
                 if(StaticMap.middleEarth(level))Regions.scan(level,d);
                 if(millenaire){
+                    long millStart=LoadProfile.now();
                     if(StaticMap.middleEarth(level))AtlasVillages.reconcile(level,d);
                     MillenaireTrade.discoverAll(level,d);
+                    LoadProfile.record(LoadProfile.MILL,millStart);
                 }
             }
+            long residentsStart=LoadProfile.now();
             if(StaticMap.middleEarth(level))for(var route:Moria.values())route.populate(level,d,actors,millenaire);
             var selected=millenaire&&StaticMap.middleEarth(level)?Restoration.nearbyResidents(level,d,localHour):null;
             for(Town t:r.towns.values()) {
@@ -224,6 +231,8 @@ final class Scenery {
                             c.companion+" · спутник",p.getBlockX()-2,p.getBlockZ()+1,"companion");
                 }
             }
+            LoadProfile.record(LoadProfile.RESIDENTS,residentsStart);
+            long dutyStart=LoadProfile.now();
             var duties=Workplaces.prepare(level,d,actors,millenaire);
             var city=r.towns.get(MinasBakery.CITY);
             if(millenaire&&city!=null&&StaticMap.middleEarth(level)){
@@ -257,7 +266,11 @@ final class Scenery {
                 Restoration.residents(level,d,localHour,actors,duties,selected);
                 trimCrowd(level,actors,selected);
             }
+            LoadProfile.record(LoadProfile.DUTIES,dutyStart);
+            LoadProfile.count(actors.size());
+            long actorsStart=LoadProfile.now();
             reconcile(level,actors,duties,r);
+            LoadProfile.record(LoadProfile.ACTORS,actorsStart);
         }
     }
     static int[] position(Realm r,Trip j,double fraction) {

@@ -40,6 +40,7 @@ public final class Marches {
         });
     }
     public Marches(IEventBus bus) {
+        LoadProfile.register();
         Spellcraft.register();
         ITEMS.register(bus);
         bus.addListener(Spellcraft::network);
@@ -103,10 +104,14 @@ public final class Marches {
     private static void tick(ServerTickEvent.Post e) {
         MinecraftServer s=e.getServer();
         if(s.getTickCount()%20!=0) return;
+        long begin=LoadProfile.now();
         Ledger d=ledger(s); Realm r=d.realm;
         long time=s.overworld().getGameTime();
-        while(time-r.lastTick>=1000) { WorldEconomy.advance(r); r.lastTick+=1000; d.setDirty(); }
+        while(time-r.lastTick>=1000) { long econ=LoadProfile.now(); WorldEconomy.advance(r); LoadProfile.record(LoadProfile.ECONOMY,econ); r.lastTick+=1000; d.setDirty(); }
+        long scenery=LoadProfile.now();
         Scenery.update(s,d,(time-r.lastTick)/1000.0);
+        LoadProfile.record(LoadProfile.SCENERY,scenery);
+        LoadProfile.record(LoadProfile.MARCHES,begin);
     }
     static Item item(String id) { return BuiltInRegistries.ITEM.get(ResourceLocation.parse(id)); }
     static void login(PlayerEvent.PlayerLoggedInEvent e) {
