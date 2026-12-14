@@ -57,6 +57,16 @@ def analyse(trace, log, count, warmup, duration, partial=False):
     if steps!=[(t,((t-start)//400)%6,(t-start)%400,count)
                for t in range(first,last+1) if (t-start)%80==0]:
         raise ValueError("Route differs from CapitalTour")
+    actions=re.findall(r"^LAB ACTION ([ABCDE]) (\d+) (\d+) (\d+) (\d+)",messages,re.M)
+    scenarios={a[0] for a in actions}
+    if len(scenarios)>1:
+        raise ValueError("Multiple scenarios in this log")
+    scenario=next(iter(scenarios),"A")
+    if actions and len(actions)!=len(re.findall(r"^LAB STEP ",messages,re.M)):
+        raise ValueError("Missing action records")
+    totals=dict(zip(("trades","refusals","waves","hits"),map(int,actions[-1][1:]))) if actions else {}
+    saves=[int(cost) for t,cost in re.findall(r"LAB SAVE (\d+) (\d+)",messages) if first<=int(t)<=last]
+    trips=[int(x) for x in re.findall(r"LAB TRIPS (\d+)",messages)]
     tps = round((len(run)-1)*1e9/(run[-1]["elapsed_ns"]-run[0]["elapsed_ns"]),3)
     # NeoForge records the vanilla tick before Post; body includes Marches and the test driver.
     phases = ("marches","economy","scenery","atlas","housing","mill","residents","duties","actors")
@@ -67,9 +77,10 @@ def analyse(trace, log, count, warmup, duration, partial=False):
             "100" if r["tick"]%100==0 else "20" if r["tick"]%20==0 else "other")
         groups.setdefault(group,[]).append(r["body_ns"])
     peak = sorted(run,key=lambda r:-r["body_ns"])[:10]
-    return dict(complete=complete, players=count, warmup_s=warmup, duration_s=duration,
+    return dict(complete=complete,scenario=scenario,all_actions=totals,save=summary(saves),
+                active_trips=[min(trips),max(trips)] if trips else None, players=count, warmup_s=warmup, duration_s=duration,
                 start_ms=epoch+warmup*1000,end_ms=epoch+duration*1000+warmup*1000,
-                first=first,last=last,tps=tps,menu_opens=count*sum(phase in (80,240) for _,_,phase,_ in steps),
+                first=first,last=last,tps=tps,menu_opens=0 if scenario in ("C","D") else count*sum(phase in (80,240) for _,_,phase,_ in steps),
                 chunks=[min(r["chunks"] for r in run),max(r["chunks"] for r in run)],
                 max_planned_actors=max(r["actors"] for r in run),
                 ticks=summary([r["body_ns"] for r in run]),stages=stats,
