@@ -66,6 +66,11 @@ final class Residences {
     }
     static List<House> houses(String town){return atlas.getOrDefault(town,List.of());}
     static House current(Town t,House h){
+        if(h.beds.isEmpty()&&t.interiors.contains(h.anchor.asLong())){
+            var fit=Quarters.plans.get(h.anchor);
+            if(fit!=null&&fit.bed()!=null&&t.id.equals(fit.town()))
+                return new House(t.id,h.anchor,fit.door(),List.of(fit.bed()),h.id,h.path);
+        }
         if(!t.restored.contains(h.anchor.asLong()))return h;
         var plan=Restoration.plans.get(h.anchor);
         if(plan==null||!t.id.equals(plan.town()))return h;

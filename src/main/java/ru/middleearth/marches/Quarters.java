@@ -4,7 +4,9 @@ import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import static ru.middleearth.marches.Realm.*;
@@ -14,24 +16,32 @@ import static ru.middleearth.marches.Workplaces.*;
 /** Static additions to the restored atlas. Never rebuild a completed interior. */
 final class Quarters {
     record Fit(String town,BlockPos key,String style,BlockPos door,boolean repaired,
-               Map<BlockPos,BlockState> blocks,BlockPos station){}
+               Map<BlockPos,BlockState> blocks,BlockPos station,BlockPos bed){}
     static final Map<BlockPos,Fit> plans=new LinkedHashMap<>();
     static final Map<Long,List<Fit>> chunks=new HashMap<>();
     static {
         for(String line:file("quarters")){
             var a=line.split(" ");
             var changes=new LinkedHashMap<BlockPos,BlockState>();
-            BlockPos station=null;
+            BlockPos station=null,bed=null;
             for(int i=5;i<a.length;i++){
                 String[] pair=a[i].split("=");
                 BlockPos p=read(pair[0]);
                 String[] spec=pair[1].split("/");
                 var state=block("minecraft:"+spec[0]).defaultBlockState();
                 if(spec.length==2)state=state.setValue(StairBlock.FACING,Direction.byName(spec[1]));
+                if(state.getBlock() instanceof BedBlock){
+                    var part=BedPart.valueOf(spec[2].toUpperCase(Locale.ROOT));
+                    state=state.setValue(BedBlock.FACING,Direction.byName(spec[1])).setValue(BedBlock.PART,part);
+                    if(part==BedPart.HEAD)bed=p;
+                }
+                if(state.getBlock() instanceof DoorBlock)
+                    state=state.setValue(DoorBlock.FACING,Direction.byName(spec[1]))
+                        .setValue(DoorBlock.HALF,DoubleBlockHalf.valueOf(spec[2].toUpperCase(Locale.ROOT)));
                 if(changes.put(p,state)!=null)throw new IllegalStateException(line);
                 if(spec[0].equals(a[2]))station=p;
             }
-            var fit=new Fit(a[0],read(a[1]),a[2],read(a[3]),a[4].equals("1"),changes,station);
+            var fit=new Fit(a[0],read(a[1]),a[2],read(a[3]),a[4].equals("1"),changes,station,bed);
             if(plans.put(fit.key,fit)!=null)throw new IllegalStateException(line);
             chunks.computeIfAbsent(ChunkPos.asLong(fit.key),k->new ArrayList<>()).add(fit);
         }
@@ -43,7 +53,16 @@ final class Quarters {
         if(!loaded(l,f.key)||!loaded(l,f.door)||!safe(l,f.door)||protectedAt(l,data.realm,f.door)
                 ||protectedAt(l,data.realm,f.key))return false;
         for(var p:f.blocks.keySet()){
-            if(!loaded(l,p)||!l.getBlockState(p).isAir()||protectedAt(l,data.realm,p))return false;
+            if(!loaded(l,p)||protectedAt(l,data.realm,p))return false;
+            var before=l.getBlockState(p);
+            var after=f.blocks.get(p);
+            if(after.getBlock() instanceof DoorBlock){
+                if(!before.is(Blocks.DARK_OAK_FENCE_GATE)||before.getValue(FenceGateBlock.POWERED)
+                        ||before.getValue(FenceGateBlock.OPEN))return false;
+                if(after.getValue(DoorBlock.HALF)==DoubleBlockHalf.LOWER&&!after.canSurvive(l,p))return false;
+            }else if(!before.isAir())return false;
+            if(f.bed!=null&&!(after.getBlock() instanceof DoorBlock)&&!after.is(Blocks.LANTERN)
+                    &&!safe(l,p))return false;
             if(!l.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,new AABB(p)).isEmpty())return false;
         }
         for(var v:t.residents){
@@ -58,6 +77,11 @@ final class Quarters {
                 old.forEach((q,state)->l.setBlock(q,state,2|16|32));
                 return false;
             }
+        }
+        if(f.bed!=null){
+            t.boundHouses=null;
+            t.linked=false;
+            t.nextSurvey=0;
         }
         t.interiors.add(id);
         data.setDirty();

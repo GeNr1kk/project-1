@@ -189,5 +189,52 @@ def furnish(key):
 special={row.split()[1] for row in rows}
 for key in sorted(homes):
     if fmt(key) not in special:furnish(key)
+# NOG-02. The original address is the basement workbench. Keep its ID,
+# and register a separate bunk upstairs on the street level after installation.
+def street_room(key, north, trade, colour):
+    city, _, beds, repaired = homes[key]
+    assert city == "nogrod" and not beds and not repaired and at(key) == "crafting_table"
+    def point(depth, side, height=0):
+        dx, dz = (side-2, depth) if north else (depth, side+2)
+        return shift(key, dx, 4+height, dz)
+    assert at(point(-7,0)) == "dark_oak_fence_gate"
+    route = ([point(i,0) for i in range(-10,-1) if i != -7] +
+             [point(-2,j) for j in range(-4,0)] + [point(i,-4) for i in range(-1,3)])
+    for p in route:
+        assert solid(shift(p,y=-1)) and (at(p) in air or at(p).endswith("_carpet")) and at(shift(p,y=1)) in air, p
+    before = set(writes)
+    facing = "south" if north else "east"
+    for h,half in enumerate(("lower","upper")):
+        gate = point(-7,0,h)
+        if at(gate) != "dark_oak_fence_gate" or gate in taken:
+            raise ValueError(("unexpected entry",gate))
+        writes[gate] = f"spruce_door/{facing}/{half}"
+    for i,j,h,block_name in [
+        (3,-4,0,f"{colour}_bed/{facing}/foot"), (4,-4,0,f"{colour}_bed/{facing}/head"),
+        (4,-3,0,trade), (3,-5,0,"barrel"), (3,-5,1,"lantern")]:
+        p = point(i,j,h)
+        if not h and (not solid(shift(p,y=-1)) or at(shift(p,y=1)) not in air):
+            raise ValueError(("unsafe fixture", p))
+        if not put(p,block_name):
+            raise ValueError(("occupied",p))
+    access = point(2,-4)
+    assert walkable(access) and walkable(point(3,-3))
+    changes = [fmt(p)+"="+writes[p] for p in sorted(writes.keys()-before)]
+    rows.append(" ".join([city,fmt(key),trade,fmt(access),"0",*changes]))
+
+for key,north,trade,colour in [
+    ((-23881,66,-11032), True, "smithing_table", "blue"),
+    ((-23881,137,-10931), True, "stonecutter", "cyan"),
+    ((-23872,83,-10972), False, "smoker", "red"),
+    ((-23762,103,-11107), False, "smithing_table", "blue"),
+    ((-23760,144,-11598), True, "stonecutter", "cyan"),
+    ((-23453,121,-10827), True, "smoker", "red"),
+    ((-23318,83,-11486), True, "smithing_table", "blue"),
+    ((-23316,99,-12147), False, "stonecutter", "cyan"),
+    ((-23284,139,-10896), True, "smoker", "red"),
+    ((-23207,97,-11170), True, "smithing_table", "blue"),
+]:
+    street_room(key,north,trade,colour)
+
 print(Counter(row.split()[0] for row in rows),Counter(row.split()[2] for row in rows),len(writes))
 (root/"quarters.tsv").write_text("\n".join(rows)+"\n",encoding="utf8")

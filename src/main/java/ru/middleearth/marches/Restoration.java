@@ -58,7 +58,7 @@ final class Restoration {
             foliage.computeIfAbsent(ChunkPos.asLong(p),k->new ArrayList<>()).add(new Change(p,block(a[3]),Blocks.AIR.defaultBlockState()));
         }
         for(var id:SettlementAtlas.index().byId().keySet())for(var h:Residences.houses(id))
-            if(!h.beds().isEmpty())districts.computeIfAbsent(ChunkPos.asLong(h.anchor()),k->new ArrayList<>()).add(h);
+            if(!h.beds().isEmpty()||id.equals("nogrod"))districts.computeIfAbsent(ChunkPos.asLong(h.anchor()),k->new ArrayList<>()).add(h);
     }
     static boolean loaded(ServerLevel l,BlockPos p){return l.getChunkSource().getChunkNow(p.getX()>>4,p.getZ()>>4)!=null;}
     static boolean protectedAt(ServerLevel l,Realm r,BlockPos p){
@@ -137,7 +137,8 @@ final class Restoration {
             var fit=Quarters.plans.get(original.anchor());
             if(fit!=null&&!t.interiors.contains(original.anchor().asLong()))continue;
             String trade=fit==null?null:Quarters.trade(fit);
-            if(t.newCitizens>=limit+(trade==null?0:12))continue;
+            // Street-level workshops add one specialist slot each, still subject to the city cap.
+            if((fit==null||fit.bed()==null)&&t.newCitizens>=limit+(trade==null?0:12))continue;
             if(trade!=null&&(!loaded(l,fit.station())||
                     !l.getBlockState(fit.station()).is(fit.blocks().get(fit.station()).getBlock())))continue;
             var h=Residences.current(t,original);

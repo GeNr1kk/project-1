@@ -58,6 +58,17 @@ def check(world):
             key64 -= 1<<64
         if key64 in towns[name].get("restored", []):
             repaired[name,(x,y,z)] = [tuple(map(int,p.split(","))) for p in beds.split(";") if p != "-"]
+    for line in survey.with_name("quarters.tsv").read_text().splitlines():
+        name,anchor,_,_,_,*parts = line.split()
+        heads = [tuple(map(int,item.split("=")[0].split(","))) for item in parts if item.endswith("/head")]
+        if not heads:
+            continue
+        x,y,z = map(int,anchor.split(","))
+        key64 = ((x & 0x3ffffff)<<38) | ((z & 0x3ffffff)<<12) | (y & 4095)
+        if key64 >= 1<<63:
+            key64 -= 1<<64
+        if key64 in towns[name].get("interiors", []):
+            repaired[name,(x,y,z)] = heads
     for row in survey.with_name("residences.tsv").read_text().splitlines():
         if row.startswith("#") or not row:
             continue

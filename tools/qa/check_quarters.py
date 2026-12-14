@@ -28,6 +28,44 @@ def audit(world):
             if p in changes:raise ValueError(("duplicate",p))
             changes.add(p)
             if atlas.block(*p)!=block.split("/")[0]:issues.append((city,key,xyz,block,atlas.block(*p)))
+            spec=block.split("/")
+            if len(spec)==3:
+                props=atlas.state(p).get("Properties",{})
+                part="part" if spec[0].endswith("_bed") else "half"
+                if props.get(part)!=spec[2] or props.get("facing")!=spec[1]:
+                    issues.append((city,key,xyz,"orientation",props))
+        if any(item.endswith("/head") for item in parts):
+            fixtures={pos(p):b for p,b in (item.split("=") for item in parts)}
+            bed=next(p for p,b in fixtures.items() if b.endswith("/head"))
+            station=next(p for p,b in fixtures.items() if b==style)
+            gate=next(p for p,b in fixtures.items() if b.endswith("/lower"))
+            north=fixtures[gate].split("/")[1]=="south"
+            def point(i,j):
+                return (gate[0]+(j if north else i+7),gate[1],gate[2]+(i+7 if north else j))
+            route=([point(i,0) for i in range(-10,-1) if i!=-7]+
+                   [point(-2,j) for j in range(-4,0)]+[point(i,-4) for i in range(-1,3)])
+            for a,b,c in route:
+                floor=atlas.block(a,b-1,c)
+                feet=atlas.block(a,b,c)
+                if (floor in atlas.air|{"water","lava"} or atlas.block(a,b+1,c) not in atlas.air
+                        or feet not in atlas.air and not feet.endswith("_carpet")):
+                    issues.append((city,key,"route",a,b,c))
+            for a,b,c in (bed,point(3,-4),station,gate):
+                if atlas.block(a,b-1,c) in atlas.air|{"water","lava"}:
+                    issues.append((city,key,"support",a,b,c))
+            def resting(v):
+                rest=(v.get("lodging") or {}).get("rest") or {}
+                return tuple(rest.get(k) for k in "xyz")
+            occupants=[v for v in t["residents"] if resting(v)==bed]
+            if len(occupants)!=1:
+                issues.append((city,key,"occupants",len(occupants)))
+            else:
+                v=occupants[0]
+                work=tuple(v["workplace"][k] for k in "xyz")
+                expected={"smithing_table":"smith","stonecutter":"builder","smoker":"cook"}[style]
+                if v["job"]!=expected or sum(abs(a-b) for a,b in zip(work,station))!=1:
+                    issues.append((city,key,"job",v["job"],work))
+                print(key,v["id"],v["job"],bed,work)
     # Each list starts at an address and ends beyond the facade or on its landing.
     exits={
         (-23338,80,-11446):[(-1,0,z) for z in range(9)],
