@@ -31,6 +31,7 @@ public final class AtlasVillages {
         static void register(String town){
             if(rooms.containsKey(id(town)))return;
             Set<BuildingId> ids=new HashSet<>();
+            for(var house:Residences.houses(town))ids.add(house.id());
             for(String kind:KINDS)ids.add(room(town,kind));
             if(FortSupply.CITY.equals(town))for(String kind:Hornburg.ROOMS)ids.add(room(town,kind));
             if(Edoras.CITY.equals(town))for(var kitchen:Edoras.KITCHENS)ids.add(room(town,kitchen.key()));
@@ -42,6 +43,10 @@ public final class AtlasVillages {
             rooms.put(id(town),ids);
             all.addAll(ids);
         }
+    }
+    static void include(String town,BuildingId building){
+        Registry.rooms.get(id(town)).add(building);
+        Registry.all.add(building);
     }
     static void include(String town){Registry.register(town);}
     public static boolean managed(VillageId id){return MinasCity.ID.equals(id)||Registry.rooms.containsKey(id);}
@@ -99,6 +104,7 @@ public final class AtlasVillages {
         return village==null?null:village.getBuilding(room(town.id,"warehouse"));
     }
     static void districts(Village village,Town t,BuildingId market,BlockPos defaultHome){
+        Residences.bind(village,t);
         if(t.warehouseY!=Integer.MIN_VALUE){
             var chest=new BlockPos(t.warehouseX,t.warehouseY,t.warehouseZ);
             MinasCity.bindRoom(village,room(t.id,"warehouse"),t.id+"/warehouse",chest,List.of(point(SpecialPoint.CHEST,chest)));
@@ -110,7 +116,7 @@ public final class AtlasVillages {
         BlockPos door=defaultHome;
         for(var v:t.residents){
             if(Delving.CITY.equals(t.id)||CityCourts.assigned(t,v))continue;
-            if(v.lodging!=null&&v.homeX==0){
+            if(v.lodging!=null&&v.homeX==0&&!Residences.indexed(t,v.lodging.rest())){
                 beds.add(pos(v.lodging.rest()));
                 if(door==null)door=pos(v.lodging.entrance());
             }
@@ -139,6 +145,7 @@ public final class AtlasVillages {
             current.add(uuid);
             var home=person.homeX!=0&&t.completedSites.containsKey(BuildingUse.HOUSE)?room(t.id,"house"):
                 door!=null&&(person.lodging!=null||defaultHome!=null)?room(t.id,"housing"):market;
+            if(person.homeX==0)home=Residences.home(t,person,home);
             if(defaultHome!=null&&MinasHomes.home(person)!=null)home=room(t.id,MinasHomes.home(person).key());
             if(CityCourts.assigned(t,person))
                 home=room(t.id,CityCourts.of(t.id).sites.get(person.id).key()+"_home");

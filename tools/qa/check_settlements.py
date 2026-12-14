@@ -47,7 +47,25 @@ def check(world):
     markets = {row.split()[0] for row in survey.read_text().splitlines() if row and not row.startswith("#")}
     if len(markets) != 87 or markets - towns.keys():
         raise ValueError(f"Incomplete market survey {markets - towns.keys()}")
-    total = buildings = residents = 0
+    addresses = {}
+    owners = {}
+    for row in survey.with_name("residences.tsv").read_text().splitlines():
+        if row.startswith("#") or not row:
+            continue
+        name, *coords = row.split()
+        points = list(zip(*[iter(map(int, coords))]*3, strict=True))
+        if name not in towns:
+            raise ValueError(f"Unknown town {name}")
+        street = "dwelling_" + "_".join(map(str, points[0]))
+        plots = addresses.setdefault(name, {})
+        if street in plots:
+            raise ValueError(f"Duplicate address {name} {street}")
+        plots[street] = points[0]
+        for bed in points[2:]:
+            if bed in owners:
+                raise ValueError(f"Duplicated bed {bed}")
+            owners[bed] = (name, street)
+    total = buildings = residents = registered = housed = 0
     for name, t in towns.items():
         if t["external"]:
             continue
@@ -100,11 +118,24 @@ def check(world):
         if t["warehouseY"] != -2147483648:
             expected.add("warehouse")
         expected.update(k.lower() for k in t["completedSites"])
+        plots = addresses.get(name, {})
+        for bed in t.get("villageBeds", []):
+            pos = tuple(bed[k] for k in "xyz")
+            street = "dwelling_" + "_".join(map(str, pos))
+            plots[street] = pos
+            owners[pos] = (name, street)
+        expected.update(plots)
         rooms = {b["id"]: b for b in v["buildings"]}
         if len(rooms) != len(v["buildings"]):
             raise ValueError(f"{name} duplicate building")
+        if sum("/dwelling_" in b["plan"] for b in rooms.values()) != len(plots):
+            raise ValueError(f"{name} address count")
         for kind in expected:
             room = rooms[key(prefix + "building/" + kind)]
+            if kind in plots:
+                if room["origin"] != struct.pack(">iii", *plots[kind]):
+                    raise ValueError(f"{name} misplaced {kind}")
+                registered += 1
             if room["plan"] != prefix + kind or room["status"] != "COMPLETE" or room["upgrades_allowed"]:
                 raise ValueError(f"{name} {kind}")
         people = {p["uuid"]: p for p in v["villagers"]}
@@ -126,6 +157,10 @@ def check(world):
                 home = "house"
             elif minas or person.get("lodging"):
                 home = "housing"
+            if not person["homeX"] and (person.get("lodging") or {}).get("bed"):
+                pos = tuple(person["lodging"]["rest"][k] for k in "xyz")
+                if pos in owners and owners[pos][0] == name:
+                    home = owners[pos][1]
             if minas and (person.get("lodging") or {}).get("bed"):
                 rest = person["lodging"]["rest"]
                 pos = tuple(rest[k] for k in "xyz")
@@ -135,6 +170,8 @@ def check(world):
                 home = person["id"][3:].rsplit("_", 1)[0] + "_home"
             if name == "khazad_dum":
                 home = "north_hall" if person["home"] < 6 else "south_hall"
+            if home.startswith("dwelling_"):
+                housed += 1
             if record["home"] not in rooms or rooms[record["home"]]["plan"] != prefix + home:
                 raise ValueError(f"{name} home of {person['id']}")
         total += 1
@@ -142,6 +179,7 @@ def check(world):
         residents += len(people)
     if not total:
         raise ValueError("Empty registry")
+    print(f"PASS {registered} addresses, {len(owners)} bed heads, {housed} residents linked to individual dwellings")
     print(f"PASS {total} settlements, {buildings} buildings, {residents} residents")
 
 

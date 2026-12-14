@@ -118,6 +118,8 @@ final class Realm {
         Place meeting, inn, innDoor;
         transient long nextSurvey;
         transient Lodging newWorkshopBed;
+        transient Object boundHouses;
+        Set<Place> villageBeds=new LinkedHashSet<>();
         transient List<Place> innSeats;
         Map<BuildingUse,Place> completedSites=new EnumMap<>(BuildingUse.class);
         transient boolean linked;

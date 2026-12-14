@@ -16,7 +16,7 @@ final class TownWindow extends ChestMenu {
     enum Page {
         HOME("Путеводитель"), ORIGIN("Выбор происхождения"), TRADE("Торговые ряды"),
         TRIPS("Караваны"), SHIP("Отправка груза"), FOUND("Основать поселение"),
-        PEOPLE("Семьи и знакомства"), WORK("Мастера и ремёсла"), COUNCIL("Совет наместника"), DISTRICTS("Кварталы Белого города"), COURTS("Ремесленные дворы"), WEST("Шир и Бри · ярмарки"), RIVER("Лесная река · пристани"), NORTH("Дейл и Эребор · торговый путь"), DEPTHS("Кхазад-дум · подъёмник"), GARRISON("Гарнизон Хорнбурга"), HEARTHS("Очаги Эдораса"), TALK("Разговор"), DISCOVERY("Открытые места");
+        PEOPLE("Семьи и знакомства"), WORK("Мастера и ремёсла"), COUNCIL("Совет наместника"), ADDRESSES("Адресная книга"), DISTRICTS("Кварталы Белого города"), COURTS("Ремесленные дворы"), WEST("Шир и Бри · ярмарки"), RIVER("Лесная река · пристани"), NORTH("Дейл и Эребор · торговый путь"), DEPTHS("Кхазад-дум · подъёмник"), GARRISON("Гарнизон Хорнбурга"), HEARTHS("Очаги Эдораса"), TALK("Разговор"), DISCOVERY("Открытые места");
         final String title;
         Page(String title){this.title=title;}
     }
@@ -154,6 +154,7 @@ final class TownWindow extends ChestMenu {
                     link(10,Page.TRADE,Items.EMERALD);link(12,Page.TRIPS,Items.LEAD);
                     link(14,Page.FOUND,Items.OAK_DOOR);link(16,Page.DISCOVERY,Items.MAP);
                     link(33,Page.PEOPLE,Items.PLAYER_HEAD);
+                    if(net.neoforged.fml.ModList.get().isLoaded("millenaire"))link(34,Page.ADDRESSES,Items.OAK_SIGN);
                     link(32,Page.WORK,Items.SMITHING_TABLE);
                     icon(30,Items.WRITABLE_BOOK,"Книга героя · характеристики",()->HeroMenu.open(player));
                     icon(31,Items.ENCHANTED_BOOK,"Книга искусств · Древо магии",()->LoreMenu.open(player));
@@ -192,6 +193,7 @@ final class TownWindow extends ChestMenu {
                     icon(28,Items.GOLD_INGOT,"Внести серебряную монету",()->command("bank 1"));
                     icon(29,Items.GOLD_NUGGET,"Получить серебряную монету",()->command("mint 1"));
                     link(33,Page.PEOPLE,Items.PLAYER_HEAD);
+                    if(net.neoforged.fml.ModList.get().isLoaded("millenaire"))link(34,Page.ADDRESSES,Items.OAK_SIGN);
                     link(32,Page.WORK,Items.SMITHING_TABLE);
                     icon(30,Items.WRITABLE_BOOK,"Взять кредит",()->command("loan"));
                     icon(31,Items.BOOK,"Вернуть долг",()->command("repay"));
@@ -294,7 +296,34 @@ final class TownWindow extends ChestMenu {
                     plan.draw(this,t);
                 }
                 case DISTRICTS -> MinasDistricts.draw(this,player,MarketCommands.local(player,realm),realm.hour);
+                case ADDRESSES -> {
+                    var t=Residences.local(player,realm);
+                    var homes=new ArrayList<>(Residences.houses(t.id));
+                    for(var bed:t.villageBeds){
+                        var p=Workplaces.pos(bed);
+                        homes.add(new Residences.House(t.id,p,p,List.of(p)));
+                    }
+                    var visitor=player.blockPosition();
+                    homes.sort(Comparator.comparingDouble(h->h.anchor().distSqr(visitor)));
+                    int start=pageStart(homes.size(),36);
+                    icon(4,Items.WRITABLE_BOOK,t.name+" · адресов "+homes.size()+" · от ближайшего",null);
+                    if(homes.isEmpty())icon(22,Items.PAPER,"Нет отдельных адресов · проверьте кварталы и мастерские",null);
+                    var occupants=new HashMap<net.minecraft.core.BlockPos,String>();
+                    for(var resident:t.residents)if(resident.lodging!=null&&resident.lodging.bed())
+                        occupants.put(Workplaces.pos(resident.lodging.rest()),resident.name);
+                    for(int i=start;i<Math.min(start+36,homes.size());i++){
+                        var h=homes.get(i);
+                        var names=h.beds().stream().map(occupants::get).filter(Objects::nonNull).toList();
+                        String title=h.anchor().equals(h.entrance())&&!t.villageBeds.contains(Workplaces.place(h.anchor()))?"Вход не подтверждён":h.beds().isEmpty()?"Помещение":"Дом · мест "+h.beds().size();
+                        String where=h.entrance().toShortString();
+                        icon(9+i-start,h.beds().isEmpty()?Items.OAK_DOOR:names.isEmpty()?Items.WHITE_BED:Items.RED_BED,
+                            title+" · "+where+(names.isEmpty()?"":" · "+String.join(", ",names)),null);
+                    }
+                    link(47,Page.WORK,Items.SMITHING_TABLE);
+                    link(50,Page.PEOPLE,Items.PLAYER_HEAD);
+                }
                 case COUNCIL -> {
+                    if(net.neoforged.fml.ModList.get().isLoaded("millenaire"))link(14,Page.ADDRESSES,Items.OAK_SIGN);
                     link(33,Page.WORK,Items.SMITHING_TABLE);
                     var t=MarketCommands.local(player,realm);
                     icon(4,Items.WHITE_BANNER,t.name+" · гарнизон "+t.guards,null);

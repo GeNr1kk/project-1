@@ -650,7 +650,10 @@ final class Scenery {
                 var head=pos.offset(3,0,2);
                 l.setBlock(head.north(),bed,2);
                 l.setBlock(head,bed.setValue(BedBlock.PART,net.minecraft.world.level.block.state.properties.BedPart.HEAD),2);
-                if(Households.head(l,head))t.newWorkshopBed=new Lodging(Workplaces.place(pos.offset(2,0,1)),Workplaces.place(head),true);
+                if(Households.head(l,head)){
+                    t.newWorkshopBed=new Lodging(Workplaces.place(pos.offset(2,0,1)),Workplaces.place(head),true);
+                    t.villageBeds.add(t.newWorkshopBed.rest());
+                }
             }
             l.setBlockAndUpdate(pos.offset(3,0,4),station.defaultBlockState());
             boolean house=t.villageProject!=null&&t.villageProject.use==BuildingUse.HOUSE;

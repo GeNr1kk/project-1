@@ -67,7 +67,15 @@ final class Households {
         if(t.inn!=null&&l.hasChunkAt(pos(t.inn))&&(!safe(l,pos(t.inn))||Scenery.claimed(realm,pos(t.inn),null))){
             t.inn=t.innDoor=null;changed=true;
         }
-        if(t.inn!=null&&t.residents.stream().allMatch(v->v.lodging!=null||!v.minor()&&Profession.of(t,v)==null))return changed;
+        for(var v:t.residents){
+            if(!t.fixedCity&&t.built>0&&v.homeX==0&&v.lodging!=null&&v.lodging.bed()){
+                var bed=pos(v.lodging.rest());
+                if(l.hasChunkAt(bed)&&l.getBlockState(bed.below()).is(Blocks.SPRUCE_PLANKS)
+                        &&l.hasChunkAt(bed.south(2))&&Set.of(Blocks.GRINDSTONE,Blocks.BARREL,Blocks.SMITHING_TABLE,Blocks.LOOM).contains(l.getBlockState(bed.south(2)).getBlock())&&!Residences.indexed(t,v.lodging.rest()))
+                    changed|=t.villageBeds.add(v.lodging.rest());
+            }
+        }
+        if(!t.atlasVillage&&t.inn!=null&&t.residents.stream().allMatch(v->v.lodging!=null||!v.minor()&&Profession.of(t,v)==null))return changed;
         var beds=new ArrayList<BlockPos>();
         var doors=new ArrayList<BlockPos>();
         var counters=new ArrayList<BlockPos>();
@@ -76,7 +84,7 @@ final class Households {
             if(!l.hasChunkAt(q))continue;
             var state=l.getBlockState(q);
             if(state.isAir())continue;
-            if(state.getBlock() instanceof BedBlock&&head(l,q)&&!state.getValue(BedBlock.OCCUPIED)
+            if(state.getBlock() instanceof BedBlock&&head(l,q)&&!Residences.unavailable(q)&&!state.getValue(BedBlock.OCCUPIED)
                     &&!reserved(l,realm,q))beds.add(q.immutable());
             if(state.is(BlockTags.WOODEN_DOORS)&&state.getValue(DoorBlock.HALF)==DoubleBlockHalf.LOWER){
                 var side=state.getValue(DoorBlock.FACING);
@@ -87,6 +95,7 @@ final class Households {
             if(state.is(Blocks.SMOKER)||state.is(Blocks.BARREL)||BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath().equals("barrel"))
                 counters.add(q.immutable());
         }
+        if(!MinasBakery.CITY.equals(t.id)&&!Delving.CITY.equals(t.id))changed|=Residences.collect(l,realm,t,beds);
         beds.sort(Comparator.comparingDouble(center::distSqr));
         counters.sort(Comparator.comparingDouble(center::distSqr));
         if(t.inn==null){
