@@ -236,5 +236,44 @@ for key,north,trade,colour in [
 ]:
     street_room(key,north,trade,colour)
 
+# DOL-02. Surveyed terraces. Anchor IDs and existing bed ownership stay intact.
+def terraces():
+    survey = Path(__file__).with_name("dol02.tsv")
+    occupied = {row.split()[1] for row in rows}
+    routes = set()
+    for line in survey.read_text(encoding="utf8").splitlines():
+        if not line or line.startswith("#"):
+            continue
+        anchor, camera, path, fixtures = line.split("\t")
+        key = pos(anchor)
+        city, access, beds, repaired = homes[key]
+        if city != "dol_amroth" or not beds or anchor in occupied:
+            raise ValueError(("invalid terrace", anchor))
+        occupied.add(anchor)
+        route = [pos(p) for p in path.split()]
+        for p, q in zip(route, route[1:]):
+            if abs(p[0]-q[0])+abs(p[2]-q[2]) != 1 or abs(p[1]-q[1]) > 1:
+                raise ValueError(("disconnected terrace", p, q))
+        routes.update(v for p in route for v in (p,shift(p,y=1)))
+        changes = []
+        for item in fixtures.split():
+            offset, name = item.split("=")
+            p = shift(key,*pos(offset))
+            if name.startswith("oak_door/"):
+                if at(p)!="oak_door" or at(shift(p,y=-1))!="oak_door":
+                    raise ValueError(("unexpected doorway",p))
+                writes[p] = name
+            elif not put(p,name):
+                raise ValueError(("occupied terrace",p))
+            changes.append(fmt(p)+"="+name)
+        station = changes[0].split("=")[1]
+        if station not in ("smithing_table","smoker","stonecutter"):
+            raise ValueError(("unknown terrace trade",station))
+        rows.append(" ".join([city,anchor,"terrace_"+station,fmt(access),str(int(repaired)),*changes]))
+    for p in routes:
+        if p in writes and not writes[p].startswith("oak_door/"):
+            raise ValueError(("blocked terrace path",p))
+
+terraces()
 print(Counter(row.split()[0] for row in rows),Counter(row.split()[2] for row in rows),len(writes))
 (root/"quarters.tsv").write_text("\n".join(rows)+"\n",encoding="utf8")

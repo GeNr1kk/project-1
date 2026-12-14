@@ -138,7 +138,7 @@ final class Restoration {
             if(fit!=null&&!t.interiors.contains(original.anchor().asLong()))continue;
             String trade=fit==null?null:Quarters.trade(fit);
             // Street-level workshops add one specialist slot each, still subject to the city cap.
-            if((fit==null||fit.bed()==null)&&t.newCitizens>=limit+(trade==null?0:12))continue;
+            if((fit==null||fit.bed()==null&&!fit.terrace())&&t.newCitizens>=limit+(trade==null?0:12))continue;
             if(trade!=null&&(!loaded(l,fit.station())||
                     !l.getBlockState(fit.station()).is(fit.blocks().get(fit.station()).getBlock())))continue;
             var h=Residences.current(t,original);

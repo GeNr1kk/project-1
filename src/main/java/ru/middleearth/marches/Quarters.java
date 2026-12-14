@@ -16,7 +16,9 @@ import static ru.middleearth.marches.Workplaces.*;
 /** Static additions to the restored atlas. Never rebuild a completed interior. */
 final class Quarters {
     record Fit(String town,BlockPos key,String style,BlockPos door,boolean repaired,
-               Map<BlockPos,BlockState> blocks,BlockPos station,BlockPos bed){}
+               Map<BlockPos,BlockState> blocks,BlockPos station,BlockPos bed){
+        boolean terrace(){return style.startsWith("terrace_");}
+    }
     static final Map<BlockPos,Fit> plans=new LinkedHashMap<>();
     static final Map<Long,List<Fit>> chunks=new HashMap<>();
     static {
@@ -39,7 +41,7 @@ final class Quarters {
                     state=state.setValue(DoorBlock.FACING,Direction.byName(spec[1]))
                         .setValue(DoorBlock.HALF,DoubleBlockHalf.valueOf(spec[2].toUpperCase(Locale.ROOT)));
                 if(changes.put(p,state)!=null)throw new IllegalStateException(line);
-                if(spec[0].equals(a[2]))station=p;
+                if(spec[0].equals(a[2])||("terrace_"+spec[0]).equals(a[2]))station=p;
             }
             var fit=new Fit(a[0],read(a[1]),a[2],read(a[3]),a[4].equals("1"),changes,station,bed);
             if(plans.put(fit.key,fit)!=null)throw new IllegalStateException(line);
@@ -56,11 +58,22 @@ final class Quarters {
             if(!loaded(l,p)||protectedAt(l,data.realm,p))return false;
             var before=l.getBlockState(p);
             var after=f.blocks.get(p);
-            if(after.getBlock() instanceof DoorBlock){
+            if(after.is(Blocks.OAK_DOOR)&&f.terrace()){
+                // Only align the mismatched upper leaf. Preserve open state and hinge below.
+                var lower=l.getBlockState(p.below());
+                if(!before.is(Blocks.OAK_DOOR)||!lower.is(Blocks.OAK_DOOR)
+                        ||before.getValue(DoorBlock.HALF)!=DoubleBlockHalf.UPPER
+                        ||lower.getValue(DoorBlock.HALF)!=DoubleBlockHalf.LOWER
+                        ||lower.getValue(DoorBlock.FACING)!=after.getValue(DoorBlock.FACING)
+                        ||before.getValue(DoorBlock.POWERED)||lower.getValue(DoorBlock.POWERED)
+                        ||protectedAt(l,data.realm,p.below()))return false;
+            }else if(after.getBlock() instanceof DoorBlock){
                 if(!before.is(Blocks.DARK_OAK_FENCE_GATE)||before.getValue(FenceGateBlock.POWERED)
                         ||before.getValue(FenceGateBlock.OPEN))return false;
                 if(after.getValue(DoorBlock.HALF)==DoubleBlockHalf.LOWER&&!after.canSurvive(l,p))return false;
             }else if(!before.isAir())return false;
+            if(f.terrace()&&(p.equals(f.station)||after.is(Blocks.BARREL)||after.is(Blocks.BOOKSHELF))
+                    &&!safe(l,p))return false;
             if(f.bed!=null&&!(after.getBlock() instanceof DoorBlock)&&!after.is(Blocks.LANTERN)
                     &&!safe(l,p))return false;
             if(!l.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,new AABB(p)).isEmpty())return false;
@@ -72,11 +85,20 @@ final class Quarters {
         var old=new LinkedHashMap<BlockPos,BlockState>();
         for(var e:f.blocks.entrySet()){
             var p=e.getKey();
+            var target=e.getValue();
+            if(target.is(Blocks.OAK_DOOR)&&f.terrace()){
+                target=l.getBlockState(p.below()).setValue(DoorBlock.HALF,DoubleBlockHalf.UPPER);
+                if(l.getBlockState(p).equals(target))continue;
+            }
             old.put(p,l.getBlockState(p));
-            if(!l.setBlock(p,e.getValue(),2|16|32)){
+            if(!l.setBlock(p,target,2|16|32)){
                 old.forEach((q,state)->l.setBlock(q,state,2|16|32));
                 return false;
             }
+        }
+        if(f.terrace()&&f.blocks.keySet().stream().anyMatch(p->!l.getBlockState(p).canSurvive(l,p))){
+            old.forEach((q,state)->l.setBlock(q,state,2|16|32));
+            return false;
         }
         if(f.bed!=null){
             t.boundHouses=null;
@@ -93,7 +115,7 @@ final class Quarters {
             if(apply(l,data,f)&&(--budget==0||f.blocks.size()>60))return;
     }
     static String trade(Fit f){
-        return switch(f.style){
+        return switch(f.terrace()?f.style.substring("terrace_".length()):f.style){
             case "smithing_table" -> "smith";
             case "stonecutter" -> "builder";
             case "smoker" -> "cook";
