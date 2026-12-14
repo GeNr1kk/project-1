@@ -69,6 +69,11 @@ def check(world):
             key64 -= 1<<64
         if key64 in towns[name].get("interiors", []):
             repaired[name,(x,y,z)] = heads
+    from check_repairs import packed, pos as xyz
+    for line in survey.with_name("apartments.tsv").read_text().splitlines():
+        suite,craft,head,*_ = line.split()
+        if craft != "-" and packed(xyz(suite)) in towns["minas_tirith"].get("apartments",[]):
+            repaired["minas_tirith",xyz(suite)].append(xyz(head))
     for row in survey.with_name("residences.tsv").read_text().splitlines():
         if row.startswith("#") or not row:
             continue

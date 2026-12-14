@@ -435,7 +435,11 @@ final class TownWindow extends ChestMenu {
             case MINER -> Items.RAW_IRON;
             case BUILDER -> Items.OAK_PLANKS;
             case MASON -> Items.STONECUTTER;
-            case SMITH -> Items.ANVIL;
+            case SMITH,TOOLMAKER -> Items.ANVIL;
+            case CARPENTER -> Items.CRAFTING_TABLE;
+            case MILLHAND -> Items.WHEAT_SEEDS;
+            case OVENKEEPER -> Items.FURNACE;
+            case SADDLER -> Items.LEATHER;
             case MILLER -> Items.GRINDSTONE;
             case COOK -> Items.CAMPFIRE;
             case BAKER -> Items.BREAD;

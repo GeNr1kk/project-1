@@ -20,10 +20,22 @@ final class Quarters {
         boolean cityRoom(){return style.startsWith("city_");}
         boolean terrace(){return style.startsWith("terrace_");}
     }
+    static BlockState parse(String[] spec){
+        var state=block("minecraft:"+spec[0]).defaultBlockState();
+        if(spec.length==2)state=state.setValue(StairBlock.FACING,Direction.byName(spec[1]));
+        if(state.getBlock() instanceof BedBlock){
+            var part=BedPart.valueOf(spec[2].toUpperCase(Locale.ROOT));
+            state=state.setValue(BedBlock.FACING,Direction.byName(spec[1])).setValue(BedBlock.PART,part);
+        }
+        if(state.getBlock() instanceof DoorBlock)
+            state=state.setValue(DoorBlock.FACING,Direction.byName(spec[1]))
+                .setValue(DoorBlock.HALF,DoubleBlockHalf.valueOf(spec[2].toUpperCase(Locale.ROOT)));
+        return state;
+    }
     private static final Map<String,Integer> addedRooms=new HashMap<>();
     static int capacity(String town){
         int limit=town.equals(MinasBakery.CITY)?240:120;
-        return 40+Math.min(limit,addedRooms.getOrDefault(town,0));
+        return 40+Math.min(limit,addedRooms.getOrDefault(town,0))+(town.equals(MinasBakery.CITY)?Apartments.beds:0);
     }
     static final Map<BlockPos,Fit> plans=new LinkedHashMap<>();
     static final Map<Long,List<Fit>> chunks=new HashMap<>();
@@ -36,16 +48,8 @@ final class Quarters {
                 String[] pair=a[i].split("=");
                 BlockPos p=read(pair[0]);
                 String[] spec=pair[1].split("/");
-                var state=block("minecraft:"+spec[0]).defaultBlockState();
-                if(spec.length==2)state=state.setValue(StairBlock.FACING,Direction.byName(spec[1]));
-                if(state.getBlock() instanceof BedBlock){
-                    var part=BedPart.valueOf(spec[2].toUpperCase(Locale.ROOT));
-                    state=state.setValue(BedBlock.FACING,Direction.byName(spec[1])).setValue(BedBlock.PART,part);
-                    if(part==BedPart.HEAD)bed=p;
-                }
-                if(state.getBlock() instanceof DoorBlock)
-                    state=state.setValue(DoorBlock.FACING,Direction.byName(spec[1]))
-                        .setValue(DoorBlock.HALF,DoubleBlockHalf.valueOf(spec[2].toUpperCase(Locale.ROOT)));
+                var state=parse(spec);
+                if(state.getBlock() instanceof BedBlock&&state.getValue(BedBlock.PART)==BedPart.HEAD)bed=p;
                 if(changes.put(p,state)!=null)throw new IllegalStateException(line);
                 if(("city_"+spec[0]).equals(a[2])||spec[0].equals(a[2])||("terrace_"+spec[0]).equals(a[2]))station=p;
             }
@@ -59,9 +63,12 @@ final class Quarters {
         }
     }
     static boolean apply(ServerLevel l,Marches.Ledger data,Fit f){
+        return apply(l,data,f,false);
+    }
+    static boolean apply(ServerLevel l,Marches.Ledger data,Fit f,boolean upgrade){
         var t=data.realm.towns.get(f.town);
         long id=f.key.asLong();
-        if(t==null||t.external||!t.fixedCity||t.interiors.contains(id)||f.repaired&&!t.restored.contains(id))return false;
+        if(t==null||t.external||!t.fixedCity||(upgrade?t.apartments:t.interiors).contains(id)||f.repaired&&!t.restored.contains(id))return false;
         if(!loaded(l,f.key)||!loaded(l,f.door)||!safe(l,f.door)||protectedAt(l,data.realm,f.door)
                 ||Households.reserved(l,data.realm,f.key))return false;
         // A surveyed furnace identifies the room. It is never a placement
@@ -86,11 +93,12 @@ final class Quarters {
                         ||before.getValue(FenceGateBlock.OPEN))return false;
                 if(after.getValue(DoorBlock.HALF)==DoubleBlockHalf.LOWER&&!after.canSurvive(l,p))return false;
             }else if(!before.isAir())return false;
+            if(upgrade&&p.getY()==f.key.getY()&&!safe(l,p))return false;
             if((f.terrace()||f.cityRoom())&&(p.equals(f.station)||after.is(Blocks.BARREL)||after.is(Blocks.BOOKSHELF))
                     &&!safe(l,p))return false;
             // Indoor plants require the planned cabinet underneath, checked again after placement.
             boolean shelfPlant=after.getBlock() instanceof FlowerPotBlock&&f.blocks.containsKey(p.below());
-            if(f.bed!=null&&!shelfPlant&&!(after.getBlock() instanceof DoorBlock)&&!after.is(Blocks.LANTERN)
+            if(!upgrade&&f.bed!=null&&!shelfPlant&&!(after.getBlock() instanceof DoorBlock)&&!after.is(Blocks.LANTERN)
                     &&!safe(l,p))return false;
             if(!l.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,new AABB(p)).isEmpty())return false;
         }
@@ -112,7 +120,7 @@ final class Quarters {
                 return false;
             }
         }
-        if((f.terrace()||f.cityRoom())&&f.blocks.keySet().stream().anyMatch(p->!l.getBlockState(p).canSurvive(l,p))){
+        if((upgrade||f.terrace()||f.cityRoom())&&f.blocks.keySet().stream().anyMatch(p->!l.getBlockState(p).canSurvive(l,p))){
             old.forEach((q,state)->l.setBlock(q,state,2|16|32));
             return false;
         }
@@ -121,14 +129,17 @@ final class Quarters {
             t.linked=false;
             t.nextSurvey=0;
         }
-        t.interiors.add(id);
+        (upgrade?t.apartments:t.interiors).add(id);
         data.setDirty();
         return true;
     }
     static void visit(ServerLevel l,Marches.Ledger data,Set<Long> nearby){
         int budget=12;
-        for(long k:nearby)for(Fit f:chunks.getOrDefault(k,List.of()))
+        for(long k:nearby)for(Fit f:chunks.getOrDefault(k,List.of())){
             if(apply(l,data,f)&&(--budget==0||f.blocks.size()>60))return;
+            var suite=Apartments.suites.get(f.key);
+            if(suite!=null&&Apartments.install(l,data,suite)&&--budget==0)return;
+        }
     }
     static String trade(Fit f){
         return switch(f.cityRoom()||f.terrace()?f.style.substring(f.style.indexOf('_')+1):f.style){

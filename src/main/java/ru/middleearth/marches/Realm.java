@@ -42,6 +42,7 @@ final class Realm {
     }
     static class Resident {
         String id, name, job, employer="";
+        Profession craft;
         int home;
         String origin="";
         String familyId="",surname="",parent="";
@@ -121,6 +122,7 @@ final class Realm {
         int newCitizens;
         Set<Long> restored=new HashSet<>();
         Set<Long> interiors=new HashSet<>();
+        Set<Long> apartments=new HashSet<>();
         transient Object boundHouses;
         Set<Place> villageBeds=new LinkedHashSet<>();
         transient List<Place> innSeats;

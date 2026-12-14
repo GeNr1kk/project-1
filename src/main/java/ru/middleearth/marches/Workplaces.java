@@ -30,7 +30,10 @@ final class Workplaces {
             case GROWER -> b==Blocks.COMPOSTER;
             case BREWER -> b==Blocks.BREWING_STAND;
             case FARMER -> b==Blocks.COMPOSTER||b==Blocks.HAY_BLOCK;
-            case BUILDER -> b==Blocks.CRAFTING_TABLE;
+            case BUILDER,CARPENTER,MILLHAND -> b==Blocks.CRAFTING_TABLE;
+            case OVENKEEPER -> b==Blocks.FURNACE;
+            case TOOLMAKER -> b==Blocks.ANVIL;
+            case SADDLER -> b==Blocks.CAULDRON;
             case MASON,MINER -> b==Blocks.STONECUTTER;
             case MILLER -> b==Blocks.GRINDSTONE;
             case COOK -> b==Blocks.SMOKER||b==Blocks.FURNACE;

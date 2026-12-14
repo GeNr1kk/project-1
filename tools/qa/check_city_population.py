@@ -71,6 +71,8 @@ def audit(world, baseline=None):
                 issues.append((city,key,person["id"],"job",work))
     for city,n in plans.most_common():
         limit = 40+min(240 if city=="minas_tirith" else 120,n)
+        if city=="minas_tirith":
+            limit += sum(row.split()[1]!="-" for row in (RESOURCES/"apartments.tsv").read_text().splitlines())
         previous = old.get(city,{}).get("residents",[])
         if len(people[city])>max(limit,len(previous)):
             issues.append((city,"population above cap"))

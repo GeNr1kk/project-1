@@ -73,8 +73,11 @@ final class Residences {
     static House current(Town t,House h){
         if(h.beds.isEmpty()&&t.interiors.contains(h.anchor.asLong())){
             var fit=Quarters.plans.get(h.anchor);
-            if(fit!=null&&fit.bed()!=null&&t.id.equals(fit.town()))
-                return new House(t.id,h.anchor,fit.door(),List.of(fit.bed()),h.id,h.path);
+            if(fit!=null&&fit.bed()!=null&&t.id.equals(fit.town())){
+                var suite=t.apartments.contains(h.anchor.asLong())?Apartments.suites.get(h.anchor):null;
+                var beds=suite!=null&&suite.fit().bed()!=null?List.of(fit.bed(),suite.fit().bed()):List.of(fit.bed());
+                return new House(t.id,h.anchor,fit.door(),beds,h.id,h.path);
+            }
         }
         if(!t.restored.contains(h.anchor.asLong()))return h;
         var plan=Restoration.plans.get(h.anchor);

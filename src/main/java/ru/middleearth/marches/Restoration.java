@@ -66,7 +66,7 @@ final class Restoration {
     static boolean protectedAt(ServerLevel l,Realm r,BlockPos p){
         return Households.reserved(l,r,p)||l.getBlockEntity(p)!=null&&!(l.getBlockState(p).getBlock() instanceof BedBlock);
     }
-    private static boolean bedReady(ServerLevel l,BlockPos p){
+    static boolean bedReady(ServerLevel l,BlockPos p){
         return loaded(l,p)&&l.getBlockState(p).getBlock() instanceof BedBlock&&
             loaded(l,p.relative(l.getBlockState(p).getValue(BedBlock.FACING).getOpposite()))&&Households.head(l,p);
     }
@@ -158,9 +158,16 @@ final class Restoration {
             var h=Residences.current(t,original);
             var door=h.entrance();
             if(Residences.issue(h)!=null||!safe(l,door)||protectedAt(l,data.realm,door))continue;
+            var suite=Apartments.suites.get(original.anchor());
+            if(suite!=null&&Apartments.join(l,data,t,fit,suite)){
+                occupied.remove(t);
+                if(++moved>=4)return moved;
+                continue;
+            }
             var used=occupied.computeIfAbsent(t,Occupancy::new);
             if(!Collections.disjoint(used.beds,h.beds()))continue;
             for(var bed:h.beds()){
+                if(suite!=null&&bed.equals(suite.fit().bed()))continue;
                 if(!bedReady(l,bed)||protectedAt(l,data.realm,bed)||bed.distSqr(door)>121||
                         l.getBlockState(bed).getValue(BedBlock.OCCUPIED))continue;
                 var bench=Direction.Plane.HORIZONTAL.stream().map((trade==null?door:fit.station())::relative)

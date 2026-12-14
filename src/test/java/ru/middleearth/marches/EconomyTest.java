@@ -370,7 +370,32 @@ public final class EconomyTest {
         check(!inn.grows()&&inn.built==0,"fixed town");
         System.out.println("PASS Shire harvest, brewing, trade, fairs, staff and reload");
     }
+    static void cityCrafts(){
+        for(var job:java.util.List.of(Profession.CARPENTER,Profession.SADDLER,Profession.MILLHAND,
+                Profession.TOOLMAKER,Profession.OVENKEEPER)){
+            var t=new Town("minas_tirith","Минас Тирит","gondor",0,0,false);
+            t.fixedCity=true;
+            var worker=new Resident("settled_test","Тест",job.baseJob(),0);
+            worker.craft=job;
+            worker.workplace=new Place(1,2,3);
+            t.residents.add(worker);
+            t=JSON.fromJson(JSON.toJson(t),Town.class);
+            worker=t.residents.getFirst();
+            worker.atWorkHour=job.start;
+            check(Profession.of(t,worker)==job&&job.shift(job.start)&&!job.shift(job.end),"craft and shift");
+            t.goods.put(job.input,0);
+            check(!job.order(t,worker,job.start),"no free craft");
+            t.add(job.input,job.used);
+            check(job.order(t,worker,job.start)&&t.get(job.input)==0,"craft cost");
+            check(worker.parcel.good()==job.output&&worker.parcel.amount()==job.made,"craft output");
+            worker.parcel=null;
+            t.add(job.input,job.used);
+            check(!job.order(t,worker,job.start),"one craft per day");
+        }
+        System.out.println("PASS five capital professions, shifts, stock, parcel and reload");
+    }
     public static void main(String[] args) {
+        cityCrafts();
         westRoad();
         regionalFood();
         riverTrade();
