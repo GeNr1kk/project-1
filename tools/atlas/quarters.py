@@ -1,4 +1,4 @@
-"""Fit the two districts against the exact post-0.10.3 atlas, without terrain replacement."""
+"""Fit occupied-city interiors against the static atlas and the 0.10.3 repair plans."""
 from collections import Counter, deque
 from pathlib import Path
 from functools import lru_cache
@@ -275,5 +275,111 @@ def terraces():
             raise ValueError(("blocked terrace path",p))
 
 terraces()
+# The earlier districts are generated first to keep their exact plans on upgrade.
+def city_wave():
+    from residences import state
+    groups = {
+        "gondor": {"dol_amroth","pelargir","linhir","osgiliath_east","osgiliath_west","cair_andros","minas_tirith"},
+        "dwarves": {"nogrod","belegost","erebor","baraz_dum","khazad_dum"},
+        "north": {"dale_city","long_lake","edoras"},
+    }
+    region = {town:g for g,towns in groups.items() for town in towns}
+    palettes = {
+        "gondor": ("smoker","stonecutter","smithing_table","smoker"),
+        "dwarves": ("smithing_table","stonecutter","smithing_table","smoker"),
+        "north": ("smoker","smithing_table","stonecutter","smoker"),
+    }
+    for line in (root/"repairs.tsv").read_text().splitlines():
+        city,key,a,b,*edits = line.split()
+        if city not in region or city in cities:continue
+        homes[pos(key)] = city,pos(a),[pos(v) for v in b.split(";") if v!="-"],True
+        for edit in edits:
+            xyz,change = edit.split("=")
+            previous[pos(xyz)] = change.split(">")[1].split("/")[0].split(":")[-1]
+    for line in (root/"residences.tsv").read_text().splitlines():
+        parts = line.split(" !")[0].split()
+        if not parts or parts[0] not in region:continue
+        key,a,*beds = zip(*[iter(map(int,parts[1:]))]*3,strict=True)
+        homes.setdefault(key,(parts[0],a,beds,False))
+        taken.update((key,a,*beds))
+    taken.update(previous)
+    for _,a,beds,_ in homes.values():
+        for p in (a,*beds):
+            taken.update(shift(p,y=h) for h in (-1,0,1))
+    for line in Path(__file__).with_name("dol02.tsv").read_text().splitlines():
+        if line and not line.startswith("#"):
+            taken.update(pos(v) for v in line.split("\t")[2].split())
+    original.cache_clear()
+    existing = {row.split()[1] for row in rows}
+
+    @lru_cache(None)
+    def base(p):
+        b = at(p)
+        return solid(p) or b in {"bricks","cobblestone","sandstone","quartz_block","smooth_stone"} or (
+            b.endswith("_slab") and state(p).get("Properties",{}).get("type") in ("top","double"))
+
+    def open_tile(p):
+        return at(p) in air and at(shift(p,y=1)) in air and base(shift(p,y=-1))
+
+    def connected(space,start):
+        seen = {start}
+        todo = [start]
+        while todo:
+            for n in near(todo.pop()):
+                if n in space and n not in seen:
+                    seen.add(n)
+                    todo.append(n)
+        return seen
+
+    for key in sorted(homes):
+        city,a,beds,repaired = homes[key]
+        if city not in region or fmt(key) in existing or not beds or key==a or not open_tile(a):continue
+        if not any(at(b).endswith("_bed") and at(shift(b,y=1)) in air for b in beds):continue
+        floor = {a}
+        todo = [a]
+        while todo:
+            for v in near(todo.pop()):
+                if v in floor or abs(v[0]-a[0])+abs(v[2]-a[2])>6:continue
+                if open_tile(v):
+                    floor.add(v)
+                    todo.append(v)
+        if len(floor)<4:continue
+        def usable(v):
+            if not vacant(v) or not vacant(shift(v,y=1)):return False
+            if not any(base(shift(v,y=h)) for h in range(2,7)):return False
+            if not any(base(n) and base(shift(n,y=1)) for n in near(v)):return False
+            for n in near(v):
+                b = at(n)
+                if b.endswith(("_door","_bed","_gate","_stairs","_chest","_trapdoor")) or b in ("barrel","chest","ladder","furnace"):return False
+                if at(shift(n,y=-1)).endswith("_stairs"):return False
+            return True
+        options = sorted((v for v in floor if usable(v)),key=lambda v:(sum(w in floor for w in near(v)),v))
+        seed = key[0]+7*key[2]+key[1]
+        culture = region[city]
+        for p in options:
+            remaining = floor-{p}
+            if not any(n in remaining for n in near(p)) or connected(remaining,a)!=remaining:continue
+            cabinet = None
+            for q in near(p):
+                if q not in options:continue
+                free = remaining-{q}
+                if all(any(n in free for n in near(v)) for v in (p,q)) and connected(free,a)==free:
+                    cabinet=q
+                    break
+            bench = palettes[culture][seed%4]
+            if not cabinet and bench=="stonecutter":bench="smithing_table"
+            parts = [(p,bench)]
+            if cabinet:
+                parts.append((cabinet,"barrel" if seed%2 or culture=="north" else "bookshelf"))
+                if bench!="stonecutter" and culture!="dwarves":
+                    parts.append((shift(p,y=1),"potted_blue_orchid" if culture=="gondor" else "potted_fern"))
+            parts.append((shift(cabinet or p,y=1),"lantern"))
+            for v,b in parts:
+                if not put(v,b):raise ValueError(("city overlap",city,v))
+            changes = [fmt(v)+"="+b for v,b in parts]
+            rows.append(" ".join([city,fmt(key),"city_"+bench,fmt(a),str(int(repaired)),*changes]))
+            break
+
+city_wave()
 print(Counter(row.split()[0] for row in rows),Counter(row.split()[2] for row in rows),len(writes))
 (root/"quarters.tsv").write_text("\n".join(rows)+"\n",encoding="utf8")

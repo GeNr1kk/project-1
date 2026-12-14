@@ -17,7 +17,12 @@ import static ru.middleearth.marches.Workplaces.*;
 final class Quarters {
     record Fit(String town,BlockPos key,String style,BlockPos door,boolean repaired,
                Map<BlockPos,BlockState> blocks,BlockPos station,BlockPos bed){
+        boolean cityRoom(){return style.startsWith("city_");}
         boolean terrace(){return style.startsWith("terrace_");}
+    }
+    private static final Map<String,Integer> addedRooms=new HashMap<>();
+    static int capacity(String town){
+        return 40+Math.min(120,addedRooms.getOrDefault(town,0));
     }
     static final Map<BlockPos,Fit> plans=new LinkedHashMap<>();
     static final Map<Long,List<Fit>> chunks=new HashMap<>();
@@ -41,10 +46,14 @@ final class Quarters {
                     state=state.setValue(DoorBlock.FACING,Direction.byName(spec[1]))
                         .setValue(DoorBlock.HALF,DoubleBlockHalf.valueOf(spec[2].toUpperCase(Locale.ROOT)));
                 if(changes.put(p,state)!=null)throw new IllegalStateException(line);
-                if(spec[0].equals(a[2])||("terrace_"+spec[0]).equals(a[2]))station=p;
+                if(("city_"+spec[0]).equals(a[2])||spec[0].equals(a[2])||("terrace_"+spec[0]).equals(a[2]))station=p;
             }
             var fit=new Fit(a[0],read(a[1]),a[2],read(a[3]),a[4].equals("1"),changes,station,bed);
             if(plans.put(fit.key,fit)!=null)throw new IllegalStateException(line);
+            if(fit.cityRoom()){
+                if(station==null||trade(fit)==null)throw new IllegalStateException(line);
+                addedRooms.merge(fit.town,1,Integer::sum);
+            }
             chunks.computeIfAbsent(ChunkPos.asLong(fit.key),k->new ArrayList<>()).add(fit);
         }
     }
@@ -72,7 +81,7 @@ final class Quarters {
                         ||before.getValue(FenceGateBlock.OPEN))return false;
                 if(after.getValue(DoorBlock.HALF)==DoubleBlockHalf.LOWER&&!after.canSurvive(l,p))return false;
             }else if(!before.isAir())return false;
-            if(f.terrace()&&(p.equals(f.station)||after.is(Blocks.BARREL)||after.is(Blocks.BOOKSHELF))
+            if((f.terrace()||f.cityRoom())&&(p.equals(f.station)||after.is(Blocks.BARREL)||after.is(Blocks.BOOKSHELF))
                     &&!safe(l,p))return false;
             if(f.bed!=null&&!(after.getBlock() instanceof DoorBlock)&&!after.is(Blocks.LANTERN)
                     &&!safe(l,p))return false;
@@ -96,7 +105,7 @@ final class Quarters {
                 return false;
             }
         }
-        if(f.terrace()&&f.blocks.keySet().stream().anyMatch(p->!l.getBlockState(p).canSurvive(l,p))){
+        if((f.terrace()||f.cityRoom())&&f.blocks.keySet().stream().anyMatch(p->!l.getBlockState(p).canSurvive(l,p))){
             old.forEach((q,state)->l.setBlock(q,state,2|16|32));
             return false;
         }
@@ -115,7 +124,7 @@ final class Quarters {
             if(apply(l,data,f)&&(--budget==0||f.blocks.size()>60))return;
     }
     static String trade(Fit f){
-        return switch(f.terrace()?f.style.substring("terrace_".length()):f.style){
+        return switch(f.cityRoom()||f.terrace()?f.style.substring(f.style.indexOf('_')+1):f.style){
             case "smithing_table" -> "smith";
             case "stonecutter" -> "builder";
             case "smoker" -> "cook";

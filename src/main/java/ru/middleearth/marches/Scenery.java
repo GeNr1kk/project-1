@@ -46,6 +46,7 @@ final class Scenery {
                 }
             }
             if(StaticMap.middleEarth(level))for(var route:Moria.values())route.populate(level,d,actors,millenaire);
+            var selected=millenaire&&StaticMap.middleEarth(level)?Restoration.nearbyResidents(level,d,localHour):null;
             for(Town t:r.towns.values()) {
                 if(Moria.of(t.id)!=null||Delving.CITY.equals(t.id))continue;
                 if(t.id.equals(MinasBakery.CITY) && near(level,MinasBakery.GATE.getX(),MinasBakery.GATE.getZ(),64))
@@ -139,6 +140,7 @@ final class Scenery {
                 add(actors,"merchant_"+t.id,localType(t,"smith"),"Купец · "+t.name,cx+3,cz,"town_"+t.id);
                 if(t.fixedCity) add(actors,"leader_"+t.id,guardType(t.ruler),"Наместник · "+t.name,cx-3,cz,"town_"+t.id);
                 for(Resident v:t.residents) {
+                    if(selected!=null&&Restoration.managed(v)&&!selected.containsKey(v))continue;
                     if(millenaire&&CityCourts.assigned(t,v)&&v.employer.isEmpty())continue;
                     int dx=(v.home%4)*3-6, dz=4+(v.home/4)*4;
                     if(r.hour%24>=19 || r.hour%24<6) dz+=5;
@@ -227,6 +229,7 @@ final class Scenery {
             if(millenaire&&city!=null&&StaticMap.middleEarth(level)){
                 if(s.getTickCount()%100==0)MinasHomes.assign(level,d,city);
                 for(var v:city.residents){
+                    if(Restoration.managed(v)&&!selected.containsKey(v))continue;
                     if(CityCourts.MINAS.sites.containsKey(v.id)&&v.employer.isEmpty()){
                         CityCourts.MINAS.schedule(level,d,city,v,localHour,actors,duties);
                         continue;
@@ -250,7 +253,10 @@ final class Scenery {
                     courts.schedule(level,d,edoras,v,localHour,actors,duties);
             }
             if(millenaire&&StaticMap.middleEarth(level))DeepHalls.populate(level,d,actors,duties,localHour);
-            if(millenaire&&StaticMap.middleEarth(level))Restoration.residents(level,d,localHour,actors,duties);
+            if(selected!=null){
+                Restoration.residents(level,d,localHour,actors,duties,selected);
+                trimCrowd(level,actors,selected);
+            }
             reconcile(level,actors,duties,r);
         }
     }
@@ -348,6 +354,21 @@ final class Scenery {
     }
     private static void add(Map<String,Actor> map,String key,String type,String name,int x,int z,String group) {
         map.put("mar_"+key,new Actor("mar_"+key,type,name,x,z,"marches_"+group,null));
+    }
+    // Prefer named residents to anonymous extras. Keep guards and the special Moria floors.
+    private static void trimCrowd(ServerLevel l,Map<String,Actor> actors,Map<Resident,Restoration.Local> selected){
+        if(selected.isEmpty())return;
+        var extras=actors.values().stream().filter(a->a.key.startsWith("mar_crowd_")&&a.anchor==null
+                &&a.name.equals("Горожанин")).toList();
+        var keep=new HashSet<String>();
+        for(var player:l.players()){
+            var at=player.blockPosition();
+            long locals=selected.values().stream().filter(v->v.at().distSqr(at)<=64*64).count();
+            extras.stream().filter(a->Math.hypot(a.x-at.getX(),a.z-at.getZ())<=60)
+                .sorted(Comparator.<Actor>comparingDouble(a->Math.hypot(a.x-at.getX(),a.z-at.getZ())).thenComparing(Actor::key))
+                .limit(Math.max(0,Restoration.STREET_BUDGET-locals)).forEach(a->keep.add(a.key));
+        }
+        for(var a:extras)if(!keep.contains(a.key))actors.remove(a.key);
     }
     private static void cityCrowd(ServerLevel level,ServerPlayer player,Map<String,Actor> actors) {
         int px=player.getBlockX(),pz=player.getBlockZ();

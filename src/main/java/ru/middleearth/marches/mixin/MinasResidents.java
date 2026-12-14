@@ -14,6 +14,7 @@ abstract class MinasResidents {
         var entity=(Entity)(Object)this;
         var tags=entity.getTags();
         if(tags.contains("marches_actor")&&(tags.contains("marches_town_minas_tirith")
+                ||tags.stream().anyMatch(k->k.startsWith("mar_local_settled_"))
                 ||tags.stream().anyMatch(k->k.startsWith("mar_local_wharf_"))
                 ||tags.contains("marches_town_khazad_dum")
                 ||tags.contains("marches_town_helms_deep")&&tags.stream().anyMatch(k->k.startsWith("mar_local_horn_"))
