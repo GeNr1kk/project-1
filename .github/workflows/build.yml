@@ -1,0 +1,39 @@
+name: LOTR+ build
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+      - name: Compile and test without the external map atlas
+        run: gradle --no-daemon --max-workers=2 build
+      - name: Check mod files
+        run: |
+          jar tf build/libs/*.jar > entries.txt
+          grep -Fx 'META-INF/neoforge.mods.toml' entries.txt
+          grep -Fx 'marches/quarters.tsv' entries.txt
+          grep -Eq '^ru/middleearth/marches/.+\.class$' entries.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lotr-without-atlas
+          path: build/libs/*.jar
+          retention-days: 1
+          if-no-files-found: error
