@@ -22,7 +22,8 @@ final class Quarters {
     }
     private static final Map<String,Integer> addedRooms=new HashMap<>();
     static int capacity(String town){
-        return 40+Math.min(120,addedRooms.getOrDefault(town,0));
+        int limit=town.equals(MinasBakery.CITY)?240:120;
+        return 40+Math.min(limit,addedRooms.getOrDefault(town,0));
     }
     static final Map<BlockPos,Fit> plans=new LinkedHashMap<>();
     static final Map<Long,List<Fit>> chunks=new HashMap<>();
@@ -87,7 +88,9 @@ final class Quarters {
             }else if(!before.isAir())return false;
             if((f.terrace()||f.cityRoom())&&(p.equals(f.station)||after.is(Blocks.BARREL)||after.is(Blocks.BOOKSHELF))
                     &&!safe(l,p))return false;
-            if(f.bed!=null&&!(after.getBlock() instanceof DoorBlock)&&!after.is(Blocks.LANTERN)
+            // Indoor plants require the planned cabinet underneath, checked again after placement.
+            boolean shelfPlant=after.getBlock() instanceof FlowerPotBlock&&f.blocks.containsKey(p.below());
+            if(f.bed!=null&&!shelfPlant&&!(after.getBlock() instanceof DoorBlock)&&!after.is(Blocks.LANTERN)
                     &&!safe(l,p))return false;
             if(!l.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,new AABB(p)).isEmpty())return false;
         }

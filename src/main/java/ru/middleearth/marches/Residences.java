@@ -23,6 +23,11 @@ final class Residences {
             var points=new ArrayList<SpecialPoint>();
             if(!entrance.equals(anchor))points.add(MinasCity.point(SpecialPoint.PATH_START_POS,entrance));
             if(issue(this)==null)for(var bed:beds)points.add(MinasCity.point(SpecialPoint.SLEEPING_POS,bed));
+            if(!beds.isEmpty()&&town.equals(MinasBakery.CITY)){
+                var site=SevenLevels.sites.get(anchor);
+                if(site!=null&&site.kind().equals("market"))
+                    points.add(MinasCity.point(SpecialPoint.SELLING_POS,site.key()));
+            }
             MinasCity.bindRoom(village,id,path,anchor,points);
         }
     }

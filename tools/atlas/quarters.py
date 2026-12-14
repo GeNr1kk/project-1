@@ -276,6 +276,8 @@ def terraces():
 
 terraces()
 # The earlier districts are generated first to keep their exact plans on upgrade.
+import seven
+
 def city_wave():
     from residences import state
     groups = {
@@ -296,7 +298,9 @@ def city_wave():
         for edit in edits:
             xyz,change = edit.split("=")
             previous[pos(xyz)] = change.split(">")[1].split("/")[0].split(":")[-1]
+    planned = set(seven.addresses())
     for line in (root/"residences.tsv").read_text().splitlines():
+        if line in planned:continue
         parts = line.split(" !")[0].split()
         if not parts or parts[0] not in region:continue
         key,a,*beds = zip(*[iter(map(int,parts[1:]))]*3,strict=True)
@@ -457,5 +461,6 @@ def city_wave():
         rows.append(" ".join([city,fmt(key),"city_"+parts[0][1],fmt(a),str(int(repaired)),*changes]))
 
 city_wave()
+seven.furnish(rows,writes,original,fmt)
 print(Counter(row.split()[0] for row in rows),Counter(row.split()[2] for row in rows),len(writes))
 (root/"quarters.tsv").write_text("\n".join(rows)+"\n",encoding="utf8")

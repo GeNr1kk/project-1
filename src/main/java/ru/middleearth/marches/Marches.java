@@ -160,6 +160,11 @@ public final class Marches {
     static void fire(PlayerInteractEvent.RightClickBlock e) {
         if(!(e.getEntity() instanceof ServerPlayer p) || e.getHand()!=InteractionHand.MAIN_HAND) return;
         var level=p.serverLevel();
+        if(SevenLevels.open(p,e.getPos())){
+            e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
+            e.setCanceled(true);
+            return;
+        }
         if(!level.getBlockState(e.getPos()).is(net.minecraft.world.level.block.Blocks.CAMPFIRE)
                 || !e.getItemStack().is(net.minecraft.world.item.Items.FLINT_AND_STEEL)) return;
         var d=ledger(p.server); var t=d.realm.nearest(e.getPos().getX(),e.getPos().getZ());

@@ -70,7 +70,7 @@ def audit(world, baseline=None):
                     sum(abs(a-b) for a,b in zip(station,work))!=1):
                 issues.append((city,key,person["id"],"job",work))
     for city,n in plans.most_common():
-        limit = 40+min(120,n)
+        limit = 40+min(240 if city=="minas_tirith" else 120,n)
         previous = old.get(city,{}).get("residents",[])
         if len(people[city])>max(limit,len(previous)):
             issues.append((city,"population above cap"))
