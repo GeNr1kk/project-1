@@ -68,7 +68,9 @@ final class Quarters {
     static boolean apply(ServerLevel l,Marches.Ledger data,Fit f,boolean upgrade){
         var t=data.realm.towns.get(f.town);
         long id=f.key.asLong();
-        if(t==null||t.external||!t.fixedCity||(upgrade?t.apartments:t.interiors).contains(id)||f.repaired&&!t.restored.contains(id))return false;
+        if(t==null)return false;
+        var completed=f.style.equals("citadel")?t.citadel:upgrade?t.apartments:t.interiors;
+        if(t.external||!t.fixedCity||completed.contains(id)||f.repaired&&!t.restored.contains(id))return false;
         if(!loaded(l,f.key)||!loaded(l,f.door)||!safe(l,f.door)||protectedAt(l,data.realm,f.door)
                 ||Households.reserved(l,data.realm,f.key))return false;
         // A surveyed furnace identifies the room. It is never a placement
@@ -129,7 +131,7 @@ final class Quarters {
             t.linked=false;
             t.nextSurvey=0;
         }
-        (upgrade?t.apartments:t.interiors).add(id);
+        completed.add(id);
         data.setDirty();
         return true;
     }
@@ -139,6 +141,8 @@ final class Quarters {
             if(apply(l,data,f)&&(--budget==0||f.blocks.size()>60))return;
             var suite=Apartments.suites.get(f.key);
             if(suite!=null&&Apartments.install(l,data,suite)&&--budget==0)return;
+            var room=Citadel.rooms.get(f.key);
+            if(room!=null&&Citadel.visit(l,data,room)&&(--budget==0||room.fit().blocks().size()>60))return;
         }
     }
     static String trade(Fit f){

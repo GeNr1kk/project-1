@@ -123,6 +123,7 @@ final class Realm {
         Set<Long> restored=new HashSet<>();
         Set<Long> interiors=new HashSet<>();
         Set<Long> apartments=new HashSet<>();
+        Set<Long> citadel=new HashSet<>();
         transient Object boundHouses;
         Set<Place> villageBeds=new LinkedHashSet<>();
         transient List<Place> innSeats;

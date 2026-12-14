@@ -52,23 +52,27 @@ final class Lineage {
             if(a.spouse.isEmpty()||a.id.compareTo(a.spouse)>=0||day-a.wedding<4||a.lastBirth>=0)continue;
             var b=t.residents.stream().filter(v->v.id.equals(a.spouse)&&a.id.equals(v.spouse)).findFirst().orElse(null);
             if(b==null||b.lastBirth>=0||a.lodging==null||b.lodging==null||a.minor()||b.minor())continue;
-            int slot=0;
-            var taken=new HashSet<Integer>();
-            for(var v:t.residents)taken.add(v.home);
-            while(taken.contains(slot))slot++;
-            var child=new Resident("r"+(++r.serial),childName(t,r.serial),"child",slot);
-            child.parent=a.id;child.secondParent=b.id;child.born=day;
-            child.familyId=a.familyId;child.surname=a.surname;
-            for(var p:List.of(a,b)){
-                child.ancestry.add(p.familyId);child.ancestry.addAll(p.ancestry);
-                child.bonds.put(p.id,80);p.bonds.put(child.id,80);p.lastBirth=day;
-            }
-            child.apprenticeship=(r.serial%2==0?a:b).job;
-            t.residents.add(child);Society.seed(t);
-            t.linked=false;t.nextSurvey=0;
-            r.report(t.name+" · у "+a.name+" и "+b.name+" пополнение. Имя ребёнка — "+child.name+".");
+            addChild(r,t,a,b,day);
             break;
         }
+    }
+    static Resident addChild(Realm r,Town t,Resident a,Resident b,int day){
+        int slot=0;
+        var taken=new HashSet<Integer>();
+        for(var v:t.residents)taken.add(v.home);
+        while(taken.contains(slot))slot++;
+        var child=new Resident("r"+(++r.serial),childName(t,r.serial),"child",slot);
+        child.parent=a.id;child.secondParent=b.id;child.born=day;
+        child.familyId=a.familyId;child.surname=a.surname;
+        for(var p:List.of(a,b)){
+            child.ancestry.add(p.familyId);child.ancestry.addAll(p.ancestry);
+            child.bonds.put(p.id,80);p.bonds.put(child.id,80);p.lastBirth=day;
+        }
+        child.apprenticeship=(r.serial%2==0?a:b).job;
+        t.residents.add(child);Society.seed(t);
+        t.linked=false;t.nextSurvey=0;
+        r.report(t.name+" · у "+a.name+" и "+b.name+" пополнение. Имя ребёнка — "+child.name+".");
+        return child;
     }
     private static String childName(Town t,int serial){
         String names=switch(t.culture){

@@ -17,12 +17,12 @@ def plans():
         yield key,rooms[key],craft,pos(head) if head!="-" else None,pos(work) if work!="-" else None,parts
 
 
-def preservation(world,baseline):
+def preservation(world,baseline,layouts=plans):
     """Compare each installation and surrounding structure against the unmodified save."""
     from check_repairs import atlas
     edits = {}
     area = set()
-    for *_,parts in plans():
+    for *_,parts in layouts():
         for item in parts:
             location,material = item.split("=")
             p = pos(location)

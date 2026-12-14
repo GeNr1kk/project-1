@@ -167,7 +167,7 @@ final class Restoration {
             var used=occupied.computeIfAbsent(t,Occupancy::new);
             if(!Collections.disjoint(used.beds,h.beds()))continue;
             for(var bed:h.beds()){
-                if(suite!=null&&bed.equals(suite.fit().bed()))continue;
+                if(suite!=null&&!bed.equals(fit.bed()))continue;
                 if(!bedReady(l,bed)||protectedAt(l,data.realm,bed)||bed.distSqr(door)>121||
                         l.getBlockState(bed).getValue(BedBlock.OCCUPIED))continue;
                 var bench=Direction.Plane.HORIZONTAL.stream().map((trade==null?door:fit.station())::relative)
@@ -208,7 +208,7 @@ final class Restoration {
     static final int STREET_BUDGET=14;
     record Local(Town town, Resident person, BlockPos at) {}
     static boolean managed(Resident v){
-        return v.id.startsWith("settled_")&&v.employer.isEmpty()&&v.lodging!=null&&v.workplace!=null;
+        return Citadel.play(v)!=null||v.id.startsWith("settled_")&&v.employer.isEmpty()&&v.lodging!=null&&v.workplace!=null;
     }
     // Limit the cost of pathfinding independently of the size of the saved registry.
     // Select for each player, then union by identity so distant players each get a neighbourhood.
@@ -224,9 +224,10 @@ final class Restoration {
         var candidates=new ArrayList<Local>();
         for(var t:data.realm.towns.values())if(t.newCitizens>0)for(var v:t.residents){
             if(!managed(v))continue;
-            if(!nearby(l,v.workplace)&&!nearby(l,v.lodging.entrance()))continue;
+            if(!nearby(l,v.lodging.entrance())&&(v.workplace==null||!nearby(l,v.workplace)))continue;
             var routine=Routine.plan(v,Profession.of(t,v),hour);
             var at=pos(routine==Routine.WORK?v.workplace:v.lodging.entrance());
+            if(routine==Routine.FREE&&Citadel.play(v)!=null)at=Citadel.play(v);
             if(loaded(l,at))candidates.add(new Local(t,v,at));
         }
         for(var player:l.players()){
@@ -247,7 +248,8 @@ final class Restoration {
             var job=Profession.of(t,v);
             var routine=Routine.plan(v,job,hour);
             var at=local.at;
-            actors.put(key,new Scenery.Actor(key,Scenery.residentType(t,v),v.name+" · "+job.title,at.getX(),at.getZ(),"marches_town_"+t.id,null));
+            var title=v.minor()?Lineage.stage(v,data.realm.hour/24):job.title;
+            actors.put(key,new Scenery.Actor(key,Scenery.residentType(t,v),v.name+" · "+title,at.getX(),at.getZ(),"marches_town_"+t.id,v.minor()?at:null));
             if(routine==Routine.WORK||routine==Routine.SLEEP)duties.put(key,new Duty(data,t,v,job,at,routine));
         }
     }

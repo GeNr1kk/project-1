@@ -479,7 +479,11 @@ final class Scenery {
             boolean sentry=a.key.startsWith(Hornburg.PREFIX);
             boolean quay=a.key.startsWith("mar_local_wharf_");
             boolean vessel=a.key.startsWith("mar_trip_")&&a.key.endsWith("_boat");
-            if(!vessel&&!quay&&!sentry&&duty==null&&a.anchor!=null&&!a.key.startsWith("mar_guide_in_")&&!Moria.floor(level,at))continue;
+            if(!vessel&&!quay&&!sentry&&duty==null&&a.anchor!=null&&!a.key.startsWith("mar_guide_in_")){
+                // Local children use a surveyed play tile on a Gondorian floor.
+                boolean local=town.equals(MinasBakery.CITY)&&a.key.startsWith("mar_local_");
+                if(!(local?Workplaces.safe(level,at):Moria.floor(level,at)))continue;
+            }
             Entity e=existing.get(a.key);
             var type=BuiltInRegistries.ENTITY_TYPE.getOptional(ResourceLocation.parse(a.type)).orElse(null);
             if(type==null) continue;
@@ -574,6 +578,11 @@ final class Scenery {
                         }
                     }else{
                         if(mob.isNoAi())mob.setNoAi(false);
+                        if(town.equals(MinasBakery.CITY)&&a.key.startsWith("mar_local_")){
+                            if(mob.getTarget()==null&&mob.getNavigation().isDone()&&mob.blockPosition().distSqr(at)>4)
+                                mob.getNavigation().moveTo(at.getX()+.5,at.getY(),at.getZ()+.5,1);
+                            continue;
+                        }
                         var route=Moria.of(town);
                         int step=((level.getGameTime()/120+a.key.hashCode())&1)==0?0:4;
                         BlockPos dest=at.offset(route.dx*step,0,route.dz*step);

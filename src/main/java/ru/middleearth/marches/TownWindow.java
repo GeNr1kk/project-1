@@ -14,6 +14,8 @@ import static ru.middleearth.marches.Realm.*;
 /** A server-owned, read-only inventory window. Every selectable icon is a server action. */
 final class TownWindow extends ChestMenu {
     enum Page {
+        CITY_COUNCIL("Зал совета"), CITY_ARCHIVE("Архив цитадели"), CITY_REGISTRY("Палата семей"),
+        CITY_SCHOOL("Школа ремёсел"), CITY_SUPPLY("Палата снабжения"),
         HOME("Путеводитель"), ORIGIN("Выбор происхождения"), TRADE("Торговые ряды"),
         TRIPS("Караваны"), SHIP("Отправка груза"), FOUND("Основать поселение"),
         PEOPLE("Семьи и знакомства"), WORK("Мастера и ремёсла"), COUNCIL("Совет наместника"), ADDRESSES("Адресная книга"), DISTRICTS("Кварталы Белого города"), COURTS("Ремесленные дворы"), WEST("Шир и Бри · ярмарки"), RIVER("Лесная река · пристани"), NORTH("Дейл и Эребор · торговый путь"), DEPTHS("Кхазад-дум · подъёмник"), GARRISON("Гарнизон Хорнбурга"), HEARTHS("Очаги Эдораса"), TALK("Разговор"), DISCOVERY("Открытые места");
@@ -295,6 +297,8 @@ final class TownWindow extends ChestMenu {
                     require(plan!=null,"Доберитесь до Минас Тирита или Эдораса.");
                     plan.draw(this,t);
                 }
+                case CITY_ARCHIVE,CITY_COUNCIL,CITY_REGISTRY,CITY_SCHOOL,CITY_SUPPLY ->
+                    Citadel.draw(this,realm.towns.get(MinasBakery.CITY),realm.hour/24);
                 case DISTRICTS -> MinasDistricts.draw(this,player,MarketCommands.local(player,realm),realm.hour);
                 case ADDRESSES -> {
                     var t=Residences.local(player,realm);

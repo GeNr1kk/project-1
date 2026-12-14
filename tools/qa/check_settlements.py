@@ -74,6 +74,10 @@ def check(world):
         suite,craft,head,*_ = line.split()
         if craft != "-" and packed(xyz(suite)) in towns["minas_tirith"].get("apartments",[]):
             repaired["minas_tirith",xyz(suite)].append(xyz(head))
+    for line in survey.with_name("citadel.tsv").read_text().splitlines():
+        suite,role,head,*_ = line.split()
+        if role=="FAMILY" and packed(xyz(suite)) in towns["minas_tirith"].get("citadel",[]):
+            repaired["minas_tirith",xyz(suite)].append(xyz(head))
     for row in survey.with_name("residences.tsv").read_text().splitlines():
         if row.startswith("#") or not row:
             continue

@@ -76,6 +76,8 @@ final class Residences {
             if(fit!=null&&fit.bed()!=null&&t.id.equals(fit.town())){
                 var suite=t.apartments.contains(h.anchor.asLong())?Apartments.suites.get(h.anchor):null;
                 var beds=suite!=null&&suite.fit().bed()!=null?List.of(fit.bed(),suite.fit().bed()):List.of(fit.bed());
+                var room=t.citadel.contains(h.anchor.asLong())?Citadel.rooms.get(h.anchor):null;
+                if(room!=null&&room.play()!=null)beds=List.of(fit.bed(),suite.fit().bed(),room.fit().bed());
                 return new House(t.id,h.anchor,fit.door(),beds,h.id,h.path);
             }
         }
