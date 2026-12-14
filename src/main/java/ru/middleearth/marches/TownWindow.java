@@ -303,20 +303,25 @@ final class TownWindow extends ChestMenu {
                         var p=Workplaces.pos(bed);
                         homes.add(new Residences.House(t.id,p,p,List.of(p)));
                     }
+                    int pending=(int)homes.stream().filter(h->Residences.issue(h)!=null).count();
+                    if(reviewOnly)homes.removeIf(h->Residences.issue(h)==null);
+                    icon(7,reviewOnly?Items.BOOK:Items.GRAY_BED,
+                        reviewOnly?"Показать все адреса":"Нужна проверка · "+pending,()->{reviewOnly=!reviewOnly;offset=0;});
                     var visitor=player.blockPosition();
                     homes.sort(Comparator.comparingDouble(h->h.anchor().distSqr(visitor)));
                     int start=pageStart(homes.size(),36);
                     icon(4,Items.WRITABLE_BOOK,t.name+" · адресов "+homes.size()+" · от ближайшего",null);
-                    if(homes.isEmpty())icon(22,Items.PAPER,"Нет отдельных адресов · проверьте кварталы и мастерские",null);
+                    if(homes.isEmpty())icon(22,Items.PAPER,reviewOnly?"В этом списке нет спорных адресов":"Нет отдельных адресов · проверьте кварталы и мастерские",null);
                     var occupants=new HashMap<net.minecraft.core.BlockPos,String>();
                     for(var resident:t.residents)if(resident.lodging!=null&&resident.lodging.bed())
                         occupants.put(Workplaces.pos(resident.lodging.rest()),resident.name);
                     for(int i=start;i<Math.min(start+36,homes.size());i++){
                         var h=homes.get(i);
                         var names=h.beds().stream().map(occupants::get).filter(Objects::nonNull).toList();
-                        String title=h.anchor().equals(h.entrance())&&!t.villageBeds.contains(Workplaces.place(h.anchor()))?"Вход не подтверждён":h.beds().isEmpty()?"Помещение":"Дом · мест "+h.beds().size();
+                        String issue=Residences.issue(h);
+                        String title=issue!=null?issue:h.beds().isEmpty()?"Помещение":"Дом · мест "+h.beds().size();
                         String where=h.entrance().toShortString();
-                        icon(9+i-start,h.beds().isEmpty()?Items.OAK_DOOR:names.isEmpty()?Items.WHITE_BED:Items.RED_BED,
+                        icon(9+i-start,issue!=null?Items.GRAY_BED:h.beds().isEmpty()?Items.OAK_DOOR:names.isEmpty()?Items.WHITE_BED:Items.RED_BED,
                             title+" · "+where+(names.isEmpty()?"":" · "+String.join(", ",names)),null);
                     }
                     link(47,Page.WORK,Items.SMITHING_TABLE);
@@ -465,6 +470,7 @@ final class TownWindow extends ChestMenu {
         }
         icon(col+27,Items.PAPER,(job==Profession.BAKER?"Выпечка":"Заказ на день")+" · "+job.recipe(),null);
     }
+    private boolean reviewOnly;
     private int pageStart(int size,int step) {
         offset=Math.min(offset,Math.max(0,(size-1)/step*step));
         if(offset>0)icon(45,Items.ARROW,"Назад",()->offset-=step);

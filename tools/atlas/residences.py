@@ -217,14 +217,69 @@ def combine(units):
             units[i]=None,None,[]
     return [u for u in units if u[0]]
 
+def solid(name):
+    return name not in air | {"water", "lava", "magma_block", "fire", "bedrock", "barrier", "ladder", "chest", "lantern", "chain"} and not name.endswith(
+        ("_bed","_button","_plate","_wall","_fence","_gate","_slab","_stairs","_torch","_carpet","_pane","_door","_sign","_leaves"))
+
+def reach(bed, facing):
+    """Try the aisle at the foot of a berth, including a half step or carpet."""
+    x,y,z=bed
+    dx,dz={"north":(0,1),"south":(0,-1),"west":(1,0),"east":(-1,0)}[facing]
+    foot=(x+dx,y,z+dz)
+    if block(*bed)!=block(*foot):return None,"broken"
+    if any(block(a,y+1,b) not in air for a,_,b in (bed,foot)):return None,"blocked"
+    if not any(solid(block(a,y-1,b)) for a,_,b in (bed,foot)):return None,"support"
+    options=[]
+    q=deque([(foot,0),(bed,0)])
+    seen={bed,foot}
+    while q:
+        p,n=q.popleft()
+        if n>=3:continue
+        for v in around(p):
+            if v in seen:continue
+            seen.add(v)
+            a,h,b=v
+            if block(a,h+1,b) not in air:continue
+            name=block(*v)
+            if name in air and solid(block(a,h-1,b)):
+                if any(solid(block(a,h+j,b)) or block(a,h+j,b).endswith(("_slab","_stairs")) for j in range(2,11)):
+                    options.append(v)
+                continue
+            if name.endswith(("_carpet","_slab")) and block(a,h+2,b) in air and solid(block(a,h-1,b)):
+                q.append((v,n+1))
+    return (options[0],"aisle") if options else (None,"no_aisle")
+
+def review(src,lines):
+    directions={}
+    for row in src.read_text().splitlines():
+        _,x,y,z,name,face=row.split()
+        if name.endswith("_bed"):directions[int(x),int(y),int(z)]=face
+    stats=Counter()
+    for i,line in enumerate(lines):
+        if line.startswith("#"):continue
+        town,*coords=line.split()
+        anchor,access,*beds=zip(*[iter(map(int,coords))]*3,strict=True)
+        if anchor!=access:continue
+        if not beds:
+            lines[i]+=" !no_aisle"
+            continue
+        aisle,reason=reach(anchor,directions[anchor])
+        stats[reason]+=1
+        if aisle:
+            lines[i]=town+" "+" ".join(map(str,chain(anchor,aisle,*beds)))
+        else:lines[i]+=" !"+reason
+    print(stats)
+
+
 def export(src,dest):
-    lines=["# town origin(x y z) access(x y z) bed_heads(x y z ...); access=origin if unavailable"]
+    lines=["# town origin(x y z) access(x y z) bed_heads(x y z ...); optional !reason when access=origin"]
     for town,m in sorted(towns(src).items()):
         count=0
         for anchor,access,beds in combine(survey(m)):
             lines.append(town+" "+" ".join(map(str,chain(anchor,access or anchor,*beds))))
             count+=1
         print(town,count,flush=True)
+    review(src,lines)
     dest.write_text(chr(10).join(lines)+chr(10))
 
 def validate(src, dest):
@@ -235,13 +290,16 @@ def validate(src, dest):
     for line in dest.read_text().splitlines():
         if line.startswith("#"):continue
         town,*data=line.split()
+        reason=data.pop() if data[-1].startswith("!") else None
         anchor,entry,*beds=zip(*[iter(map(int,data))]*3,strict=True)
         if (town,anchor) in addresses or anchor not in groups[town]:
             raise ValueError(f"Invalid address {town} {anchor}")
         addresses.add((town,anchor))
         if anchor==entry:
+            if reason not in {"!blocked","!support","!no_aisle","!broken"}:
+                raise ValueError(f"Missing reason {anchor}")
             review+=1
-        elif block(*entry) not in air or block(entry[0],entry[1]+1,entry[2]) not in air:
+        elif reason or block(*entry) not in air or block(entry[0],entry[1]+1,entry[2]) not in air:
             raise ValueError(f"Obstructed entry {town} {entry}")
         for bed in beds:
             remaining.remove((town,bed))

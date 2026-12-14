@@ -52,7 +52,7 @@ def check(world):
     for row in survey.with_name("residences.tsv").read_text().splitlines():
         if row.startswith("#") or not row:
             continue
-        name, *coords = row.split()
+        name, *coords = row.split(" !")[0].split()
         points = list(zip(*[iter(map(int, coords))]*3, strict=True))
         if name not in towns:
             raise ValueError(f"Unknown town {name}")

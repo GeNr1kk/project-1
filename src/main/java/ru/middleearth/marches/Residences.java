@@ -22,11 +22,13 @@ final class Residences {
         void bind(Village village){
             var points=new ArrayList<SpecialPoint>();
             if(!entrance.equals(anchor))points.add(MinasCity.point(SpecialPoint.PATH_START_POS,entrance));
-            if(!entrance.equals(anchor))for(var bed:beds)points.add(MinasCity.point(SpecialPoint.SLEEPING_POS,bed));
+            if(issue(this)==null)for(var bed:beds)points.add(MinasCity.point(SpecialPoint.SLEEPING_POS,bed));
             MinasCity.bindRoom(village,id,path,anchor,points);
         }
     }
     private static final Map<String,List<House>> atlas=new HashMap<>();
+    private static final Map<BuildingId,String> issues=new HashMap<>();
+    static String issue(House h){return issues.get(h.id);}
     private static final Set<BlockPos> inactive=new HashSet<>();
     private static final Map<String,Map<BlockPos,BuildingId>> byBed=new HashMap<>();
     static {
@@ -37,11 +39,22 @@ final class Residences {
                 if(row.isBlank()||row.startsWith("#"))continue;
                 String[] a=row.split(" ");
                 var beds=new ArrayList<BlockPos>();
-                for(int i=7;i<a.length;i+=3)beds.add(read(a,i));
+                int end=a.length;
+                String reason=a[end-1].startsWith("!")?a[--end]:null;
+                for(int i=7;i<end;i+=3)beds.add(read(a,i));
                 var h=new House(a[0],read(a,1),read(a,4),List.copyOf(beds));
                 if(!ids.add(h.id))throw new IllegalStateException("Duplicate address: "+row);
                 atlas.computeIfAbsent(h.town,k->new ArrayList<>()).add(h);
-                if(h.anchor.equals(h.entrance))inactive.addAll(h.beds);
+                if(h.anchor.equals(h.entrance)){
+                    inactive.addAll(h.beds);
+                    issues.put(h.id,switch(Objects.requireNonNull(reason,row)){
+                        case "!support" -> "Не подтверждена опора";
+                        case "!blocked" -> "Над кроватью занят блок";
+                        case "!broken" -> "Кровать неполная";
+                        case "!no_aisle" -> "Проход не подтверждён";
+                        default -> throw new IllegalStateException(row);
+                    });
+                }
                 var owners=byBed.computeIfAbsent(h.town,k->new HashMap<>());
                 for(var bed:beds)if(owners.putIfAbsent(bed,h.id)!=null)
                     throw new IllegalStateException("Two owners: "+row);
