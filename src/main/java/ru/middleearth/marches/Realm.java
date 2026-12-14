@@ -120,6 +120,7 @@ final class Realm {
         transient Lodging newWorkshopBed;
         int newCitizens;
         Set<Long> restored=new HashSet<>();
+        Set<Long> interiors=new HashSet<>();
         transient Object boundHouses;
         Set<Place> villageBeds=new LinkedHashSet<>();
         transient List<Place> innSeats;

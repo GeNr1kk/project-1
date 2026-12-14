@@ -26,10 +26,10 @@ final class Restoration {
         String[] a=value.split(",");
         return new BlockPos(Integer.parseInt(a[0]),Integer.parseInt(a[1]),Integer.parseInt(a[2]));
     }
-    private static Block block(String name){
+    static Block block(String name){
         return BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse(name)).orElseThrow(()->new IllegalArgumentException(name));
     }
-    private static List<String> file(String name){
+    static List<String> file(String name){
         try(var stream=Restoration.class.getResourceAsStream("/marches/"+name+".tsv");
             var reader=new BufferedReader(new InputStreamReader(Objects.requireNonNull(stream),StandardCharsets.UTF_8))){
             return reader.lines().toList();
@@ -124,15 +124,22 @@ final class Restoration {
             var t=data.realm.towns.get(p.town);
             if(t!=null&&!t.restored.contains(p.anchor.asLong())&&apply(l,data,p)&&--budget==0)return;
         }
-        settle(l,data,nearby);
+        Quarters.visit(l,data,nearby);
+        // A save may happen before the next five-second reconciliation.
+        if(settle(l,data,nearby)>0)AtlasVillages.reconcile(l,data);
     }
-    static void settle(ServerLevel l,Marches.Ledger data,Set<Long> nearby){
+    static int settle(ServerLevel l,Marches.Ledger data,Set<Long> nearby){
         int moved=0;
         for(long k:nearby)for(var original:districts.getOrDefault(k,List.of())){
             var t=data.realm.towns.get(original.town());
             if(t==null||!t.fixedCity||t.external||t.residents.size()>=40||!loaded(l,original.anchor()))continue;
             int limit=Math.min(12,Math.max(2,Residences.houses(t.id).size()/4));
-            if(t.newCitizens>=limit)continue;
+            var fit=Quarters.plans.get(original.anchor());
+            if(fit!=null&&!t.interiors.contains(original.anchor().asLong()))continue;
+            String trade=fit==null?null:Quarters.trade(fit);
+            if(t.newCitizens>=limit+(trade==null?0:12))continue;
+            if(trade!=null&&(!loaded(l,fit.station())||
+                    !l.getBlockState(fit.station()).is(fit.blocks().get(fit.station()).getBlock())))continue;
             var h=Residences.current(t,original);
             var door=h.entrance();
             if(Residences.issue(h)!=null||!safe(l,door)||protectedAt(l,data.realm,door))continue;
@@ -140,20 +147,21 @@ final class Restoration {
             for(var bed:h.beds()){
                 if(!bedReady(l,bed)||protectedAt(l,data.realm,bed)||bed.distSqr(door)>121||
                         l.getBlockState(bed).getValue(BedBlock.OCCUPIED))continue;
-                var bench=Direction.Plane.HORIZONTAL.stream().map(door::relative)
+                var bench=Direction.Plane.HORIZONTAL.stream().map((trade==null?door:fit.station())::relative)
                     .filter(p->loaded(l,p)&&safe(l,p)&&!protectedAt(l,data.realm,p))
                     .filter(p->t.residents.stream().noneMatch(v->place(p).equals(v.workplace))).findFirst();
                 if(bench.isEmpty())continue;
                 int n=t.newCitizens++;
-                String job=switch(n%4){case 0->"farmer";case 1->"cook";case 2->"builder";default->"smith";};
+                String job=trade!=null?trade:switch(n%4){case 0->"farmer";case 1->"cook";case 2->"builder";default->"smith";};
                 var v=new Resident("settled_"+t.id+"_"+n,name(t,n),job,t.residents.size());
                 v.origin=t.culture;v.lodging=new Lodging(place(door),place(bed),true);v.workplace=place(bench.get());
                 t.residents.add(v);t.housing=Math.max(t.housing,t.residents.size());
                 t.linked=false;data.setDirty();Society.seed(t);
-                if(++moved>=4)return;
+                if(++moved>=4)return moved;
                 break;
             }
         }
+        return moved;
     }
     static String name(Town t,int i){
         String names=switch(t.culture){
@@ -166,6 +174,9 @@ final class Restoration {
             case "harad","jungle","east"->"Рашид Надира Фаррух Зара Самир Лейла Тарик Амира Кадир Нури Рамиз Айла";
             default->"Эллиот Мара Хальд Рута Фенрик Агнес Тарн Эдна Отто Ида Виллем Ханна";
         };
+        if(i>=12)names=t.id.equals("nogrod")
+                ?"Борин Фрейдис Трорин Диса Бреннир Эйдис Гроин Сигрун Нарви Урса Хедин Брунна"
+                :"Альфир Лотириэль Хиргон Мириэль Эльфир Брианна Артас Нинель Эдрахиль Лириэль Дамрод Нимрия";
         return names.split(" ")[i%12];
     }
     static void residents(ServerLevel l,Marches.Ledger data,int hour,Map<String,Scenery.Actor> actors,Map<String,Duty> duties){

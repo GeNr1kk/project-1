@@ -1,0 +1,193 @@
+"""Fit the two districts against the exact post-0.10.3 atlas, without terrain replacement."""
+from collections import Counter, deque
+from pathlib import Path
+from functools import lru_cache
+from residences import air, block
+
+root = Path(__file__).resolve().parents[2] / "src/main/resources/marches"
+cities = {"nogrod", "dol_amroth"}
+def pos(s):
+    return tuple(map(int,s.split(",")))
+def fmt(p):
+    return ",".join(map(str,p))
+def shift(p,x=0,y=0,z=0):
+    return p[0]+x,p[1]+y,p[2]+z
+def near(p):
+    return [shift(p,x,0,z) for x,z in ((1,0),(0,1),(-1,0),(0,-1))]
+
+previous, homes, taken, writes = {}, {}, set(), {}
+for line in (root/"indoor.tsv").read_text().splitlines():
+    previous[tuple(map(int,line.split()[:3]))]="air"
+for line in (root/"repairs.tsv").read_text().splitlines():
+    city,key,a,b,*changes=line.split()
+    if city not in cities:continue
+    homes[pos(key)]=(city,pos(a),[pos(v) for v in b.split(";") if v!="-"],True)
+    for c in changes:
+        xyz,change=c.split("=")
+        previous[pos(xyz)]=change.split(">")[1].split("/")[0].split(":")[-1]
+for line in (root/"residences.tsv").read_text().splitlines():
+    row=line.split()
+    if not row or row[0] not in cities:continue
+    pts=[tuple(map(int,row[j:j+3])) for j in range(1,len(row)-2,3)]
+    homes.setdefault(pts[0],(row[0],pts[1],pts[2:],False))
+    taken.update(pts)
+for _,a,beds,_ in homes.values():
+    for p in [a,*beds]:
+        taken.update((p,shift(p,y=1),shift(p,y=-1)))
+taken.update(previous)
+
+@lru_cache(None)
+def original(p):
+    return previous[p] if p in previous else block(*p)
+def at(p):
+    return writes.get(p) or original(p)
+def vacant(p):
+    return p not in taken and at(p)=="air"
+def solid(p):
+    b=at(p)
+    return b in {"stone","blue_rock","grass_block","dirt","calcite","smooth_quartz","polished_andesite","polished_deepslate"} or b.endswith(("_bricks","_planks","_tiles","_terracotta","_concrete","_wool","_log"))
+def put(p,b):
+    if vacant(p):
+        writes[p]=b
+        return True
+    return False
+
+rows=[]
+def finish(key,kind,start):
+    city,a,beds,repair=homes[key]
+    changes=[fmt(p)+"="+writes[p] for p in sorted(writes.keys()-start)]
+    if changes:
+        rows.append(" ".join([city,fmt(key),kind,fmt(a),str(int(repair)),*changes]))
+
+# Relative coordinates measured from the accessible side of each bunk.
+def lodge(key,bounds,height,openings,fixtures):
+    city,a,beds,_=homes[key]
+    before=set(writes)
+    x0,x1,z0,z1=bounds
+    dwarf=city=="nogrod"
+    base,post,trim,roof,glass=("deepslate_bricks","polished_basalt","chiseled_stone_bricks","deepslate_tiles","orange_stained_glass") if dwarf else ("smooth_quartz","quartz_pillar","chiseled_quartz_block","blue_terracotta","light_blue_stained_glass")
+    def place(x,y,z,b):
+        put(shift(a,x,y,z),b)
+    for x in range(x0,x1+1):
+        for z in range(z0,z1+1):
+            rim=x in (x0,x1) or z in (z0,z1)
+            corner=x in (x0,x1) and z in (z0,z1)
+            place(x,-1,z,base if rim else ("spruce_planks" if dwarf else "birch_planks"))
+            if corner:
+                for d in range(2,14):
+                    if not vacant(shift(a,x,-d,z)):break
+                    place(x,-d,z,base)
+            if rim:
+                for y in range(height):
+                    if (x,z) in openings and y<3:continue
+                    material=post if corner else glass if y in (1,2) else base
+                    if y==height-1:material=trim if corner else ("dark_oak_planks" if dwarf else "quartz_bricks")
+                    place(x,y,z,material)
+            place(x,height,z,base if rim else roof)
+            if not rim and height>=4:place(x,height+1,z,roof)
+            if corner:place(x,height+1,z,trim)
+    if key==(-23280,97,-12288):
+        for d in range(14):
+            for x in (-2,2):
+                for depth in range(d+1,d+8):
+                    if not vacant(shift(a,x,-depth,4+d)):break
+                    place(x,-depth,4+d,"deepslate_bricks")
+                if d%4==0:
+                    place(x,-d,4+d,"chiseled_stone_bricks")
+                    place(x,1-d,4+d,"lantern")
+    for x,y,z,material in fixtures:
+        place(x,y,z,material)
+    finish(key,"lodge",before)
+
+lodge((-23280,97,-12288),(-3,3,-2,3),4,{(0,3),(3,1)},[
+    (-2,0,0,"blast_furnace"),(-2,0,1,"smithing_table"),(-2,1,1,"lantern"),
+    (-2,0,2,"barrel"),(2,0,2,"crafting_table"),(2,1,2,"lantern"),(1,0,2,"bookshelf"),
+    (1,1,2,"bookshelf"),(-1,0,2,"spruce_stairs"),*[(x,-1-d,4+d,"stone_brick_stairs/north") for d in range(15) for x in (-1,0,1)]])
+lodge((-23337,80,-11454),(-2,2,-2,2),3,{(-1,2),(-2,1)},[
+    (0,0,-1,"barrel"),(0,1,-1,"lantern"),(-1,0,-1,"crafting_table"),
+    *[(x,-1,z,"deepslate_bricks") for x in (-2,-1) for z in range(3,9)]])
+lodge((43672,85,77018),(-3,3,-3,3),5,{(-3,2),(-1,3),(3,0),(0,3)},[
+    (1,0,0,"barrel"),(2,0,1,"quartz_pillar"),(1,0,1,"quartz_pillar"),(2,0,0,"cartography_table"),
+    (2,0,-1,"bookshelf"),(2,1,-1,"bookshelf"),(2,2,-1,"lantern"),
+    *[(x,-1,z,"quartz_bricks") for x in (-5,-4) for z in range(1,4)]])
+lodge((43757,105,77111),(-3,1,-3,2),4,{(-2,-3)},[
+    (-2,0,-1,"loom"),(-2,1,-1,"lantern")])
+lodge((43946,84,76858),(-1,2,-3,1),3,{(1,1),(2,0),(-1,0)},[
+    (1,0,-2,"barrel"),(1,1,-2,"lantern"),(1,0,-1,"cartography_table"),
+    *[(x,-1,z,"quartz_bricks") for x in range(1,4) for z in range(0,7)],
+    *[(3,0,z,"smooth_quartz") for z in range(1,7)],(0,-1,6,"quartz_bricks"),(2,0,6,"lantern")])
+
+def walkable(p):
+    return at(p) in air and at(shift(p,y=1)) in air and solid(shift(p,y=-1))
+
+def furnish(key):
+    city,a,beds,repair=homes[key]
+    if not beds or not walkable(a):return
+    # Only furnish recessed sides of covered rooms. Preserve the whole local
+    # walking loop, including all existing approaches to beds and doors.
+    todo=deque([a])
+    floor={a}
+    while todo:
+        p=todo.popleft()
+        for q in near(p):
+            if q in floor or abs(q[0]-a[0])+abs(q[2]-a[2])>7:continue
+            if walkable(q):
+                floor.add(q)
+                todo.append(q)
+    if len(floor)<10:return
+    def suitable(p):
+        if not vacant(p) or not vacant(shift(p,y=1)):return False
+        if not any(solid(shift(p,y=h)) for h in range(3,7)):return False
+        if any(at(n).endswith(("_door","_bed","_chest","_trapdoor","_ladder")) or at(n) in ("chest","barrel","ladder","furnace") for n in near(p)):return False
+        return any(solid(n) and solid(shift(n,y=1)) for n in near(p))
+    options={p for p in floor if suitable(p)}
+    for p in sorted(options,key=lambda q:(sum(n in floor for n in near(q)),q)):
+        for q in near(p):
+            if q not in options:continue
+            left=floor-{p,q}
+            if any(not any(n in left for n in near(v)) for v in (p,q)):continue
+            seen={a}
+            todo=deque([a])
+            while todo:
+                for n in near(todo.popleft()):
+                    if n in left and n not in seen:
+                        seen.add(n)
+                        todo.append(n)
+            if seen!=left:continue
+            before=set(writes)
+            styles=(("smithing_table","blast_furnace"),("crafting_table","barrel"),("stonecutter","bookshelf")) if city=="nogrod" else (("loom","barrel"),("cartography_table","bookshelf"),("smoker","barrel"),("crafting_table","bookshelf"))
+            bench,cabinet=styles[(key[0]+key[2]*7+key[1])%len(styles)]
+            put(p,bench)
+            put(q,cabinet)
+            put(shift(q,y=1),"lantern")
+            # A separate reading or dining nook, with a chair facing the room.
+            for seat in sorted(options,key=lambda n: (-abs(n[0]-p[0])-abs(n[2]-p[2]),n)):
+                if seat not in left or seat in near(p)+near(q):continue
+                for table in near(seat):
+                    if table not in options or table not in left:continue
+                    space=left-{seat,table}
+                    if any(not any(n in space for n in near(v)) for v in (seat,table,p,q)):continue
+                    seen={a}
+                    todo=deque([a])
+                    while todo:
+                        for n in near(todo.popleft()):
+                            if n in space and n not in seen:
+                                seen.add(n)
+                                todo.append(n)
+                    if seen!=space:continue
+                    facing=next((d for d,n in zip(("east","south","west","north"),near(seat)) if solid(n)),None)
+                    if not facing:continue
+                    put(seat,("spruce_stairs" if city=="nogrod" else "birch_stairs")+"/"+facing)
+                    put(table,"bookshelf" if cabinet=="barrel" else "barrel")
+                    put(shift(table,y=1),"flower_pot" if city=="dol_amroth" else "lantern")
+                    break
+                else:continue
+                break
+            finish(key,bench,before)
+            return
+
+special={row.split()[1] for row in rows}
+for key in sorted(homes):
+    if fmt(key) not in special:furnish(key)
+print(Counter(row.split()[0] for row in rows),Counter(row.split()[2] for row in rows),len(writes))
+(root/"quarters.tsv").write_text("\n".join(rows)+"\n",encoding="utf8")
