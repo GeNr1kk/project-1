@@ -28,7 +28,7 @@ final class Residences {
     }
     private static final Map<String,List<House>> atlas=new HashMap<>();
     private static final Map<BuildingId,String> issues=new HashMap<>();
-    static String issue(House h){return issues.get(h.id);}
+    static String issue(House h){return h.anchor.equals(h.entrance)?issues.get(h.id):null;}
     private static final Set<BlockPos> inactive=new HashSet<>();
     private static final Map<String,Map<BlockPos,BuildingId>> byBed=new HashMap<>();
     static {
@@ -65,9 +65,19 @@ final class Residences {
         return new BlockPos(Integer.parseInt(a[i]),Integer.parseInt(a[i+1]),Integer.parseInt(a[i+2]));
     }
     static List<House> houses(String town){return atlas.getOrDefault(town,List.of());}
+    static House current(Town t,House h){
+        if(!t.restored.contains(h.anchor.asLong()))return h;
+        var plan=Restoration.plans.get(h.anchor);
+        if(plan==null||!t.id.equals(plan.town()))return h;
+        return new House(t.id,h.anchor,plan.access(),plan.beds(),h.id,h.path);
+    }
     static void bind(Village village,Town town){
         if(town.boundHouses!=village){
-            for(var h:houses(town.id))h.bind(village);
+            for(var original:houses(town.id)){
+                var h=current(town,original);
+                if(h!=original)for(var bed:h.beds)byBed.get(town.id).put(bed,h.id);
+                h.bind(village);
+            }
             town.boundHouses=village;
         }
         for(var bed:town.villageBeds){
@@ -129,7 +139,10 @@ final class Residences {
             }
         }
         for(var p:t.villageBeds)addBed(level,r,t,available,pos(p));
-        for(var h:houses(t.id))if(!h.anchor.equals(h.entrance))for(var bed:h.beds)addBed(level,r,t,available,bed);
+        for(var original:houses(t.id)){
+            var h=current(t,original);
+            if(!h.anchor.equals(h.entrance))for(var bed:h.beds)addBed(level,r,t,available,bed);
+        }
         return added;
     }
     private static void addBed(ServerLevel l,Realm r,Town t,List<BlockPos> available,BlockPos p){

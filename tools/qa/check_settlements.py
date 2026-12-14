@@ -49,6 +49,15 @@ def check(world):
         raise ValueError(f"Incomplete market survey {markets - towns.keys()}")
     addresses = {}
     owners = {}
+    repaired = {}
+    for line in survey.with_name("repairs.tsv").read_text().splitlines():
+        name,anchor,access,beds,*_ = line.split()
+        x,y,z = map(int,anchor.split(","))
+        key64 = ((x & 0x3ffffff)<<38) | ((z & 0x3ffffff)<<12) | (y & 4095)
+        if key64 >= 1<<63:
+            key64 -= 1<<64
+        if key64 in towns[name].get("restored", []):
+            repaired[name,(x,y,z)] = [tuple(map(int,p.split(","))) for p in beds.split(";") if p != "-"]
     for row in survey.with_name("residences.tsv").read_text().splitlines():
         if row.startswith("#") or not row:
             continue
@@ -61,7 +70,7 @@ def check(world):
         if street in plots:
             raise ValueError(f"Duplicate address {name} {street}")
         plots[street] = points[0]
-        for bed in points[2:]:
+        for bed in repaired.get((name,points[0]),points[2:]):
             if bed in owners:
                 raise ValueError(f"Duplicated bed {bed}")
             owners[bed] = (name, street)

@@ -1,0 +1,184 @@
+package ru.middleearth.marches;
+
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import net.minecraft.core.*;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
+import static ru.middleearth.marches.Realm.*;
+import static ru.middleearth.marches.Workplaces.*;
+
+/** One-time repairs of authored rooms. No chunk tickets and no replacement of unexpected blocks. */
+final class Restoration {
+    record Change(BlockPos at,Block expected,BlockState after){}
+    record Plan(String town,BlockPos anchor,BlockPos access,List<BlockPos> beds,List<Change> changes){}
+    static final Map<BlockPos,Plan> plans=new LinkedHashMap<>();
+    private static final Map<Long,List<Plan>> areas=new HashMap<>();
+    private static final Map<Long,List<Change>> foliage=new HashMap<>();
+    private static final Map<Long,List<Residences.House>> districts=new HashMap<>();
+    static BlockPos read(String value){
+        String[] a=value.split(",");
+        return new BlockPos(Integer.parseInt(a[0]),Integer.parseInt(a[1]),Integer.parseInt(a[2]));
+    }
+    private static Block block(String name){
+        return BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse(name)).orElseThrow(()->new IllegalArgumentException(name));
+    }
+    private static List<String> file(String name){
+        try(var stream=Restoration.class.getResourceAsStream("/marches/"+name+".tsv");
+            var reader=new BufferedReader(new InputStreamReader(Objects.requireNonNull(stream),StandardCharsets.UTF_8))){
+            return reader.lines().toList();
+        }catch(IOException e){throw new UncheckedIOException(e);}
+    }
+    static {
+        for(var row:file("repairs")){
+            var a=row.split(" ");
+            var edits=new ArrayList<Change>();
+            for(int i=4;i<a.length;i++){
+                var c=a[i].split("[=>]");
+                var b=c[2].split("/");
+                var state=block(b[0]).defaultBlockState();
+                if(b.length==3)state=state.setValue(BedBlock.FACING,Direction.byName(b[1])).setValue(BedBlock.PART,
+                    b[2].equals("head")?BedPart.HEAD:BedPart.FOOT);
+                edits.add(new Change(read(c[0]),block(c[1]),state));
+            }
+            var beds=a[3].equals("-")?List.<BlockPos>of():Arrays.stream(a[3].split(";")).map(Restoration::read).toList();
+            var plan=new Plan(a[0],read(a[1]),read(a[2]),beds,List.copyOf(edits));
+            if(plans.put(plan.anchor,plan)!=null)throw new IllegalStateException(row);
+            areas.computeIfAbsent(ChunkPos.asLong(plan.anchor),k->new ArrayList<>()).add(plan);
+        }
+        for(var row:file("indoor")){
+            var a=row.split(" ");
+            var p=new BlockPos(Integer.parseInt(a[0]),Integer.parseInt(a[1]),Integer.parseInt(a[2]));
+            foliage.computeIfAbsent(ChunkPos.asLong(p),k->new ArrayList<>()).add(new Change(p,block(a[3]),Blocks.AIR.defaultBlockState()));
+        }
+        for(var id:SettlementAtlas.index().byId().keySet())for(var h:Residences.houses(id))
+            if(!h.beds().isEmpty())districts.computeIfAbsent(ChunkPos.asLong(h.anchor()),k->new ArrayList<>()).add(h);
+    }
+    static boolean loaded(ServerLevel l,BlockPos p){return l.getChunkSource().getChunkNow(p.getX()>>4,p.getZ()>>4)!=null;}
+    static boolean protectedAt(ServerLevel l,Realm r,BlockPos p){
+        return Households.reserved(l,r,p)||l.getBlockEntity(p)!=null&&!(l.getBlockState(p).getBlock() instanceof BedBlock);
+    }
+    private static boolean bedReady(ServerLevel l,BlockPos p){
+        return loaded(l,p)&&l.getBlockState(p).getBlock() instanceof BedBlock&&
+            loaded(l,p.relative(l.getBlockState(p).getValue(BedBlock.FACING).getOpposite()))&&Households.head(l,p);
+    }
+    static void clean(ServerLevel l,Marches.Ledger data,long chunk){
+        var plants=foliage.get(chunk);
+        if(plants==null||data.realm.cleaned.contains(chunk)||!loaded(l,plants.getFirst().at))return;
+        for(var c:plants)if(l.getBlockState(c.at).is(c.expected)&&!protectedAt(l,data.realm,c.at))
+            l.setBlock(c.at,c.after,2|16|32);
+        data.realm.cleaned.add(chunk);data.setDirty();
+    }
+    static boolean apply(ServerLevel l,Marches.Ledger data,Plan plan){
+        var t=data.realm.towns.get(plan.town);
+        if(t==null||t.external||!loaded(l,plan.anchor)||!loaded(l,plan.access))return false;
+        if(t.restored.contains(plan.anchor.asLong()))return true;
+        if(protectedAt(l,data.realm,plan.anchor)||protectedAt(l,data.realm,plan.access))return false;
+        var before=new LinkedHashMap<BlockPos,BlockState>();
+        for(var c:plan.changes){
+            if(!loaded(l,c.at))return false;
+            var s=l.getBlockState(c.at);
+            if(s.equals(c.after))continue;
+            boolean cleared=s.isAir()&&foliage.getOrDefault(ChunkPos.asLong(c.at),List.of()).stream()
+                    .anyMatch(g->g.at.equals(c.at)&&g.expected==c.expected);
+            if(!s.is(c.expected)&&!cleared&&!(s.isAir()&&c.after.isAir()))return false;
+            if(protectedAt(l,data.realm,c.at)||s.getBlock() instanceof BedBlock&&s.getValue(BedBlock.OCCUPIED))return false;
+            if(!c.after.isAir()&&!l.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,
+                    new net.minecraft.world.phys.AABB(c.at)).isEmpty())return false;
+            before.put(c.at,s);
+        }
+        for(var c:plan.changes)if(before.containsKey(c.at))l.setBlock(c.at,c.after,2|16|32);
+        if(!safe(l,plan.access)||!plan.beds.stream().allMatch(p->bedReady(l,p))){
+            before.forEach((p,s)->l.setBlock(p,s,2|16|32));
+            return false;
+        }
+        for(var h:Residences.houses(t.id))if(h.anchor().equals(plan.anchor)){
+            for(var resident:t.residents)if(resident.lodging!=null&&resident.lodging.bed()){
+                var old=pos(resident.lodging.rest());
+                int i=h.beds().indexOf(old);
+                if(i>=0&&i<plan.beds.size()&&!old.equals(plan.beds.get(i)))
+                    resident.lodging=new Lodging(place(plan.access),place(plan.beds.get(i)),true);
+            }
+            break;
+        }
+        t.restored.add(plan.anchor.asLong());t.nextSurvey=0;t.linked=false;t.boundHouses=null;
+        data.setDirty();
+        return true;
+    }
+    static void visit(ServerLevel l,Marches.Ledger data){
+        var nearby=new LinkedHashSet<Long>();
+        for(var player:l.players()){
+            var c=player.chunkPosition();
+            for(int radius=0;radius<=5;radius++)for(int i=-radius;i<=radius;i++)for(int j=-radius;j<=radius;j++)
+                if(Math.max(Math.abs(i),Math.abs(j))==radius)nearby.add(ChunkPos.asLong(c.x+i,c.z+j));
+        }
+        for(long k:nearby)clean(l,data,k);
+        int budget=24;
+        for(long k:nearby)for(var p:areas.getOrDefault(k,List.of())){
+            var t=data.realm.towns.get(p.town);
+            if(t!=null&&!t.restored.contains(p.anchor.asLong())&&apply(l,data,p)&&--budget==0)return;
+        }
+        settle(l,data,nearby);
+    }
+    static void settle(ServerLevel l,Marches.Ledger data,Set<Long> nearby){
+        int moved=0;
+        for(long k:nearby)for(var original:districts.getOrDefault(k,List.of())){
+            var t=data.realm.towns.get(original.town());
+            if(t==null||!t.fixedCity||t.external||t.residents.size()>=40||!loaded(l,original.anchor()))continue;
+            int limit=Math.min(12,Math.max(2,Residences.houses(t.id).size()/4));
+            if(t.newCitizens>=limit)continue;
+            var h=Residences.current(t,original);
+            var door=h.entrance();
+            if(Residences.issue(h)!=null||!safe(l,door)||protectedAt(l,data.realm,door))continue;
+            if(t.residents.stream().anyMatch(v->v.lodging!=null&&h.beds().contains(pos(v.lodging.rest()))))continue;
+            for(var bed:h.beds()){
+                if(!bedReady(l,bed)||protectedAt(l,data.realm,bed)||bed.distSqr(door)>121||
+                        l.getBlockState(bed).getValue(BedBlock.OCCUPIED))continue;
+                var bench=Direction.Plane.HORIZONTAL.stream().map(door::relative)
+                    .filter(p->loaded(l,p)&&safe(l,p)&&!protectedAt(l,data.realm,p))
+                    .filter(p->t.residents.stream().noneMatch(v->place(p).equals(v.workplace))).findFirst();
+                if(bench.isEmpty())continue;
+                int n=t.newCitizens++;
+                String job=switch(n%4){case 0->"farmer";case 1->"cook";case 2->"builder";default->"smith";};
+                var v=new Resident("settled_"+t.id+"_"+n,name(t,n),job,t.residents.size());
+                v.origin=t.culture;v.lodging=new Lodging(place(door),place(bed),true);v.workplace=place(bench.get());
+                t.residents.add(v);t.housing=Math.max(t.housing,t.residents.size());
+                t.linked=false;data.setDirty();Society.seed(t);
+                if(++moved>=4)return;
+                break;
+            }
+        }
+    }
+    static String name(Town t,int i){
+        String names=switch(t.culture){
+            case "shire"->"Додо Белла Фредо Маригольд Хильда Ферди Холда Поло Дейзи Мерло Фалько Иви";
+            case "dwarves"->"Харин Нали Вигдис Торви Дориан Брокк Грета Фрин Хельга Эйри Браги Фольк";
+            case "elven"->"Калэнон Нимриэль Элендал Лаэриль Эйрион Мириэн Галлан Линвен Элинор Фаэлас Тинвэ Орлин";
+            case "rohan"->"Гримвальд Хильда Эдрик Фрида Альдред Эльфлед Беорнвин Теодгар Рунхильд Гармунд Фреавин Херефрид";
+            case "gondor"->"Ворон Эленвен Барадор Дирвин Гилдор Марвен Элдарин Лотвен Халрон Нариль Брегон Ивриэль";
+            case "mordor"->"Горш Шарг Муграт Загду Шаклук Угр Ларз Краг Снарг Рук Гриз Шуг";
+            case "harad","jungle","east"->"Рашид Надира Фаррух Зара Самир Лейла Тарик Амира Кадир Нури Рамиз Айла";
+            default->"Эллиот Мара Хальд Рута Фенрик Агнес Тарн Эдна Отто Ида Виллем Ханна";
+        };
+        return names.split(" ")[i%12];
+    }
+    static void residents(ServerLevel l,Marches.Ledger data,int hour,Map<String,Scenery.Actor> actors,Map<String,Duty> duties){
+        for(var t:data.realm.towns.values())if(t.newCitizens>0)for(var v:t.residents){
+            if(!v.id.startsWith("settled_")||!v.employer.isEmpty()||v.lodging==null||v.workplace==null)continue;
+            String key="mar_local_"+v.id;
+            if(duties.containsKey(key))continue;
+            var job=Profession.of(t,v);
+            var routine=Routine.plan(v,job,hour);
+            var at=pos(routine==Routine.WORK?v.workplace:v.lodging.entrance());
+            if(!loaded(l,at)||!safe(l,at)||l.players().stream().noneMatch(p->p.distanceToSqr(at.getCenter())<=80*80))continue;
+            actors.put(key,new Scenery.Actor(key,Scenery.residentType(t,v),v.name+" · "+job.title,at.getX(),at.getZ(),"marches_town_"+t.id,null));
+            if(routine==Routine.WORK||routine==Routine.SLEEP)duties.put(key,new Duty(data,t,v,job,at,routine));
+        }
+    }
+}

@@ -33,6 +33,7 @@ final class Scenery {
             }
             boolean millenaire=net.neoforged.fml.ModList.get().isLoaded("millenaire");
             if(millenaire&&StaticMap.middleEarth(level)){
+                Restoration.visit(level,d);
                 MinasDistricts.tick(level,d);
                 Edoras.tick(level,d);
                 RiverPorts.populate(level,d,actors);
@@ -249,6 +250,7 @@ final class Scenery {
                     courts.schedule(level,d,edoras,v,localHour,actors,duties);
             }
             if(millenaire&&StaticMap.middleEarth(level))DeepHalls.populate(level,d,actors,duties,localHour);
+            if(millenaire&&StaticMap.middleEarth(level))Restoration.residents(level,d,localHour,actors,duties);
             reconcile(level,actors,duties,r);
         }
     }

@@ -118,6 +118,8 @@ final class Realm {
         Place meeting, inn, innDoor;
         transient long nextSurvey;
         transient Lodging newWorkshopBed;
+        int newCitizens;
+        Set<Long> restored=new HashSet<>();
         transient Object boundHouses;
         Set<Place> villageBeds=new LinkedHashSet<>();
         transient List<Place> innSeats;
@@ -201,6 +203,7 @@ final class Realm {
         double progress(double hour) { return Math.clamp((hour-start)/(end-start),0,1); }
     }
 
+    Set<Long> cleaned=new HashSet<>();
     int hour, serial, schema=1;
     long lastTick;
     transient boolean localBakeryEnabled;

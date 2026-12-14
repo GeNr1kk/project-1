@@ -79,6 +79,15 @@ def layer(x,y,z):
     raw=st.get("data",b"")
     return names,struct.unpack(">%dQ"%(len(raw)//8),raw),bits,64//bits,(1<<bits)-1
 
+def state(p):
+    x,y,z=p
+    s=layer(x//16,y//16,z//16)
+    if not s:return {"Name":"minecraft:air"}
+    _,data,bits,n,mask=s
+    i=x%16+z%16*16+y%16*256
+    slot=(data[i//n]>>(i%n*bits))&mask if data else 0
+    return chunk(x//16,z//16)[y//16]["palette"][slot]
+
 def block(x,y,z):
     s=layer(x//16,y//16,z//16)
     if not s:return "air"

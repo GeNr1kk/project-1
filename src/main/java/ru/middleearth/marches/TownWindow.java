@@ -299,6 +299,7 @@ final class TownWindow extends ChestMenu {
                 case ADDRESSES -> {
                     var t=Residences.local(player,realm);
                     var homes=new ArrayList<>(Residences.houses(t.id));
+                    homes.replaceAll(h->Residences.current(t,h));
                     for(var bed:t.villageBeds){
                         var p=Workplaces.pos(bed);
                         homes.add(new Residences.House(t.id,p,p,List.of(p)));
