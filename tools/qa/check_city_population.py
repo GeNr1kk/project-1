@@ -56,7 +56,7 @@ def audit(world, baseline=None):
             continue
         expected = style.removeprefix("city_")
         station = next(pos(p.split("=")[0]) for p in parts if p.endswith("="+expected))
-        beds = houses[city,pos(key)]
+        beds = houses[city,pos(key)] + [pos(b.split("=")[0]) for b in parts if b.endswith("/head")]
         residents = [v for v in people[city].values() if v.get("lodging")
                      and point(v["lodging"]["rest"]) in beds]
         if residents:

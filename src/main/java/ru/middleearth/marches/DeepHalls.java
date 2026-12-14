@@ -136,7 +136,7 @@ final class DeepHalls {
         actor(actors,"mar_leader_"+CITY,"warrior","Старейшина Кхазад-дума",at(2,88,4));
         for(int i=0;i<t.residents.size();i++){
             var v=t.residents.get(i);
-            if(!v.employer.isEmpty())continue;
+            if(!v.id.startsWith("kd_")||!v.employer.isEmpty())continue;
             var job=Profession.of(t,v);
             var plan=Routine.plan(v,job,hour);
             BlockPos p;

@@ -24,7 +24,7 @@ final class Society {
             v.trait=Trait.values()[Math.floorMod(hash^(hash>>>12),Trait.values().length)];
             v.outfit=Math.floorMod(hash,8);
             if(v.familyId.isEmpty()){
-                String group=v.origin.isEmpty()?"house"+v.home/2:"arrivals"+v.origin;
+                String group=v.id.startsWith("settled_")?v.id:v.origin.isEmpty()?"house"+v.home/2:"arrivals"+v.origin;
                 v.familyId=t.id+"/"+group;
                 String[] names=switch(t.culture){
                     case "dwarves" -> new String[]{"Медный Молот","Каменный Свод","Серебряная Жила","Стальная Наковальня"};
@@ -43,7 +43,7 @@ final class Society {
             changed=true;
         }
         if(!t.external){
-            for(var v:people)if(!v.origin.isEmpty()&&v.parent.isEmpty()){
+            for(var v:people)if(!v.origin.isEmpty()&&v.parent.isEmpty()&&!v.id.startsWith("settled_")){
                 for(var elder:people)if(kin(v,elder)&&elder.home<v.home&&elder.parent.isEmpty()){
                     v.parent=elder.id;changed=true;break;
                 }

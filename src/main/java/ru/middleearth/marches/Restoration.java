@@ -57,8 +57,10 @@ final class Restoration {
             var p=new BlockPos(Integer.parseInt(a[0]),Integer.parseInt(a[1]),Integer.parseInt(a[2]));
             foliage.computeIfAbsent(ChunkPos.asLong(p),k->new ArrayList<>()).add(new Change(p,block(a[3]),Blocks.AIR.defaultBlockState()));
         }
-        for(var id:SettlementAtlas.index().byId().keySet())for(var h:Residences.houses(id))
-            if(!h.beds().isEmpty()||id.equals("nogrod"))districts.computeIfAbsent(ChunkPos.asLong(h.anchor()),k->new ArrayList<>()).add(h);
+        var cities=new LinkedHashSet<>(SettlementAtlas.index().byId().keySet());
+        cities.add(Delving.CITY); // The underground city has its own registry.
+        for(var id:cities)for(var h:Residences.houses(id))
+            districts.computeIfAbsent(ChunkPos.asLong(h.anchor()),k->new ArrayList<>()).add(h);
     }
     static boolean loaded(ServerLevel l,BlockPos p){return l.getChunkSource().getChunkNow(p.getX()>>4,p.getZ()>>4)!=null;}
     static boolean protectedAt(ServerLevel l,Realm r,BlockPos p){
@@ -146,6 +148,7 @@ final class Restoration {
             if(t==null||!t.fixedCity||t.external||t.residents.size()>=Quarters.capacity(t.id)||!loaded(l,original.anchor()))continue;
             int limit=Math.min(12,Math.max(2,Residences.houses(t.id).size()/4));
             var fit=Quarters.plans.get(original.anchor());
+            if(original.beds().isEmpty()&&(fit==null||fit.bed()==null))continue;
             if(fit!=null&&!t.interiors.contains(original.anchor().asLong()))continue;
             String trade=fit==null?null:Quarters.trade(fit);
             // Street-level workshops add one specialist slot each, still subject to the city cap.
@@ -202,12 +205,19 @@ final class Restoration {
     }
     // Limit the cost of pathfinding independently of the size of the saved registry.
     // Select for each player, then union by identity so distant players each get a neighbourhood.
+    private static boolean nearby(ServerLevel level,Place p){
+        for(var player:level.players()){
+            var at=player.blockPosition();
+            if(at.distToCenterSqr(p.x()+0.5,p.y()+0.5,p.z()+0.5)<=64*64)return true;
+        }
+        return false;
+    }
     static Map<Resident,Local> nearbyResidents(ServerLevel l,Marches.Ledger data,int hour){
         var selected=new IdentityHashMap<Resident,Local>();
         var candidates=new ArrayList<Local>();
         for(var t:data.realm.towns.values())if(t.newCitizens>0)for(var v:t.residents){
             if(!managed(v))continue;
-            if(!loaded(l,pos(v.workplace))&&!loaded(l,pos(v.lodging.entrance())))continue;
+            if(!nearby(l,v.workplace)&&!nearby(l,v.lodging.entrance()))continue;
             var routine=Routine.plan(v,Profession.of(t,v),hour);
             var at=pos(routine==Routine.WORK?v.workplace:v.lodging.entrance());
             if(loaded(l,at))candidates.add(new Local(t,v,at));

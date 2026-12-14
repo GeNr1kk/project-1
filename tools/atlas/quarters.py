@@ -315,7 +315,7 @@ def city_wave():
     @lru_cache(None)
     def base(p):
         b = at(p)
-        return solid(p) or b in {"bricks","cobblestone","sandstone","quartz_block","smooth_stone"} or (
+        return solid(p) or b in {"dwarven_bricks_gold","bricks","cobblestone","sandstone","quartz_block","smooth_stone"} or (
             b.endswith("_slab") and state(p).get("Properties",{}).get("type") in ("top","double"))
 
     def open_tile(p):
@@ -379,6 +379,82 @@ def city_wave():
             changes = [fmt(v)+"="+b for v,b in parts]
             rows.append(" ".join([city,fmt(key),"city_"+bench,fmt(a),str(int(repaired)),*changes]))
             break
+
+    # Fit small rooms from the inside. For a door address, choose the smaller
+    # enclosed side and keep both landings and the full aisle network clear.
+    capitals = {"minas_tirith":"blue", "erebor":"red", "khazad_dum":"gray", "dale_city":"green"}
+    existing = {row.split()[1] for row in rows}
+    def room(start):
+        if not open_tile(start):return set()
+        floor = {start}
+        todo = [start]
+        while todo and len(floor)<=100:
+            for n in near(todo.pop()):
+                if n not in floor and (open_tile(n) or (at(n).endswith('_carpet') and base(shift(n,y=-1)) and at(shift(n,y=1)) in air)):
+                    floor.add(n)
+                    todo.append(n)
+        return floor
+
+    def reserved(p):
+        return any(at(n).endswith(("_stairs","_door","_gate","ladder","chest"))
+                   or at(shift(n,y=-1)).endswith("_stairs") for n in near(p))
+
+    for key,(city,a,beds,repaired) in sorted(homes.items()):
+        if city not in capitals or fmt(key) in existing or key==a:continue
+        # The brick galleries in Dale are open porches. Erebor's upper
+        # guard walk also has a roof, doors and a continuous stone floor.
+        if not beds and (city=="dale_city" or (city=="erebor" and key[1]==120)):continue
+        if not beds and at(key).endswith("_door"):
+            sides = [p for p in near(key) if open_tile(p)]
+            if len(sides)!=2:continue
+            a = min(sides,key=lambda p:len(room(p)))
+        floor = room(a)
+        if not open_tile(a) or not 3<=len(floor)<=100:continue
+        # A wall torch can occupy the space next to the head. Either bed half
+        # provides access, but every previously reachable bed needs a free side.
+        def bedside(b):
+            facing = state(b).get("Properties",{}).get("facing")
+            if not facing:return set(near(b))
+            foot = near(b)[("west","north","east","south").index(facing)]
+            return set(near(b)+near(foot))
+        aisles = [bedside(b)&floor for b in beds]
+        if beds and not any(aisles):continue
+        options = [p for p in floor if p!=a and vacant(p) and vacant(shift(p,y=1))
+                   and sum((x-y)**2 for x,y in zip(p,a))<=121  # Restoration.settle range
+                   and not reserved(p) and sum(n in floor for n in near(p))<=3
+                   and any(solid(shift(p,y=h)) or at(shift(p,y=h)).endswith(("_slab","_stairs")) for h in range(2,8))]
+        options.sort(key=lambda p:(sum(n in floor for n in near(p)),-sum(abs(x-y) for x,y in zip(p,a)),p))
+        seed = sum(key)
+        def layout():
+            for pair in ([()] if beds else [(p,q) for p in options for q in near(p) if q in options]):
+                for bench in options:
+                    if bench in pair:continue
+                    def clear(placed):
+                        free = floor-set(placed)
+                        return (len(free)>=2 and any(n in free and open_tile(n) for n in near(bench)) and connected(free,a)==free and
+                                all(any(n in free for n in near(p)) for p in placed) and
+                                all(space&free for space in aisles if space))
+                    placed = [*pair,bench]
+                    if not clear(placed):continue
+                    cabinet = next((n for n in near(bench) if n in options and n not in placed and clear(placed+[n])),None)
+                    station = palettes[region[city]][seed%4]
+                    if not cabinet and station=="stonecutter":station="smithing_table"
+                    parts = [(bench,station)]
+                    if cabinet:parts.append((cabinet,"bookshelf" if seed%2 else "barrel"))
+                    parts.append((shift(cabinet or bench,y=1),"lantern"))
+                    if pair:
+                        foot,head = pair
+                        facing = ("east","south","west","north")[near(foot).index(head)]
+                        color = capitals[city]+"_bed/"+facing
+                        parts.extend([(foot,color+"/foot"),(head,color+"/head")])
+                    return parts
+        parts = layout()
+        if not parts:continue
+        for p,b in parts:
+            if not put(p,b):raise ValueError(("overlap",city,p))
+        taken.add(a)
+        changes = [fmt(v)+"="+b for v,b in parts]
+        rows.append(" ".join([city,fmt(key),"city_"+parts[0][1],fmt(a),str(int(repaired)),*changes]))
 
 city_wave()
 print(Counter(row.split()[0] for row in rows),Counter(row.split()[2] for row in rows),len(writes))

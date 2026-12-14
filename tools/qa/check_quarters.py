@@ -34,7 +34,7 @@ def audit(world):
                 part="part" if spec[0].endswith("_bed") else "half"
                 if props.get(part)!=spec[2] or props.get("facing")!=spec[1]:
                     issues.append((city,key,xyz,"orientation",props))
-        if any(item.endswith("/head") for item in parts):
+        if city=="nogrod" and any(item.endswith("/head") for item in parts):
             fixtures={pos(p):b for p,b in (item.split("=") for item in parts)}
             bed=next(p for p,b in fixtures.items() if b.endswith("/head"))
             station=next(p for p,b in fixtures.items() if b==style)

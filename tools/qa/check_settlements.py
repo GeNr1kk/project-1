@@ -188,7 +188,7 @@ def check(world):
             if (minas and person["id"].startswith("mt_court_")) or (
                     name == "edoras" and person["id"].startswith("ed_court_")):
                 home = person["id"][3:].rsplit("_", 1)[0] + "_home"
-            if name == "khazad_dum":
+            if name == "khazad_dum" and person["id"].startswith("kd_"):
                 home = "north_hall" if person["home"] < 6 else "south_hall"
             if home.startswith("dwelling_"):
                 housed += 1

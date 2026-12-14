@@ -62,7 +62,11 @@ final class Quarters {
         long id=f.key.asLong();
         if(t==null||t.external||!t.fixedCity||t.interiors.contains(id)||f.repaired&&!t.restored.contains(id))return false;
         if(!loaded(l,f.key)||!loaded(l,f.door)||!safe(l,f.door)||protectedAt(l,data.realm,f.door)
-                ||protectedAt(l,data.realm,f.key))return false;
+                ||Households.reserved(l,data.realm,f.key))return false;
+        // A surveyed furnace identifies the room. It is never a placement
+        // target. Keep the ordinary block-entity guard for every actual edit.
+        if(protectedAt(l,data.realm,f.key)&&!(f.cityRoom()&&f.bed!=null
+                &&l.getBlockState(f.key).is(Blocks.FURNACE)&&!f.blocks.containsKey(f.key)))return false;
         for(var p:f.blocks.keySet()){
             if(!loaded(l,p)||protectedAt(l,data.realm,p))return false;
             var before=l.getBlockState(p);

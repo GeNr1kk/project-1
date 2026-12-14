@@ -1324,3 +1324,231 @@ baraz_dum 194633,136,9045 city_smithing_table 194632,136,9046 0 194627,136,9045=
 baraz_dum 194643,136,9019 city_smithing_table 194644,136,9020 0 194649,136,9021=smithing_table 194649,137,9021=lantern
 baraz_dum 194649,136,9047 city_smithing_table 194648,136,9048 0 194643,136,9047=smithing_table 194643,137,9047=lantern
 baraz_dum 194701,131,9115 city_smithing_table 194694,131,9107 0 194691,131,9110=smithing_table 194691,132,9110=lantern
+khazad_dum 41616,65,18245 city_smithing_table 41617,65,18246 0 41625,65,18250=smithing_table 41625,66,18250=lantern
+khazad_dum 42226,59,18042 city_smoker 42226,59,18043 0 42225,59,18045=smoker 42225,59,18044=bookshelf 42225,60,18044=lantern 42227,59,18051=gray_bed/west/foot 42226,59,18051=gray_bed/west/head
+khazad_dum 42245,59,18042 city_smithing_table 42245,59,18043 0 42244,59,18045=smithing_table 42244,59,18044=barrel 42244,60,18044=lantern 42246,59,18051=gray_bed/west/foot 42245,59,18051=gray_bed/west/head
+khazad_dum 42264,59,18042 city_stonecutter 42264,59,18043 0 42263,59,18045=stonecutter 42263,59,18044=bookshelf 42263,60,18044=lantern 42265,59,18051=gray_bed/west/foot 42264,59,18051=gray_bed/west/head
+khazad_dum 42283,59,18042 city_smithing_table 42283,59,18043 0 42282,59,18045=smithing_table 42282,59,18044=barrel 42282,60,18044=lantern 42284,59,18051=gray_bed/west/foot 42283,59,18051=gray_bed/west/head
+khazad_dum 42302,59,18042 city_smoker 42302,59,18043 0 42301,59,18045=smoker 42301,59,18044=bookshelf 42301,60,18044=lantern 42303,59,18051=gray_bed/west/foot 42302,59,18051=gray_bed/west/head
+khazad_dum 42321,59,18042 city_smithing_table 42321,59,18043 0 42320,59,18045=smithing_table 42320,59,18044=barrel 42320,60,18044=lantern 42322,59,18051=gray_bed/west/foot 42321,59,18051=gray_bed/west/head
+khazad_dum 45883,59,18089 city_smoker 45883,59,18090 0 45883,59,18098=smoker 45883,60,18098=lantern 45884,59,18097=gray_bed/north/foot 45884,59,18096=gray_bed/north/head
+khazad_dum 45902,59,18089 city_smithing_table 45902,59,18090 0 45901,59,18092=smithing_table 45901,60,18092=lantern 45903,59,18098=gray_bed/west/foot 45902,59,18098=gray_bed/west/head
+khazad_dum 45909,59,18098 city_smithing_table 45909,59,18093 0 45910,59,18090=smithing_table 45909,59,18090=barrel 45909,60,18090=lantern
+khazad_dum 45921,59,18089 city_stonecutter 45921,59,18090 0 45920,59,18092=stonecutter 45920,59,18091=bookshelf 45920,60,18091=lantern 45922,59,18098=gray_bed/west/foot 45921,59,18098=gray_bed/west/head
+khazad_dum 45940,59,18089 city_smithing_table 45940,59,18090 0 45939,59,18092=smithing_table 45939,59,18091=barrel 45939,60,18091=lantern 45941,59,18098=gray_bed/west/foot 45940,59,18098=gray_bed/west/head
+khazad_dum 45959,59,18089 city_smoker 45959,59,18090 0 45958,59,18092=smoker 45958,59,18091=bookshelf 45958,60,18091=lantern 45960,59,18098=gray_bed/west/foot 45959,59,18098=gray_bed/west/head
+khazad_dum 45978,59,18089 city_smithing_table 45978,59,18090 0 45977,59,18092=smithing_table 45977,59,18091=barrel 45977,60,18091=lantern 45979,59,18098=gray_bed/west/foot 45978,59,18098=gray_bed/west/head
+khazad_dum 45997,59,18089 city_stonecutter 45997,59,18090 0 45996,59,18092=stonecutter 45996,59,18091=bookshelf 45996,60,18091=lantern 45998,59,18098=gray_bed/west/foot 45997,59,18098=gray_bed/west/head
+khazad_dum 46016,59,18089 city_smithing_table 46016,59,18090 0 46015,59,18092=smithing_table 46015,59,18091=barrel 46015,60,18091=lantern 46017,59,18098=gray_bed/west/foot 46016,59,18098=gray_bed/west/head
+khazad_dum 46035,59,18089 city_smoker 46035,59,18090 0 46034,59,18092=smoker 46034,59,18091=bookshelf 46034,60,18091=lantern 46036,59,18098=gray_bed/west/foot 46035,59,18098=gray_bed/west/head
+khazad_dum 46054,59,18089 city_smithing_table 46054,59,18090 0 46053,59,18092=smithing_table 46053,59,18091=barrel 46053,60,18091=lantern 46055,59,18098=gray_bed/west/foot 46054,59,18098=gray_bed/west/head
+khazad_dum 46073,59,18089 city_stonecutter 46073,59,18090 0 46072,59,18092=stonecutter 46072,59,18091=bookshelf 46072,60,18091=lantern 46074,59,18098=gray_bed/west/foot 46073,59,18098=gray_bed/west/head
+khazad_dum 46093,59,18089 city_stonecutter 46093,59,18090 0 46092,59,18092=stonecutter 46092,59,18093=bookshelf 46092,60,18093=lantern 46092,59,18098=gray_bed/east/foot 46093,59,18098=gray_bed/east/head
+khazad_dum 46111,59,18089 city_smoker 46111,59,18090 0 46110,59,18092=smoker 46110,59,18091=bookshelf 46110,60,18091=lantern 46112,59,18098=gray_bed/west/foot 46111,59,18098=gray_bed/west/head
+khazad_dum 46130,59,18089 city_smithing_table 46130,59,18090 0 46129,59,18092=smithing_table 46129,59,18091=barrel 46129,60,18091=lantern 46131,59,18098=gray_bed/west/foot 46130,59,18098=gray_bed/west/head
+khazad_dum 46149,59,18089 city_stonecutter 46149,59,18090 0 46148,59,18092=stonecutter 46148,59,18091=bookshelf 46148,60,18091=lantern 46150,59,18098=gray_bed/west/foot 46149,59,18098=gray_bed/west/head
+khazad_dum 46168,59,18089 city_smithing_table 46168,59,18090 0 46167,59,18092=smithing_table 46167,59,18091=barrel 46167,60,18091=lantern 46169,59,18098=gray_bed/west/foot 46168,59,18098=gray_bed/west/head
+khazad_dum 46187,59,18089 city_smoker 46187,59,18090 0 46188,59,18090=smoker 46188,59,18091=bookshelf 46188,60,18091=lantern 46186,59,18092=gray_bed/north/foot 46186,59,18091=gray_bed/north/head
+khazad_dum 46206,59,18089 city_smithing_table 46206,59,18090 0 46205,59,18092=smithing_table 46205,59,18091=barrel 46205,60,18091=lantern 46207,59,18098=gray_bed/west/foot 46206,59,18098=gray_bed/west/head
+minas_tirith 77652,312,66172 city_smoker 77651,312,66172 0 77651,312,66168=smoker 77651,313,66168=lantern 77649,312,66168=blue_bed/east/foot 77650,312,66168=blue_bed/east/head
+minas_tirith 77771,267,66238 city_smoker 77772,267,66238 0 77773,267,66236=smoker 77773,268,66236=lantern 77769,267,66236=blue_bed/east/foot 77770,267,66236=blue_bed/east/head
+minas_tirith 77960,82,65926 city_smoker 77960,82,65925 0 77960,82,65928=smoker 77960,82,65927=barrel 77960,83,65927=lantern 77964,82,65928=blue_bed/west/foot 77963,82,65928=blue_bed/west/head
+minas_tirith 77960,89,65926 city_smoker 77960,89,65925 0 77960,89,65928=smoker 77960,89,65927=bookshelf 77960,90,65927=lantern 77964,89,65928=blue_bed/west/foot 77963,89,65928=blue_bed/west/head
+minas_tirith 78003,195,66123 city_smithing_table 78002,195,66124 0 78007,195,66129=smithing_table 78007,196,66129=lantern
+minas_tirith 78096,79,65937 city_smoker 78096,79,65936 0 78099,79,65939=smoker 78099,79,65938=barrel 78099,80,65938=lantern 78099,79,65941=blue_bed/south/foot 78099,79,65942=blue_bed/south/head
+minas_tirith 78098,75,65962 city_smoker 78096,75,65962 1 78092,75,65968=smoker 78092,76,65968=lantern
+minas_tirith 78098,75,65964 city_stonecutter 78097,75,65963 0 78094,75,65970=stonecutter 78094,75,65969=bookshelf 78094,76,65969=lantern
+minas_tirith 78100,88,66490 city_smithing_table 78100,88,66492 1 78106,88,66496=smithing_table 78106,89,66496=lantern
+minas_tirith 78102,88,66490 city_smoker 78101,88,66491 0 78108,88,66494=smoker 78107,88,66494=barrel 78107,89,66494=lantern
+minas_tirith 78106,88,66420 city_smithing_table 78112,94,66421 1 78111,94,66422=smithing_table 78111,95,66422=lantern
+minas_tirith 78113,92,66508 city_smithing_table 78114,92,66508 0 78108,92,66510=smithing_table 78108,93,66510=lantern 78103,92,66508=blue_bed/east/foot 78104,92,66508=blue_bed/east/head
+minas_tirith 78119,79,65962 city_smoker 78118,79,65963 0 78112,79,65967=smoker 78112,79,65966=barrel 78112,80,65966=lantern
+minas_tirith 78130,79,66491 city_smoker 78130,79,66490 0 78127,79,66485=smoker 78127,80,66485=lantern 78124,79,66493=blue_bed/west/foot 78123,79,66493=blue_bed/west/head
+minas_tirith 78132,78,65966 city_smoker 78131,78,65965 0 78140,78,65961=smoker 78140,79,65961=lantern
+minas_tirith 78139,87,66514 city_smoker 78140,87,66513 0 78144,87,66522=smoker 78144,88,66522=lantern
+minas_tirith 78150,84,66479 city_stonecutter 78149,84,66478 0 78139,84,66480=stonecutter 78140,84,66480=bookshelf 78140,85,66480=lantern
+minas_tirith 78151,78,65974 city_smoker 78151,78,65975 0 78155,78,65981=smoker 78155,79,65981=lantern
+minas_tirith 78162,87,66485 city_smithing_table 78162,87,66486 0 78169,87,66488=smithing_table 78168,87,66488=barrel 78168,88,66488=lantern 78171,87,66488=blue_bed/east/foot 78172,87,66488=blue_bed/east/head
+minas_tirith 78186,94,66053 city_smithing_table 78187,94,66053 0 78194,94,66061=smithing_table 78194,95,66061=lantern 78194,94,66058=blue_bed/west/foot 78193,94,66058=blue_bed/west/head
+minas_tirith 78186,101,66051 city_smithing_table 78186,101,66052 0 78193,101,66059=smithing_table 78193,102,66059=lantern 78194,101,66055=blue_bed/north/foot 78194,101,66054=blue_bed/north/head
+minas_tirith 78203,85,66490 city_smithing_table 78202,85,66490 0 78193,85,66494=smithing_table 78193,86,66494=lantern
+minas_tirith 78204,79,66355 city_smithing_table 78204,79,66356 0 78207,79,66355=smithing_table 78206,79,66355=barrel 78206,80,66355=lantern 78209,79,66355=blue_bed/east/foot 78210,79,66355=blue_bed/east/head
+minas_tirith 78205,86,66380 city_smoker 78206,86,66380 0 78215,86,66384=smoker 78215,87,66384=lantern 78215,86,66374=blue_bed/south/foot 78215,86,66375=blue_bed/south/head
+minas_tirith 78205,93,66378 city_smoker 78205,93,66377 0 78215,93,66374=smoker 78215,94,66374=lantern 78213,93,66377=blue_bed/south/foot 78213,93,66378=blue_bed/south/head
+minas_tirith 78211,93,66375 city_smoker 78210,93,66375 0 78215,93,66384=smoker 78215,94,66384=lantern 78208,93,66376=blue_bed/south/foot 78208,93,66377=blue_bed/south/head
+minas_tirith 78217,79,66076 city_smoker 78217,79,66077 0 78227,79,66073=smoker 78227,79,66074=barrel 78227,80,66074=lantern 78223,79,66068=blue_bed/south/foot 78223,79,66069=blue_bed/south/head
+minas_tirith 78222,113,66268 city_smoker 78222,113,66269 0 78222,113,66277=smoker 78223,113,66277=bookshelf 78223,114,66277=lantern 78226,113,66277=blue_bed/west/foot 78225,113,66277=blue_bed/west/head
+minas_tirith 78226,75,66080 city_stonecutter 78227,75,66080 0 78225,75,66081=stonecutter 78226,75,66081=bookshelf 78226,76,66081=lantern 78230,75,66081=blue_bed/west/foot 78229,75,66081=blue_bed/west/head
+minas_tirith 78238,79,66134 city_smoker 78238,79,66135 0 78236,79,66145=smoker 78237,79,66145=bookshelf 78237,80,66145=lantern 78246,79,66142=blue_bed/north/foot 78246,79,66141=blue_bed/north/head
+minas_tirith 78252,80,66410 city_smithing_table 78252,80,66409 0 78252,80,66416=smithing_table 78252,80,66415=barrel 78252,81,66415=lantern 78252,80,66418=blue_bed/south/foot 78252,80,66419=blue_bed/south/head
+minas_tirith 78259,79,66306 city_smoker 78260,79,66305 0 78262,79,66314=smoker 78262,79,66315=barrel 78262,80,66315=lantern
+minas_tirith 78261,79,66374 city_smithing_table 78262,79,66374 0 78268,79,66383=smithing_table 78268,80,66383=lantern 78271,79,66370=blue_bed/south/foot 78271,79,66371=blue_bed/south/head
+minas_tirith 78272,77,66078 city_smoker 78273,77,66078 0 78271,77,66083=smoker 78272,77,66083=bookshelf 78272,78,66083=lantern 78268,77,66083=blue_bed/east/foot 78269,77,66083=blue_bed/east/head
+minas_tirith 78272,81,66081 city_smithing_table 78273,81,66081 0 78268,81,66083=smithing_table 78269,81,66083=barrel 78269,82,66083=lantern 78268,81,66076=blue_bed/east/foot 78269,81,66076=blue_bed/east/head
+minas_tirith 78273,69,66403 city_smithing_table 78272,69,66403 0 78267,69,66400=smithing_table 78267,70,66400=lantern 78275,69,66397=blue_bed/west/foot 78274,69,66397=blue_bed/west/head
+minas_tirith 78289,79,66362 city_smithing_table 78289,79,66363 0 78291,79,66364=smithing_table 78291,80,66364=lantern 78281,79,66356=blue_bed/east/foot 78282,79,66356=blue_bed/east/head
+minas_tirith 78293,75,66354 city_smithing_table 78293,75,66355 0 78294,75,66353=smithing_table 78294,75,66354=barrel 78294,76,66354=lantern 78294,75,66358=blue_bed/west/foot 78293,75,66358=blue_bed/west/head
+erebor 83438,156,-15526 city_smithing_table 83438,156,-15525 0 83437,156,-15523=smithing_table 83437,156,-15524=barrel 83437,157,-15524=lantern 83439,156,-15517=red_bed/west/foot 83438,156,-15517=red_bed/west/head
+dale_city 83587,92,-14640 city_smoker 83586,92,-14639 0 83595,92,-14638=smoker 83595,93,-14638=lantern
+dale_city 83587,92,-14607 city_smoker 83588,92,-14606 0 83588,92,-14604=smoker 83588,93,-14604=lantern
+erebor 83593,70,-15641 city_smithing_table 83592,70,-15641 0 83592,70,-15639=smithing_table 83592,71,-15639=lantern 83590,70,-15639=red_bed/east/foot 83591,70,-15639=red_bed/east/head
+erebor 83593,70,-15627 city_smithing_table 83592,70,-15627 0 83592,70,-15629=smithing_table 83592,71,-15629=lantern 83590,70,-15629=red_bed/east/foot 83591,70,-15629=red_bed/east/head
+erebor 83594,70,-15634 city_smithing_table 83593,70,-15634 0 83590,70,-15631=smithing_table 83591,70,-15631=barrel 83591,71,-15631=lantern 83590,70,-15637=red_bed/east/foot 83591,70,-15637=red_bed/east/head
+dale_city 83594,86,-14595 city_smithing_table 83592,86,-14594 0 83592,86,-14595=smithing_table 83592,87,-14595=lantern
+dale_city 83594,86,-14591 city_smithing_table 83592,86,-14590 0 83592,86,-14591=smithing_table 83592,87,-14591=lantern
+dale_city 83594,90,-14595 city_smithing_table 83592,90,-14594 0 83592,90,-14595=smithing_table 83592,91,-14595=lantern
+dale_city 83594,90,-14591 city_smithing_table 83592,90,-14590 0 83592,90,-14591=smithing_table 83592,91,-14591=lantern
+dale_city 83594,94,-14595 city_smithing_table 83592,94,-14594 0 83592,94,-14595=smithing_table 83592,95,-14595=lantern
+dale_city 83594,94,-14591 city_smithing_table 83592,94,-14590 0 83592,94,-14591=smithing_table 83592,95,-14591=lantern
+erebor 83596,92,-15800 city_smithing_table 83597,92,-15800 0 83599,92,-15798=smithing_table 83598,92,-15798=barrel 83598,93,-15798=lantern 83605,92,-15799=red_bed/west/foot 83604,92,-15799=red_bed/west/head
+erebor 83596,92,-15784 city_smithing_table 83597,92,-15784 0 83599,92,-15782=smithing_table 83598,92,-15782=barrel 83598,93,-15782=lantern 83605,92,-15783=red_bed/west/foot 83604,92,-15783=red_bed/west/head
+erebor 83596,92,-15767 city_smithing_table 83597,92,-15767 0 83605,92,-15768=smithing_table 83605,93,-15768=lantern 83603,92,-15768=red_bed/west/foot 83602,92,-15768=red_bed/west/head
+erebor 83596,92,-15752 city_smithing_table 83597,92,-15752 0 83599,92,-15750=smithing_table 83598,92,-15750=barrel 83598,93,-15750=lantern 83605,92,-15751=red_bed/west/foot 83604,92,-15751=red_bed/west/head
+erebor 83596,92,-15736 city_smithing_table 83597,92,-15736 0 83599,92,-15734=smithing_table 83598,92,-15734=barrel 83598,93,-15734=lantern 83605,92,-15735=red_bed/west/foot 83604,92,-15735=red_bed/west/head
+erebor 83596,92,-15720 city_smithing_table 83597,92,-15720 0 83605,92,-15719=smithing_table 83605,93,-15719=lantern 83603,92,-15719=red_bed/west/foot 83602,92,-15719=red_bed/west/head
+erebor 83596,106,-15795 city_smoker 83597,106,-15795 0 83605,106,-15796=smoker 83605,107,-15796=lantern 83603,106,-15796=red_bed/west/foot 83602,106,-15796=red_bed/west/head
+erebor 83596,106,-15780 city_smithing_table 83597,106,-15780 0 83599,106,-15778=smithing_table 83598,106,-15778=barrel 83598,107,-15778=lantern 83605,106,-15779=red_bed/west/foot 83604,106,-15779=red_bed/west/head
+erebor 83596,106,-15764 city_smithing_table 83597,106,-15764 0 83599,106,-15762=smithing_table 83598,106,-15762=barrel 83598,107,-15762=lantern 83605,106,-15763=red_bed/west/foot 83604,106,-15763=red_bed/west/head
+erebor 83596,106,-15748 city_smithing_table 83597,106,-15748 0 83605,106,-15747=smithing_table 83605,107,-15747=lantern 83603,106,-15747=red_bed/west/foot 83602,106,-15747=red_bed/west/head
+erebor 83596,106,-15732 city_smithing_table 83597,106,-15732 0 83599,106,-15730=smithing_table 83598,106,-15730=barrel 83598,107,-15730=lantern 83605,106,-15731=red_bed/west/foot 83604,106,-15731=red_bed/west/head
+erebor 83596,106,-15716 city_smithing_table 83597,106,-15716 0 83599,106,-15714=smithing_table 83598,106,-15714=barrel 83598,107,-15714=lantern 83605,106,-15715=red_bed/west/foot 83604,106,-15715=red_bed/west/head
+erebor 83596,116,-15795 city_smithing_table 83597,116,-15795 0 83605,116,-15796=smithing_table 83605,117,-15796=lantern 83603,116,-15796=red_bed/west/foot 83602,116,-15796=red_bed/west/head
+erebor 83596,116,-15780 city_smithing_table 83597,116,-15780 0 83599,116,-15778=smithing_table 83598,116,-15778=barrel 83598,117,-15778=lantern 83605,116,-15779=red_bed/west/foot 83604,116,-15779=red_bed/west/head
+erebor 83596,116,-15764 city_smithing_table 83597,116,-15764 0 83599,116,-15762=smithing_table 83598,116,-15762=barrel 83598,117,-15762=lantern 83605,116,-15763=red_bed/west/foot 83604,116,-15763=red_bed/west/head
+erebor 83596,116,-15748 city_smithing_table 83597,116,-15748 0 83605,116,-15747=smithing_table 83605,117,-15747=lantern 83603,116,-15747=red_bed/west/foot 83602,116,-15747=red_bed/west/head
+erebor 83596,116,-15732 city_smithing_table 83597,116,-15732 0 83599,116,-15730=smithing_table 83598,116,-15730=barrel 83598,117,-15730=lantern 83605,116,-15731=red_bed/west/foot 83604,116,-15731=red_bed/west/head
+erebor 83596,116,-15716 city_smithing_table 83597,116,-15716 0 83599,116,-15714=smithing_table 83598,116,-15714=barrel 83598,117,-15714=lantern 83605,116,-15715=red_bed/west/foot 83604,116,-15715=red_bed/west/head
+dale_city 83601,86,-14563 city_smoker 83602,86,-14561 0 83601,86,-14561=smoker 83601,87,-14561=lantern
+dale_city 83601,90,-14563 city_smoker 83602,90,-14561 0 83601,90,-14561=smoker 83601,91,-14561=lantern
+dale_city 83601,94,-14563 city_smoker 83602,94,-14561 0 83601,94,-14561=smoker 83601,95,-14561=lantern
+dale_city 83604,99,-14693 city_smithing_table 83605,99,-14694 0 83603,99,-14695=smithing_table 83603,100,-14695=lantern
+dale_city 83605,86,-14563 city_smoker 83606,86,-14561 0 83605,86,-14561=smoker 83605,87,-14561=lantern
+dale_city 83605,90,-14563 city_smoker 83606,90,-14561 0 83605,90,-14561=smoker 83605,91,-14561=lantern
+dale_city 83605,94,-14563 city_smoker 83606,94,-14561 0 83605,94,-14561=smoker 83605,95,-14561=lantern
+erebor 83608,96,-15803 city_smithing_table 83607,96,-15803 0 83604,96,-15808=smithing_table 83604,97,-15808=lantern 83598,96,-15808=red_bed/east/foot 83599,96,-15808=red_bed/east/head
+erebor 83608,96,-15787 city_smithing_table 83607,96,-15787 0 83604,96,-15792=smithing_table 83604,97,-15792=lantern 83598,96,-15792=red_bed/east/foot 83599,96,-15792=red_bed/east/head
+erebor 83608,96,-15771 city_smithing_table 83607,96,-15771 0 83597,96,-15767=smithing_table 83597,97,-15767=lantern 83598,96,-15776=red_bed/east/foot 83599,96,-15776=red_bed/east/head
+erebor 83608,96,-15755 city_smithing_table 83607,96,-15755 0 83604,96,-15760=smithing_table 83604,97,-15760=lantern 83598,96,-15760=red_bed/east/foot 83599,96,-15760=red_bed/east/head
+erebor 83608,96,-15739 city_smithing_table 83607,96,-15739 0 83604,96,-15744=smithing_table 83604,97,-15744=lantern 83598,96,-15744=red_bed/east/foot 83599,96,-15744=red_bed/east/head
+erebor 83608,96,-15723 city_smithing_table 83607,96,-15723 0 83597,96,-15727=smithing_table 83597,97,-15727=lantern 83598,96,-15728=red_bed/east/foot 83599,96,-15728=red_bed/east/head
+erebor 83608,110,-15799 city_smoker 83607,110,-15799 0 83597,110,-15795=smoker 83597,111,-15795=lantern 83598,110,-15804=red_bed/east/foot 83599,110,-15804=red_bed/east/head
+erebor 83608,110,-15783 city_smoker 83607,110,-15783 0 83604,110,-15788=smoker 83604,111,-15788=lantern 83598,110,-15788=red_bed/east/foot 83599,110,-15788=red_bed/east/head
+erebor 83608,110,-15767 city_smoker 83607,110,-15767 0 83604,110,-15772=smoker 83604,111,-15772=lantern 83598,110,-15772=red_bed/east/foot 83599,110,-15772=red_bed/east/head
+erebor 83608,110,-15751 city_smoker 83607,110,-15751 0 83597,110,-15755=smoker 83597,111,-15755=lantern 83598,110,-15756=red_bed/east/foot 83599,110,-15756=red_bed/east/head
+erebor 83608,110,-15735 city_smoker 83607,110,-15735 0 83604,110,-15740=smoker 83604,111,-15740=lantern 83598,110,-15740=red_bed/east/foot 83599,110,-15740=red_bed/east/head
+erebor 83608,110,-15719 city_smoker 83607,110,-15719 0 83604,110,-15724=smoker 83604,111,-15724=lantern 83598,110,-15724=red_bed/east/foot 83599,110,-15724=red_bed/east/head
+dale_city 83610,99,-14729 city_smoker 83611,99,-14728 0 83611,99,-14726=smoker 83611,100,-14726=lantern
+dale_city 83615,92,-14537 city_smithing_table 83614,92,-14536 0 83623,92,-14535=smithing_table 83623,93,-14535=lantern
+dale_city 83616,86,-14623 city_smoker 83617,86,-14621 0 83616,86,-14621=smoker 83616,87,-14621=lantern
+dale_city 83616,90,-14623 city_smoker 83617,90,-14621 0 83616,90,-14621=smoker 83616,91,-14621=lantern
+dale_city 83616,94,-14623 city_smoker 83617,94,-14621 0 83616,94,-14621=smoker 83616,95,-14621=lantern
+dale_city 83620,86,-14623 city_smoker 83621,86,-14621 0 83620,86,-14621=smoker 83620,87,-14621=lantern
+dale_city 83620,90,-14623 city_smoker 83621,90,-14621 0 83620,90,-14621=smoker 83620,91,-14621=lantern
+dale_city 83620,94,-14623 city_smoker 83621,94,-14621 0 83620,94,-14621=smoker 83620,95,-14621=lantern
+erebor 83623,92,-15831 city_smithing_table 83624,92,-15831 0 83625,92,-15827=smithing_table 83624,92,-15827=barrel 83624,93,-15827=lantern 83625,92,-15835=red_bed/west/foot 83624,92,-15835=red_bed/west/head
+dale_city 83623,99,-14774 city_smoker 83624,99,-14775 0 83626,99,-14775=smoker 83626,100,-14775=lantern
+dale_city 83624,92,-14640 city_smoker 83623,92,-14641 0 83622,92,-14632=smoker 83622,93,-14632=lantern
+dale_city 83624,92,-14563 city_smithing_table 83623,92,-14564 0 83622,92,-14555=smithing_table 83622,93,-14555=lantern
+dale_city 83625,95,-14719 city_smithing_table 83623,95,-14719 0 83625,95,-14721=smithing_table 83625,96,-14721=lantern
+dale_city 83625,99,-14746 city_smithing_table 83624,99,-14747 0 83623,99,-14738=smithing_table 83623,100,-14738=lantern
+erebor 83639,92,-15831 city_smithing_table 83640,92,-15831 0 83641,92,-15827=smithing_table 83640,92,-15827=barrel 83640,93,-15827=lantern 83641,92,-15835=red_bed/west/foot 83640,92,-15835=red_bed/west/head
+dale_city 83644,92,-14559 city_smithing_table 83645,92,-14558 0 83645,92,-14556=smithing_table 83645,93,-14556=lantern
+dale_city 83644,99,-14718 city_smithing_table 83645,99,-14717 0 83645,99,-14715=smithing_table 83645,100,-14715=lantern
+dale_city 83645,99,-14730 city_smithing_table 83646,99,-14729 0 83646,99,-14727=smithing_table 83646,100,-14727=lantern
+dale_city 83647,99,-14773 city_smithing_table 83648,99,-14772 0 83648,99,-14770=smithing_table 83648,100,-14770=lantern
+dale_city 83648,88,-14537 city_smoker 83654,88,-14532 0 83650,88,-14537=smoker 83650,89,-14537=lantern
+dale_city 83648,92,-14605 city_smoker 83649,92,-14604 0 83649,92,-14602=smoker 83649,93,-14602=lantern
+erebor 83649,60,-15657 city_smithing_table 83648,60,-15657 0 83647,60,-15658=smithing_table 83647,61,-15658=lantern 83647,60,-15656=red_bed/east/foot 83648,60,-15656=red_bed/east/head
+erebor 83650,36,-15640 city_smithing_table 83649,36,-15640 0 83649,36,-15638=smithing_table 83649,37,-15638=lantern 83648,36,-15639=red_bed/north/foot 83648,36,-15640=red_bed/north/head
+erebor 83650,60,-15640 city_smithing_table 83649,60,-15640 0 83649,60,-15638=smithing_table 83649,61,-15638=lantern 83648,60,-15639=red_bed/north/foot 83648,60,-15640=red_bed/north/head
+erebor 83651,28,-15678 city_smithing_table 83651,28,-15677 0 83650,28,-15677=smithing_table 83650,29,-15677=lantern 83648,28,-15677=red_bed/east/foot 83649,28,-15677=red_bed/east/head
+erebor 83651,52,-15678 city_smithing_table 83651,52,-15677 0 83650,52,-15677=smithing_table 83650,53,-15677=lantern 83648,52,-15677=red_bed/east/foot 83649,52,-15677=red_bed/east/head
+erebor 83652,24,-15647 city_smithing_table 83651,24,-15647 0 83648,24,-15649=smithing_table 83648,25,-15649=lantern 83648,24,-15643=red_bed/east/foot 83649,24,-15643=red_bed/east/head
+erebor 83652,48,-15647 city_smithing_table 83651,48,-15647 0 83648,48,-15649=smithing_table 83648,49,-15649=lantern 83648,48,-15643=red_bed/east/foot 83649,48,-15643=red_bed/east/head
+erebor 83653,13,-15680 city_smithing_table 83653,13,-15681 0 83650,13,-15671=smithing_table 83650,14,-15671=lantern 83650,13,-15673=red_bed/north/foot 83650,13,-15674=red_bed/north/head
+erebor 83664,36,-15683 city_smithing_table 83664,36,-15684 0 83665,36,-15685=smithing_table 83665,37,-15685=lantern 83663,36,-15685=red_bed/east/foot 83664,36,-15685=red_bed/east/head
+erebor 83668,24,-15689 city_smoker 83668,24,-15690 0 83672,24,-15690=smoker 83672,25,-15690=lantern 83671,24,-15689=red_bed/west/foot 83670,24,-15689=red_bed/west/head
+erebor 83668,48,-15689 city_smoker 83668,48,-15690 0 83672,48,-15690=smoker 83672,49,-15690=lantern 83671,48,-15689=red_bed/west/foot 83670,48,-15689=red_bed/west/head
+dale_city 83668,92,-14537 city_smoker 83669,92,-14536 0 83676,92,-14535=smoker 83676,93,-14535=lantern
+erebor 83678,36,-15635 city_smoker 83678,36,-15634 0 83676,36,-15632=smoker 83676,37,-15632=lantern 83677,36,-15634=red_bed/south/foot 83677,36,-15633=red_bed/south/head
+erebor 83678,60,-15635 city_smoker 83678,60,-15634 0 83676,60,-15632=smoker 83676,61,-15632=lantern 83677,60,-15634=red_bed/south/foot 83677,60,-15633=red_bed/south/head
+erebor 83682,111,-15694 city_smoker 83682,111,-15695 0 83678,111,-15697=smoker 83679,111,-15697=bookshelf 83679,112,-15697=lantern 83687,111,-15697=red_bed/south/foot 83687,111,-15696=red_bed/south/head
+erebor 83686,13,-15635 city_smithing_table 83686,13,-15634 0 83682,13,-15633=smithing_table 83682,14,-15633=lantern 83683,13,-15632=red_bed/east/foot 83684,13,-15632=red_bed/east/head
+erebor 83687,24,-15687 city_smithing_table 83687,24,-15688 0 83685,24,-15690=smithing_table 83685,25,-15690=lantern 83686,24,-15688=red_bed/north/foot 83686,24,-15689=red_bed/north/head
+erebor 83687,48,-15687 city_smithing_table 83687,48,-15688 0 83685,48,-15690=smithing_table 83685,49,-15690=lantern 83686,48,-15688=red_bed/north/foot 83686,48,-15689=red_bed/north/head
+dale_city 83687,100,-14704 city_smoker 83688,100,-14705 0 83686,100,-14706=smoker 83686,101,-14706=lantern
+dale_city 83690,100,-14693 city_smithing_table 83689,100,-14694 0 83688,100,-14685=smithing_table 83688,101,-14685=lantern
+dale_city 83691,92,-14752 city_smoker 83690,92,-14753 0 83689,92,-14744=smoker 83689,93,-14744=lantern
+dale_city 83692,92,-14725 city_smoker 83693,92,-14724 0 83694,92,-14726=smoker 83694,93,-14726=lantern
+erebor 83697,36,-15633 city_smithing_table 83697,36,-15632 0 83693,36,-15632=smithing_table 83693,37,-15632=lantern 83694,36,-15633=red_bed/east/foot 83695,36,-15633=red_bed/east/head
+erebor 83697,60,-15633 city_smithing_table 83697,60,-15632 0 83699,60,-15633=smithing_table 83699,61,-15633=lantern 83693,60,-15631=red_bed/east/foot 83694,60,-15631=red_bed/east/head
+erebor 83702,24,-15688 city_smithing_table 83702,24,-15689 0 83712,24,-15690=smithing_table 83712,24,-15689=barrel 83712,25,-15689=lantern 83712,24,-15687=red_bed/north/foot 83712,24,-15688=red_bed/north/head
+erebor 83702,48,-15688 city_smithing_table 83702,48,-15689 0 83712,48,-15690=smithing_table 83712,48,-15689=barrel 83712,49,-15689=lantern 83712,48,-15687=red_bed/north/foot 83712,48,-15688=red_bed/north/head
+dale_city 83702,92,-14759 city_smoker 83703,92,-14758 0 83703,92,-14756=smoker 83703,93,-14756=lantern
+erebor 83711,60,-15680 city_smoker 83711,60,-15681 0 83710,60,-15681=smoker 83710,61,-15681=lantern 83717,60,-15685=red_bed/south/foot 83717,60,-15684=red_bed/south/head
+erebor 83713,36,-15675 city_smithing_table 83714,36,-15675 0 83717,36,-15673=smithing_table 83717,37,-15673=lantern 83717,36,-15679=red_bed/south/foot 83717,36,-15678=red_bed/south/head
+erebor 83714,16,-15644 city_smithing_table 83714,16,-15645 0 83715,16,-15645=smithing_table 83715,17,-15645=lantern 83717,16,-15645=red_bed/west/foot 83716,16,-15645=red_bed/west/head
+erebor 83714,40,-15644 city_smithing_table 83714,40,-15645 0 83715,40,-15645=smithing_table 83715,41,-15645=lantern 83717,40,-15645=red_bed/west/foot 83716,40,-15645=red_bed/west/head
+erebor 83714,64,-15644 city_smithing_table 83714,64,-15645 0 83715,64,-15645=smithing_table 83715,65,-15645=lantern 83717,64,-15645=red_bed/west/foot 83716,64,-15645=red_bed/west/head
+dale_city 83724,114,-14782 city_smoker 83725,114,-14783 0 83727,114,-14783=smoker 83727,115,-14783=lantern
+dale_city 83736,100,-14639 city_smithing_table 83737,100,-14640 0 83735,100,-14641=smithing_table 83735,101,-14641=lantern
+dale_city 83739,130,-14705 city_smoker 83738,130,-14704 0 83747,130,-14703=smoker 83747,131,-14703=lantern
+dale_city 83742,130,-14724 city_smoker 83741,130,-14725 0 83740,130,-14716=smoker 83740,131,-14716=lantern
+dale_city 83747,130,-14736 city_smithing_table 83748,130,-14737 0 83750,130,-14737=smithing_table 83750,131,-14737=lantern
+dale_city 83752,108,-14642 city_smithing_table 83753,108,-14641 0 83760,108,-14640=smithing_table 83760,109,-14640=lantern
+erebor 83757,96,-15803 city_smithing_table 83758,96,-15803 0 83767,96,-15805=smithing_table 83767,97,-15805=lantern 83767,96,-15798=red_bed/west/foot 83766,96,-15798=red_bed/west/head
+erebor 83757,96,-15787 city_smithing_table 83758,96,-15787 0 83761,96,-15792=smithing_table 83761,97,-15792=lantern 83767,96,-15792=red_bed/west/foot 83766,96,-15792=red_bed/west/head
+erebor 83757,96,-15771 city_smithing_table 83758,96,-15771 0 83761,96,-15776=smithing_table 83761,97,-15776=lantern 83767,96,-15776=red_bed/west/foot 83766,96,-15776=red_bed/west/head
+erebor 83757,96,-15755 city_smithing_table 83758,96,-15755 0 83761,96,-15760=smithing_table 83761,97,-15760=lantern 83767,96,-15760=red_bed/west/foot 83766,96,-15760=red_bed/west/head
+erebor 83757,96,-15739 city_smithing_table 83758,96,-15739 0 83761,96,-15744=smithing_table 83761,97,-15744=lantern 83767,96,-15744=red_bed/west/foot 83766,96,-15744=red_bed/west/head
+erebor 83757,96,-15723 city_smithing_table 83758,96,-15723 0 83761,96,-15728=smithing_table 83761,97,-15728=lantern 83767,96,-15728=red_bed/west/foot 83766,96,-15728=red_bed/west/head
+erebor 83757,110,-15807 city_smithing_table 83758,110,-15807 0 83761,110,-15812=smithing_table 83761,111,-15812=lantern 83767,110,-15812=red_bed/west/foot 83766,110,-15812=red_bed/west/head
+erebor 83757,110,-15791 city_smithing_table 83758,110,-15791 0 83761,110,-15786=smithing_table 83761,111,-15786=lantern 83767,110,-15786=red_bed/west/foot 83766,110,-15786=red_bed/west/head
+erebor 83757,110,-15775 city_smithing_table 83758,110,-15775 0 83761,110,-15780=smithing_table 83761,111,-15780=lantern 83767,110,-15780=red_bed/west/foot 83766,110,-15780=red_bed/west/head
+erebor 83757,110,-15759 city_smithing_table 83758,110,-15759 0 83761,110,-15764=smithing_table 83761,111,-15764=lantern 83767,110,-15764=red_bed/west/foot 83766,110,-15764=red_bed/west/head
+erebor 83757,110,-15743 city_smithing_table 83758,110,-15743 0 83761,110,-15748=smithing_table 83761,111,-15748=lantern 83767,110,-15748=red_bed/west/foot 83766,110,-15748=red_bed/west/head
+erebor 83757,110,-15727 city_smithing_table 83758,110,-15727 0 83761,110,-15732=smithing_table 83761,111,-15732=lantern 83767,110,-15732=red_bed/west/foot 83766,110,-15732=red_bed/west/head
+erebor 83764,92,-15805 city_smoker 83764,92,-15806 0 83767,92,-15808=smoker 83766,92,-15808=bookshelf 83766,93,-15808=lantern 83760,92,-15807=red_bed/east/foot 83761,92,-15807=red_bed/east/head
+erebor 83764,92,-15789 city_smoker 83764,92,-15790 0 83767,92,-15792=smoker 83766,92,-15792=bookshelf 83766,93,-15792=lantern 83760,92,-15791=red_bed/east/foot 83761,92,-15791=red_bed/east/head
+erebor 83764,92,-15773 city_smoker 83764,92,-15774 0 83767,92,-15776=smoker 83766,92,-15776=bookshelf 83766,93,-15776=lantern 83760,92,-15775=red_bed/east/foot 83761,92,-15775=red_bed/east/head
+erebor 83764,92,-15757 city_smoker 83764,92,-15758 0 83767,92,-15760=smoker 83766,92,-15760=bookshelf 83766,93,-15760=lantern 83760,92,-15759=red_bed/east/foot 83761,92,-15759=red_bed/east/head
+erebor 83764,92,-15741 city_smoker 83764,92,-15742 0 83767,92,-15744=smoker 83766,92,-15744=bookshelf 83766,93,-15744=lantern 83760,92,-15743=red_bed/east/foot 83761,92,-15743=red_bed/east/head
+erebor 83764,92,-15725 city_smoker 83764,92,-15726 0 83767,92,-15728=smoker 83766,92,-15728=bookshelf 83766,93,-15728=lantern 83760,92,-15727=red_bed/east/foot 83761,92,-15727=red_bed/east/head
+erebor 83764,106,-15809 city_stonecutter 83764,106,-15810 0 83767,106,-15812=stonecutter 83766,106,-15812=bookshelf 83766,107,-15812=lantern 83760,106,-15811=red_bed/east/foot 83761,106,-15811=red_bed/east/head
+erebor 83764,106,-15793 city_stonecutter 83764,106,-15794 0 83767,106,-15796=stonecutter 83766,106,-15796=bookshelf 83766,107,-15796=lantern 83760,106,-15795=red_bed/east/foot 83761,106,-15795=red_bed/east/head
+erebor 83764,106,-15777 city_stonecutter 83764,106,-15778 0 83767,106,-15780=stonecutter 83766,106,-15780=bookshelf 83766,107,-15780=lantern 83760,106,-15779=red_bed/east/foot 83761,106,-15779=red_bed/east/head
+erebor 83764,106,-15761 city_stonecutter 83764,106,-15762 0 83767,106,-15764=stonecutter 83766,106,-15764=bookshelf 83766,107,-15764=lantern 83760,106,-15763=red_bed/east/foot 83761,106,-15763=red_bed/east/head
+erebor 83764,106,-15745 city_stonecutter 83764,106,-15746 0 83767,106,-15748=stonecutter 83766,106,-15748=bookshelf 83766,107,-15748=lantern 83760,106,-15747=red_bed/east/foot 83761,106,-15747=red_bed/east/head
+erebor 83764,106,-15729 city_stonecutter 83764,106,-15730 0 83767,106,-15732=stonecutter 83766,106,-15732=bookshelf 83766,107,-15732=lantern 83760,106,-15731=red_bed/east/foot 83761,106,-15731=red_bed/east/head
+erebor 83764,116,-15809 city_smoker 83764,116,-15810 0 83767,116,-15812=smoker 83766,116,-15812=bookshelf 83766,117,-15812=lantern 83760,116,-15811=red_bed/east/foot 83761,116,-15811=red_bed/east/head
+erebor 83764,116,-15793 city_smoker 83764,116,-15794 0 83768,116,-15794=smoker 83768,117,-15794=lantern 83760,116,-15795=red_bed/east/foot 83761,116,-15795=red_bed/east/head
+erebor 83764,116,-15777 city_smoker 83764,116,-15778 0 83767,116,-15780=smoker 83766,116,-15780=bookshelf 83766,117,-15780=lantern 83760,116,-15779=red_bed/east/foot 83761,116,-15779=red_bed/east/head
+erebor 83764,116,-15761 city_smoker 83764,116,-15762 0 83767,116,-15764=smoker 83766,116,-15764=bookshelf 83766,117,-15764=lantern 83760,116,-15763=red_bed/east/foot 83761,116,-15763=red_bed/east/head
+erebor 83764,116,-15745 city_smoker 83764,116,-15746 0 83767,116,-15748=smoker 83766,116,-15748=bookshelf 83766,117,-15748=lantern 83760,116,-15747=red_bed/east/foot 83761,116,-15747=red_bed/east/head
+erebor 83764,116,-15729 city_smoker 83764,116,-15730 0 83767,116,-15732=smoker 83766,116,-15732=bookshelf 83766,117,-15732=lantern 83760,116,-15731=red_bed/east/foot 83761,116,-15731=red_bed/east/head
+dale_city 83769,114,-14769 city_smithing_table 83768,114,-14768 0 83777,114,-14767=smithing_table 83777,115,-14767=lantern
+erebor 83771,70,-15634 city_smoker 83772,70,-15634 0 83775,70,-15631=smoker 83774,70,-15631=bookshelf 83774,71,-15631=lantern 83775,70,-15637=red_bed/south/foot 83775,70,-15636=red_bed/south/head
+dale_city 83771,108,-14642 city_smithing_table 83770,108,-14641 0 83779,108,-14640=smithing_table 83779,109,-14640=lantern
+erebor 83772,70,-15641 city_smithing_table 83773,70,-15641 0 83773,70,-15639=smithing_table 83773,71,-15639=lantern 83775,70,-15639=red_bed/west/foot 83774,70,-15639=red_bed/west/head
+erebor 83772,70,-15627 city_smoker 83773,70,-15627 0 83773,70,-15629=smoker 83773,71,-15629=lantern 83775,70,-15629=red_bed/west/foot 83774,70,-15629=red_bed/west/head
+dale_city 83779,94,-14783 city_smithing_table 83780,94,-14784 0 83778,94,-14785=smithing_table 83778,95,-14785=lantern
+dale_city 83780,94,-14808 city_smithing_table 83781,94,-14809 0 83779,94,-14810=smithing_table 83779,95,-14810=lantern
+dale_city 83798,126,-14765 city_smoker 83804,126,-14768 0 83800,126,-14763=smoker 83800,127,-14763=lantern
+dale_city 83805,100,-14787 city_smithing_table 83806,100,-14788 0 83808,100,-14788=smithing_table 83808,101,-14788=lantern
+dale_city 83809,92,-14604 city_smithing_table 83810,92,-14603 0 83810,92,-14601=smithing_table 83810,93,-14601=lantern
+dale_city 83810,130,-14738 city_smithing_table 83809,130,-14739 0 83808,130,-14730=smithing_table 83808,131,-14730=lantern
+dale_city 83814,108,-14645 city_smithing_table 83815,108,-14644 0 83816,108,-14646=smithing_table 83816,109,-14646=lantern
+dale_city 83815,130,-14779 city_smithing_table 83816,130,-14780 0 83818,130,-14780=smithing_table 83818,131,-14780=lantern
+dale_city 83836,114,-14797 city_smithing_table 83837,114,-14798 0 83839,114,-14798=smithing_table 83839,115,-14798=lantern
+dale_city 83847,114,-14797 city_smoker 83848,114,-14798 0 83846,114,-14799=smoker 83846,115,-14799=lantern
+dale_city 83849,130,-14669 city_smithing_table 83850,130,-14670 0 83852,130,-14670=smithing_table 83852,131,-14670=lantern
+dale_city 83851,124,-14786 city_smithing_table 83852,124,-14785 0 83852,124,-14783=smithing_table 83852,125,-14783=lantern
+dale_city 83855,92,-14555 city_smoker 83856,92,-14556 0 83854,92,-14557=smoker 83854,93,-14557=lantern
+dale_city 83861,114,-14796 city_smoker 83862,114,-14797 0 83864,114,-14797=smoker 83864,115,-14797=lantern
+dale_city 83874,92,-14561 city_smithing_table 83875,92,-14562 0 83873,92,-14563=smithing_table 83873,93,-14563=lantern
+dale_city 83885,104,-14637 city_smoker 83886,104,-14636 0 83886,104,-14634=smoker 83886,105,-14634=lantern
+dale_city 83909,92,-14594 city_smoker 83910,92,-14593 0 83910,92,-14591=smoker 83910,93,-14591=lantern
+dale_city 83920,114,-14727 city_smoker 83921,114,-14728 0 83923,114,-14728=smoker 83923,115,-14728=lantern
+dale_city 83921,108,-14795 city_smithing_table 83922,108,-14794 0 83922,108,-14792=smithing_table 83922,109,-14792=lantern
+dale_city 83928,114,-14678 city_smoker 83929,114,-14677 0 83929,114,-14675=smoker 83929,115,-14675=lantern
+dale_city 83928,114,-14666 city_smoker 83929,114,-14665 0 83929,114,-14663=smoker 83929,115,-14663=lantern
