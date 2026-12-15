@@ -27,6 +27,29 @@ final class BookMenu extends ChestMenu {
     private int tab,index;
     private String message="";
     private int choice=-1;
+    private WaysideInn.Site inn;
+    static void inn(ServerPlayer p,WaysideInn.Site inn){
+        open(p);
+        if(p.containerMenu instanceof BookMenu menu){
+            menu.inn=inn;menu.tab=0;menu.index=0;menu.draw();menu.sendAllDataToRemote();
+        }
+    }
+    private void lodging(){
+        var a=r.justice.rooms.get(inn.room);
+        long now=time(p);
+        long end=a.rent.values().stream().mapToLong(Long::longValue).max().orElse(0);
+        boolean mine=a.rent.getOrDefault(id,0L)>now;
+        String state=end<=now?"Свободно":mine?"Моя комната":"Занято";
+        entry(WaysideInn.NAME,state,()->{
+            page("Бран   ·   хозяин трактира","«Купец разыскивает обоз. Посмотри вторую запись в книге. А если устал, за дальней дверью есть постель и сундук».",
+                state+(end>now?"   ·   "+clock(end-now):""),"Доска у правой стены   ·   "+net.minecraft.core.BlockPos.of(inn.board).toShortString(),
+                a.price()+" серебра   ·   20 минут   ·   возрождение","После выезда заберите вещи у Брана");
+            if(end<=now)action(18,"Снять номер",()->{WaysideInn.book(inn,p,r,c);message="Комната оплачена";});
+            action(19,"Слухи",()->index=1);
+            if(!mine&&c.guest.parcels.containsKey(inn.room))
+                action(20,"Мои вещи",()->{WaysideInn.near(inn,p,r);WaysideInn.luggage(p,c,a,true);});
+        });
+    }
     private Town local;
     private record Entry(String title,String label,Runnable render){}
     private final List<Entry> entries=new ArrayList<>();
@@ -156,6 +179,7 @@ final class BookMenu extends ChestMenu {
         field(34,message);
     }
     private void stories(){
+        if(inn!=null)lodging();
         var j=book.of(c);
         String status=j==null?"Слух":switch(j.stage){
             case FAILED -> "Срок истёк";case CLOSED -> j.paid.contains(id)?"Получено":j.helped.contains(id)?"Награда":"Завершено";
@@ -358,7 +382,7 @@ final class BookMenu extends ChestMenu {
     }
     @Override public boolean stillValid(Player player){return player==p&&p.isAlive()&&!p.isSpectator()&&c.law.seconds==0;}
     @Override public void broadcastChanges(){
-        if(p!=null&&p.tickCount%20==0&&tab==0&&index==0){
+        if(p!=null&&p.tickCount%20==0&&tab==0&&index==(inn==null?0:1)){
             var j=book.of(c);
             if(j!=null&&j.active())field(35,clock(j.deadline-time(p)));
             else if(!data.getItem(35).isEmpty())draw();

@@ -202,6 +202,7 @@ final class Realm {
             };
             return 2+hero.mod(race,ability)+(effect==Paths.Effect.BARGAIN?skill/15:0)+hero.paths.points(effect);
         }
+        WaysideInn.Guest guest=new WaysideInn.Guest();
         RedBook.Pages pages=new RedBook.Pages();
         Justice.Record law=new Justice.Record();
         int coins=100, skill, sorties;
@@ -261,6 +262,7 @@ final class Realm {
         double progress(double hour) { return Math.clamp((hour-start)/(end-start),0,1); }
     }
 
+    Map<Long,WaysideInn.Site> inns=new LinkedHashMap<>();
     RedBook book=new RedBook();
     Justice justice=new Justice();
     Set<Long> cleaned=new HashSet<>();

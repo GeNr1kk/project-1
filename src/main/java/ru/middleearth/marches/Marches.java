@@ -121,6 +121,7 @@ public final class Marches {
         LoadProfile.record(LoadProfile.SCENERY,scenery);
         for(var player:s.getPlayerList().getPlayers()){
             var c=r.citizens.get(player.getStringUUID());
+            if(c!=null&&c.guest.stay!=null)WaysideInn.checkOut(player,c);
             if(c!=null&&c.law.seconds>0)Court.custody(player,d,c);
             if(c!=null&&!c.pages.pin.isEmpty())BookMenu.track(player,r,c,time);
             if(c!=null&&c.history.record(c,r.hour))d.setDirty();
@@ -136,6 +137,7 @@ public final class Marches {
                 MarketCommands.link(p,"Открыть путеводитель по трактам Средиземья","/marches");
             }
             var citizen=d.realm.citizen(p.getStringUUID());
+            WaysideInn.checkOut(p,citizen);
             HeroProgress.apply(p,citizen);
             if(!citizen.origin.isEmpty()&&citizen.history.past==null)
                 MarketCommands.link(p,"Выбрать прошлое героя · прогресс сохранится","/marches history");
@@ -164,7 +166,16 @@ public final class Marches {
     static void interact(PlayerInteractEvent.EntityInteract e) {
         if(e.getHand()!=InteractionHand.MAIN_HAND || !(e.getEntity() instanceof ServerPlayer p)) return;
         var tags=e.getTarget().getTags();
-        if(!tags.contains("marches_actor")) return;
+        if(!tags.contains("marches_actor")){
+            if(!p.isSpectator()&&e.getTarget().hasCustomName()){
+                var realm=ledger(p.server).realm;
+                for(var inn:realm.inns.values())if(inn.host.equals(e.getTarget().getStringUUID())){
+                    e.setCanceled(true);e.setCancellationResult(InteractionResult.SUCCESS);
+                    BookMenu.inn(p,inn);return;
+                }
+            }
+            return;
+        }
         e.setCancellationResult(InteractionResult.SUCCESS); e.setCanceled(true);
         var d=ledger(p.server);
         if(p.isShiftKeyDown()&&p.getMainHandItem().isEmpty()&&MarketCommands.here(p,d.realm)){

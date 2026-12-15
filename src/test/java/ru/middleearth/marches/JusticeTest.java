@@ -38,7 +38,15 @@ final class JusticeTest {
         var inn=new Room();inn.tier=3;inn.town=t.id;inn.door=12;r.justice.attach(inn,12,13);
         inn.lease(c,"old",t,100);
         check(inn.allowed("old",Domain.Use.BED,null,false,24099)&&!inn.allowed("old",Domain.Use.DOOR,null,false,24100),"lease expiry");
-        refused(()->inn.lease(new Citizen(),"other",t,200));
+        var rival=new Citizen();
+        int balance=t.treasury;
+        refused(()->inn.lease(rival,"other",t,100));
+        check(rival.coins==100&&balance==t.treasury,"same tick booking never charges second guest");
+        var gson=new Gson();
+        var overnight=gson.fromJson(gson.toJson(inn),Room.class);
+        overnight.lease(rival,"other",t,24100);
+        check(rival.coins==84&&!overnight.rent.containsKey("old")&&overnight.rent.size()==1,"offline expiry after reload");
+        t.treasury=balance;
         check(c.law.total()==0&&c.coins==84,"rent is legal");
         buyKit(c,t);var first=inn.turn(c,"old",200,inn.target(),1,0);
         check(!first.result().passed()&&c.law.picks==7&&first.bonus()==6,"natural 1, precision");

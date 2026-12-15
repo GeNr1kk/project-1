@@ -15,7 +15,7 @@ import static java.lang.Math.*;
 
 @EventBusSubscriber(modid="marches",value=Dist.CLIENT)
 public final class BookScreen extends Screen {
-    private static final int INK=0xff392114,RED=0xff7a1c19,CREAM=0xffffe6ac,GOLD=0xffd2a45f;
+    private static final int INK=0xffe1d8c6,RED=0xffd6af79,CREAM=0xfffff0d2,GOLD=0xffc39c69;
     private static final ResourceLocation PAPER=ResourceLocation.parse("marches:textures/gui/red_book.png");
     static final ResourceLocation FONT=ResourceLocation.parse("marches:book");
     final ChestMenu menu;
@@ -92,33 +92,33 @@ public final class BookScreen extends Screen {
         }
     }
     private void rule(AstralCanvas a,int x,int y,int w){
-        a.line(x-w,y,x+w,y,1,0x9985522d);
+        a.line(x-w,y,x+w,y,1,0x998e7052);
         a.star(x,y,7,RED);a.star(x-w,y,4,RED);a.star(x+w,y,4,RED);
     }
     @Override public void render(GuiGraphics g,int mx,int my,float delta){
         int hover=hit(mx,my),tab=num(23),chosen=num(24);
-        g.fill(0,0,width,height,0xff150f0d);
+        g.fill(0,0,width,height,0xff07070b);
         g.pose().pushPose();g.pose().translate(x0,y0,0);g.pose().scale(scale,scale,1);
         g.blit(PAPER,0,0,1280,720,0,0,2560,1440,2560,1440);
         var a=new AstralCanvas(g,false);a.begin();
         for(int i=0;i<4;i++){
             int x=337+i*202;
-            a.panel(x,42,197,45,10,GOLD,i==tab?0xff8e2024:i==hover?0xff5c2520:0xff361619);
+            a.panel(x,42,197,45,10,GOLD,i==tab?0xff531721:i==hover?0xff41202a:0xff161419);
             a.star(x-78,42,i==tab?9:4,GOLD);a.star(x+78,42,i==tab?9:4,GOLD);
         }
-        a.disk(1207,62,19,GOLD,RED);
+        a.disk(1207,62,19,0xff70212d,0xff260e14);
         a.line(1200,55,1214,69,2,CREAM);a.line(1200,69,1214,55,2,CREAM);
         rule(a,355,174,173);rule(a,355,572,168);
         rule(a,926,360,184);rule(a,926,442,184);
         for(int i=0;i<7;i++){
             if(line(4+i).isEmpty())break;
             int y=211+48*i;
-            if(i==chosen||i+4==hover)a.panel(355,y,418,44,10,0xff956336,i==chosen?0xff77211c:0x2666381d);
+            if(i==chosen||i+4==hover)a.panel(355,y,418,44,10,0xff996c48,i==chosen?0xff531925:0x465c4241);
             a.star(167,y,7,i==chosen?GOLD:RED);
-            a.line(162,y+24,548,y+24,1,0x54724029);
+            a.line(162,y+24,548,y+24,1,0x547a685b);
         }
         for(int i=0;i<3;i++)if(!line(18+i).isEmpty())
-            a.panel(buttonX(i),532,136,44,9,0xffb27a3b,hover==18+i?0xffa23726:i==0?0xff78231d:0xff4a3022);
+            a.panel(buttonX(i),532,136,44,9,0xff94714b,hover==18+i?0xff81303b:i==0?0xff581d28:0xff231d24);
         a.end();
         for(int i=0;i<4;i++)text(g,line(i),337+i*202,42,142,21,i==tab?CREAM:GOLD);
         text(g,"Алая книга",355,129,355,36,RED);

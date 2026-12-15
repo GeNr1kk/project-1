@@ -64,6 +64,7 @@ public final class Wards {
             return;
         }
         require(room!=null,"Сначала зарегистрируйте объект.");
+        require(!r.inns.containsKey(room.id),"Комната трактира закреплена за хозяином.");
         require(admin(p,room),"Требуется право владельца.");
         switch(a[1]){
             case "key" -> {require(room.door!=0,"В комнате нет двери.");issue(p,room);}
@@ -152,6 +153,14 @@ public final class Wards {
         if(!(e.getEntity() instanceof ServerPlayer p))return;
         var at=e.getPos();var l=p.serverLevel();
         var block=l.getBlockState(at).getBlock();
+        if(block instanceof LecternBlock){
+            var realm=Marches.ledger(p.server).realm;
+            if(here(p,realm))for(var inn:realm.inns.values())if(inn.board==at.asLong()){
+                e.setCanceled(true);e.setCancellationResult(InteractionResult.SUCCESS);
+                if(e.getHand()==InteractionHand.MAIN_HAND)BookMenu.open(p);
+                return;
+            }
+        }
         if(!(block instanceof ChestBlock||block instanceof DoorBlock||block instanceof BedBlock))return;
         var r=Marches.ledger(p.server).realm;
         if(!here(p,r))return;
@@ -164,6 +173,15 @@ public final class Wards {
             var use=use(l,room,at);
             boolean permit=room.allowed(p.getStringUUID(),use,lot(r,room.owner,at),
                 key(p.getMainHandItem(),room)||key(p.getOffhandItem(),room),time(p));
+            if(r.inns.containsKey(room.id)){
+                // The tenant must be able to leave even if the lease expired inside.
+                if(use==Domain.Use.DOOR&&p.getZ()>BlockPos.of(room.door).getZ()+.5){
+                    toggle(p,room);return;
+                }
+                require(room.rent.getOrDefault(p.getStringUUID(),0L)>time(p),"Снимите комнату у трактирщика.");
+                if(use==Domain.Use.STORAGE){WaysideInn.luggage(p,r.citizen(p.getStringUUID()),room,false);return;}
+                if(use==Domain.Use.BED)require(l.dimensionType().bedWorks(),"В этом измерении сон недоступен.");
+            }
             if(!permit){
                 require(room.civic(),"Частная собственность · обратитесь к хозяину.");
                 if(use==Domain.Use.BED)throw new IllegalArgumentException("Оформите аренду у двери.");
