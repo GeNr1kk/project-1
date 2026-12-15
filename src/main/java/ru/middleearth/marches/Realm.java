@@ -186,6 +186,15 @@ final class Realm {
         Terms terms;
     }
     static class Citizen {
+        int fateBonus(Paths.Effect effect){
+            var ability=switch(effect){
+                case BARGAIN -> Hero.Stat.CHARISMA;
+                case RUMOR -> Hero.Stat.WISDOM;
+                case LOCK -> Hero.Stat.DEXTERITY;
+                default -> throw new IllegalArgumentException("Not a fate check: "+effect);
+            };
+            return 2+hero.mod(race,ability)+(effect==Paths.Effect.BARGAIN?skill/15:0)+hero.paths.points(effect);
+        }
         int coins=100, skill, sorties;
         Hero hero=new Hero();
         Chronicle history=new Chronicle();

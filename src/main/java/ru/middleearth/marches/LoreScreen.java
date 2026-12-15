@@ -38,6 +38,13 @@ public final class LoreScreen extends Screen {
 
     // The 3x3 sheets have 418px cells. Inset each crop to exclude painted seams.
     private void painting(GuiGraphics g,int index,int x,int y,int size){
+        if(index>=Paths.HYBRID){
+            var pair=Paths.link(index);
+            int tier=(index-Paths.HYBRID)%3;
+            index=(tier==1?pair.b():pair.a())*9+tier*4;
+        }else if(index>=Paths.SPECIAL){
+            index=(index-Paths.SPECIAL)/18*9+(index+3+3*((index-Paths.SPECIAL)/9%2))%9;
+        }
         int u=index%3*418+10,v=index%9/3*418+10;
         g.blit(PAINTINGS[index/9],x,y,size,size,u,v,398,398,1254,1254);
     }
@@ -79,12 +86,48 @@ public final class LoreScreen extends Screen {
         if(stack.isEmpty())return 0;
         try{return Integer.parseInt(stack.getHoverName().getString());}catch(NumberFormatException ex){return 0;}
     }
-    private int state(int n){return menu.getSlot(n).getItem().getCount();}
+    private int mode;
+    private int[] pairs=Paths.partners(0);
+    private String snapshot="";
+    private boolean confirming;
+    private Button cancel;
+    private final Button[] pages=new Button[4];
+    private int state(int n){
+        if(!paths)return menu.getSlot(n).getItem().getCount();
+        return snapshot.length()==Paths.NODES.size()?snapshot.charAt(n)-'0':0;
+    }
+    private int index(int cell){
+        return switch(mode){
+            case 0 -> school*9+cell;
+            case 3 -> pairs[cell%2]+cell/2;
+            default -> Paths.root(school,mode-1)+cell;
+        };
+    }
+    private String page(int i){
+        return switch(i){
+            case 0 -> "Основа";
+            case 3 -> "Союзы";
+            default -> Paths.SPECIALTIES.get(school*2+i-1).title();
+        };
+    }
+    private void turn(int next){
+        mode=next;
+        for(int i=0;i<9;i++){
+            boolean paired=mode==3;
+            nodes[i].visible=!paired||i<6;
+            nodes[i].setPosition(left+(paired?i%2*2-1:SIDE[i])*span/4-radius,
+                y(paired?.47f+.15f*(i/2):paths?.345f+.09f*ROW[i]:.30f+.096f*ROW[i])-radius);
+            if(nodes[i].visible)nodes[i].setMessage(Component.literal(name(index(i))));
+        }
+        if(paths)for(int i=0;i<4;i++)pages[i].setMessage(Component.literal(page(i)));
+        select(index(0));
+    }
     private int y(float ratio){return Math.round(height*ratio);}
     private int accent(){return color(school);}
     private void select(int n){
-        school=n/9;selected=n;
-        for(int i=0;i<9;i++)nodes[i].setMessage(Component.literal(name(school*9+i)));
+        confirming=false;
+        if(!paths)school=n/9;
+        selected=n;
     }
     @Override protected void init(){
         left=Math.round(width*.32f);right=width-left;span=Math.round(width*.276f);radius=Math.min(y(.039f),span/9);
@@ -94,11 +137,22 @@ public final class LoreScreen extends Screen {
         }
         for(int i=0;i<9;i++)nodes[i]=addRenderableWidget(new Node(left+SIDE[i]*span/4,y(.30f+.096f*ROW[i]),i));
         action=addRenderableWidget(new Action());
-        select(selected);
+        if(paths){
+            for(int i=0;i<4;i++)pages[i]=addRenderableWidget(new Page(i));
+            cancel=addRenderableWidget(new Cancel());
+            cancel.visible=false;
+        }
+        int keep=selected;
+        turn(mode);
+        select(keep);
     }
     private void send(){
-        if(minecraft.gameMode!=null&&minecraft.player!=null&&minecraft.player.containerMenu==menu)
-            minecraft.gameMode.handleInventoryMouseClick(menu.containerId,selected,0,ClickType.PICKUP,minecraft.player);
+        if(minecraft.gameMode==null||minecraft.player==null||minecraft.player.containerMenu!=menu)return;
+        if(paths){
+            if(Paths.decision(selected)&&!confirming){confirming=true;return;}
+            confirming=false;
+            minecraft.gameMode.handleInventoryButtonClick(menu.containerId,selected);
+        }else minecraft.gameMode.handleInventoryMouseClick(menu.containerId,selected,0,ClickType.PICKUP,minecraft.player);
     }
     private Component script(String s){return Component.literal(s).withStyle(st->st.withFont(BOOK));}
     private void ink(GuiGraphics g,String s,int x,int cy,int limit,float ratio,int color){
@@ -138,22 +192,38 @@ public final class LoreScreen extends Screen {
     @Override public void render(GuiGraphics g,int mx,int my,float delta){
         g.blit(PAGES,0,0,width,height,0,0,1672,941,1672,941);
         learned.clear();int prepared=-1;
-        for(int i=0;i<Lore.SIZE;i++){
+        if(paths)snapshot=menu.getSlot(0).getItem().getHoverName().getString();
+        for(int i=0;i<(paths?Paths.NODES.size():Lore.SIZE);i++){
             if(state(i)>=3)learned.add(paths?Paths.NODES.get(i).id():Lore.id(i));
             if(state(i)==4)prepared=i;
         }
-        if(first&&state(0)>0){first=false;if(prepared>=0)select(prepared);}
-        for(int i=0;i<9;i++)for(int parent:Lore.PARENTS[i])
-            branch(g,nodes[parent],nodes[i],state(school*9+i)>=3?accent():GOLD);
-        int status=state(selected),cost=(paths?Paths.COST:Lore.COST)[selected%9];
+        if(first&&state(0)>0){first=false;if(prepared>=0){changeSchool(prepared/9);select(prepared);}}
+        if(mode==3){
+            for(int i=0;i<2;i++){
+                int x=left+(i*2-1)*span/4;
+                var pair=Paths.link(pairs[i]);
+                ink(g,pair.title(),x,y(.342f),span/2-9,.00365f,RED);
+                ink(g,"+ "+Paths.ALL.get(pair.partner(school)).title(),x,y(.385f),span/2-6,.0032f,accent());
+            }
+            for(int i=2;i<6;i++)branch(g,nodes[i-2],nodes[i],state(index(i))>=3?accent():GOLD);
+        }else for(int i=0;i<9;i++)for(int parent:Lore.PARENTS[i])
+            branch(g,nodes[parent],nodes[i],state(index(i))>=3?accent():GOLD);
+        int status=state(selected),cost=paths?Paths.cost(selected):Lore.COST[selected%9];
         var art=paths?null:Lore.art(selected);boolean known=status>=3;
         int level=value(1);
         boolean free=minecraft.player!=null&&minecraft.player.isCreative();
         boolean canBuy=status==2&&(free||level>=cost);
         action.active=!enlarged&&(canBuy||(status==3&&art!=null));
         String button=status==4?"Подготовлено":known?(art==null?"Изучено":"Подготовить"):status<2?"Закрыто":canBuy?"Изучить":"Мало очков";
+        if(paths){
+            confirming&=canBuy;
+            cancel.visible=confirming;
+            action.setX(right-(confirming?span/2:span/3));
+            if(confirming)button="Подтвердить";
+            else if(canBuy&&Paths.decision(selected))button="Выбрать путь";
+        }
         action.setMessage(Component.literal(button));
-        ink(g,paths?Paths.ALL.get(school).subtitle():Lore.SCHOOLS.get(school).subtitle(),right,y(.132f),span*4/5,.0043f,accent());
+        ink(g,paths?heading():Lore.SCHOOLS.get(school).subtitle(),right,y(.132f),span*4/5,.0043f,accent());
         ink(g,name(selected),right,y(.209f),span,.0064f,RED);
         rule(g,.268f);
         if(paths){
@@ -171,21 +241,28 @@ public final class LoreScreen extends Screen {
             double total=0;
             for(var other:Paths.NODES)if(other.effect()==node.effect()&&learned.contains(other.id()))total+=other.amount();
             String preview="От путей "+node.format(total)+(known?"":"  →  "+node.format(total+node.amount()));
+            int slot=switch(node.effect()){case BARGAIN -> 2;case RUMOR -> 3;case LOCK -> 4;default -> -1;};
+            if(slot>0){
+                int bonus=value(slot);
+                preview="D20 "+node.format(bonus)+(known?"":"  →  "+node.format(bonus+node.amount()));
+            }
             ink(g,preview,right,y(.55f),span,.0037f,accent());
         }else ink(g,known?"Действует постоянно":"После изучения",right,y(.55f),span,.0037f,accent());
         rule(g,.59f);
         String req="Доступно для изучения";
-        if(status<2){
+        if(paths&&status<2)req=Paths.missing(selected,i->state(i)>=3);
+        else if(paths&&!known&&Paths.decision(selected))req="Навсегда закроется · "+page(3-mode);
+        else if(status<2){
             List<String> names=new ArrayList<>();
             for(int n:Lore.PARENTS[selected%9])if(state(school*9+n)<3)names.add(name(school*9+n));
             req="Нужно · "+String.join(" + ",names);
         }else if(known)req=art==null?"Умение действует":"Книга · ПКМ для чар";
         ink(g,req,right,y(.63f),span,.0036f,INK);
-        ink(g,known?"Изучено "+learned.size()+" / "+Lore.SIZE:free?"Творческий режим":"Цена "+cost+ " очк.   ·   У вас "+level,right,y(.686f),span,.00375f,GOLD);
-        ink(g,paths?"Пути судьбы  ·  "+learned.size()+" / "+Paths.NODES.size():prepared<0?"Выберите заклинание":"Активно · "+Lore.name(prepared),right,y(.842f),span*4/5,.0033f,accent());
+        ink(g,known?(paths?"Осталось очков · "+level:"Изучено "+learned.size()+" / "+Lore.SIZE):free?"Творческий режим":"Цена "+cost+ " очк.   ·   У вас "+level,right,y(.686f),span,.00375f,GOLD);
+        ink(g,paths?"Пути судьбы  ·  "+learned.size()+" / "+Paths.HERO_MAX:prepared<0?"Выберите заклинание":"Активно · "+Lore.name(prepared),right,y(.842f),span*4/5,.0033f,accent());
         int mastered=0;
-        for(int i=0;i<9;i++)if(state(school*9+i)>=3)mastered++;
-        ink(g,mastered+" / 9",left,y(.855f),span/3,.00325f,accent());
+        for(int i=0;i<(mode==3?6:9);i++)if(state(index(i))>=3)mastered++;
+        ink(g,mastered+(mode==3?" / 6":" / 9"),left,y(.855f),span/3,.00325f,accent());
         super.render(g,enlarged?-1:mx,enlarged?-1:my,delta);
         if(enlarged){
             int size=Math.min(span-4,y(.431f)),x=right-size/2,top=y(.49f)-size/2;
@@ -207,11 +284,36 @@ public final class LoreScreen extends Screen {
         return super.keyPressed(key,scan,modifiers);
     }
     @Override public void onClose(){if(minecraft.player!=null)minecraft.player.closeContainer();}
+    private String heading(){
+        if(mode==3)return Paths.link(selected).title();
+        return mode==0?Paths.ALL.get(school).subtitle():Paths.ALL.get(school).title()+" · "+page(mode);
+    }
+    private void changeSchool(int i){
+        school=i;
+        pairs=Paths.partners(i);
+        turn(0);
+    }
+    private final class Page extends Button{
+        final int number;
+        Page(int i){
+            super(left-span/2+i*span/4,LoreScreen.this.y(.238f),span/4-1,LoreScreen.this.y(.052f),Component.empty(),
+                b->LoreScreen.this.turn(i),DEFAULT_NARRATION);
+            number=i;
+        }
+        @Override protected void renderWidget(GuiGraphics g,int mx,int my,float d){
+            boolean current=number==mode;
+            int edge=number==1||number==2?state(Paths.root(school,number-1)):0;
+            g.fill(getX(),getY(),getX()+width,getY()+height,current?accent():isHoveredOrFocused()?0x45965725:0x19965725);
+            g.renderOutline(getX(),getY(),width,height,edge==3?RED:GOLD);
+            ink(g,getMessage().getString(),getX()+width/2,getY()+height/2,width-4,.0035f,current?CREAM:INK);
+            if(edge==3)g.fill(getX()+2,getY()+height-2,getX()+width-2,getY()+height,0xffe79d36);
+        }
+    }
     private final class Tab extends Button{
         final int index;
         Tab(int x,int y,int index){
             super(x-span/6,y-LoreScreen.this.y(.027f),span/3-1,LoreScreen.this.y(.054f),Component.literal(paths?Paths.ALL.get(index).title():Lore.SCHOOLS.get(index).title()),
-                b->LoreScreen.this.select(index*9),DEFAULT_NARRATION);this.index=index;
+                b->LoreScreen.this.changeSchool(index),DEFAULT_NARRATION);this.index=index;
         }
         @Override protected void renderWidget(GuiGraphics g,int mx,int my,float d){
             int color=LoreScreen.this.color(index);boolean active=index==school;
@@ -223,10 +325,10 @@ public final class LoreScreen extends Screen {
     private final class Node extends Button {
         final int idx;
         Node(int x,int y,int i){
-            super(x-radius,y-radius,2*radius,2*radius,Component.empty(),b->LoreScreen.this.select(school*9+i),DEFAULT_NARRATION);idx=i;
+            super(x-radius,y-radius,2*radius,2*radius,Component.empty(),b->LoreScreen.this.select(LoreScreen.this.index(i)),DEFAULT_NARRATION);idx=i;
         }
         @Override protected void renderWidget(GuiGraphics g,int mx,int my,float d){
-            int n=school*9+idx,s=state(n),x=getX()+radius,y=getY()+radius;
+            int n=index(idx),s=state(n),x=getX()+radius,y=getY()+radius;
             int edge=n==selected||isHoveredOrFocused()?RED:s>=3?accent():GOLD;
             int r=radius-1;
             if(paths){
@@ -265,12 +367,22 @@ public final class LoreScreen extends Screen {
             if(isHoveredOrFocused())setTooltipForNextRenderPass(getMessage());
         }
     }
+    private final class Cancel extends Button{
+        Cancel(){
+            super(right+span/6+2,LoreScreen.this.y(.728f),span/3-2,LoreScreen.this.y(.078f),
+                Component.literal("Отмена"),b->confirming=false,DEFAULT_NARRATION);
+        }
+        @Override protected void renderWidget(GuiGraphics g,int mx,int my,float d){
+            g.fill(getX(),getY(),getX()+width,getY()+height,isHoveredOrFocused()?GOLD:INK);
+            ink(g,getMessage().getString(),getX()+width/2,getY()+height/2,width-5,.004f,CREAM);
+        }
+    }
     private final class Action extends Button{
         Action(){super(right-span/3,LoreScreen.this.y(.728f),2*span/3,LoreScreen.this.y(.078f),Component.literal("Изучить"),b->LoreScreen.this.send(),DEFAULT_NARRATION);}
         @Override protected void renderWidget(GuiGraphics g,int mx,int my,float d){
             g.fill(getX(),getY(),getX()+width,getY()+height,active?(isHoveredOrFocused()?accent():RED):0x226b451b);
             g.renderOutline(getX(),getY(),width,height,GOLD);
-            ink(g,getMessage().getString(),right,getY()+height/2,width-6,.00465f,active?CREAM:INK);
+            ink(g,getMessage().getString(),getX()+width/2,getY()+height/2,width-6,.00465f,active?CREAM:INK);
         }
     }
 }

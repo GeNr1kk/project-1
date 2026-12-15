@@ -42,14 +42,14 @@ public final class EconomyTest {
     static void paths(){
         var h=JSON.fromJson("{\"level\":2,\"skills\":8}",Hero.class);
         check(h.paths!=null&&h.paths.available(0)&&!h.paths.available(8),"0.8 migration");
-        check(!h.paths.buy(h,-1,true)&&!h.paths.buy(h,54,true),"paths bounds");
+        check(!h.paths.buy(h,-1,true)&&!h.paths.buy(h,180,true),"paths bounds");
         check(!h.paths.buy(h,8,true)&&h.skills==8,"creative prerequisites");
         h.skills=0;
         check(!h.paths.buy(h,0,false)&&!h.paths.known(0),"insufficient points");
         h.skills=132;
         var keys=new java.util.HashSet<String>();
         var names=new java.util.HashSet<String>();
-        check(Paths.NODES.size()==54&&Paths.ALL.size()==6,"six paths");
+        check(Paths.NODES.size()==180&&Paths.ALL.size()==6,"six paths");
         for(int base=0;base<54;base+=9){
             int before=h.skills;
             for(int i:new int[]{0,1,3,5,2,4,6,7,8}){
@@ -69,7 +69,52 @@ public final class EconomyTest {
             &&copy.paths.points(Paths.Effect.LOCK_TIME)==-2&&copy.paths.points(Paths.Effect.DURATION)==60,"totals");
         var creative=new Hero();
         check(creative.paths.buy(creative,0,true)&&creative.skills==4,"creative free");
-        System.out.println("PASS 54 paths, prerequisites, costs, effects, persistence and migration");
+        for(int n=54;n<180;n++){
+            var node=Paths.NODES.get(n);
+            check(keys.add(node.id())&&names.add(node.name())&&node.amount()!=0,"distinct "+n);
+        }
+        for(int combination=0;combination<64;combination++){
+            var test=JSON.fromJson(JSON.toJson(h),Hero.class);
+            var tree=test.paths;
+            test.skills=168;
+            for(int school=0;school<6;school++){
+                check(Paths.partners(school).length==2,"two allies");
+                int start=Paths.root(school,(combination>>school)&1);
+                check(tree.available(start)&&!tree.available(start+8),"open fork");
+                for(int n=start;n<start+9;n++){
+                    var node=Paths.NODES.get(n);
+                    double old=tree.bonus(node.effect());
+                    check(tree.buy(test,n,false)&&!tree.buy(test,n,false),"single purchase "+n);
+                    check(tree.bonus(node.effect())==old+node.amount(),"specialty bonus "+n);
+                    check(!tree.buy(test,Paths.opposite(n),true),"exclusive choice");
+                }
+            }
+            for(int n=Paths.HYBRID;n<180;n++){
+                var node=Paths.NODES.get(n);
+                double old=tree.bonus(node.effect());
+                check(tree.buy(test,n,false)&&!tree.buy(test,n,false),"shared purchase "+n);
+                check(tree.bonus(node.effect())==old+node.amount(),"shared bonus "+n);
+            }
+            check(test.skills==0&&Paths.HERO_MAX==126,"total cost and capacity");
+            check(tree.points(Paths.Effect.LOCK_TIME)>-5&&tree.points(Paths.Effect.RETRY)>-60
+                &&tree.points(Paths.Effect.RUMOR_TIME)>-20,"positive cooldowns");
+        }
+        var last=new Hero();
+        last.skills=1;
+        check(last.paths.buy(last,0,false)&&!last.paths.buy(last,9,false)&&last.skills==0,"last point once");
+        var pair=new Hero();
+        var t=pair.paths;
+        for(int n:new int[]{0,1,3,45,46,48,54,144,162,163,55,56,57,58,59,60,61,62})
+            check(t.buy(pair,n,true),"path to alliance "+n);
+        check(!t.buy(pair,164,true),"second mastery required");
+        for(int n=145;n<=152;n++)check(t.buy(pair,n,true),"second mastery");
+        check(!t.buy(pair,164,false)&&pair.skills==4,"one short");
+        var c=new Citizen();
+        c.hero=pair;
+        int bonus=c.fateBonus(Paths.Effect.BARGAIN);
+        pair.skills++;
+        check(t.buy(pair,164,false)&&pair.skills==0&&c.fateBonus(Paths.Effect.BARGAIN)==bonus+1,"D20 capstone");
+        System.out.println("PASS 180 paths, both choices, alliance costs, D20, persistence and migration");
     }
 
     static void heroProgress(){

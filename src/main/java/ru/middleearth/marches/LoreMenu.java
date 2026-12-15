@@ -24,16 +24,33 @@ final class LoreMenu extends ChestMenu {
         this.paths=paths;this.owner=player;this.nodes=nodes;
         sync(Marches.ledger(player.server).realm.citizen(player.getStringUUID()));
     }
+    private void field(int slot,String value){
+        var stack=new ItemStack(Items.PAPER);
+        stack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,Component.literal(value));
+        nodes.setItem(slot,stack);
+    }
     private void sync(Realm.Citizen c){
         lastPoints=c.hero.skills;
-        var equipped=paths?null:Lore.prepared(c);
+        if(paths){
+            // The six-row book transports one compact snapshot, independent of tree size.
+            var tree=c.hero.paths;
+            var states=new StringBuilder();
+            for(int i=0;i<Paths.NODES.size();i++)
+                states.append(tree.known(i)?'3':tree.available(i)?'2':'1');
+            field(0,states.toString());
+            field(1,String.valueOf(lastPoints));
+            field(2,String.valueOf(c.fateBonus(Paths.Effect.BARGAIN)));
+            field(3,String.valueOf(c.fateBonus(Paths.Effect.RUMOR)));
+            field(4,String.valueOf(c.fateBonus(Paths.Effect.LOCK)));
+            return;
+        }
+        var equipped=Lore.prepared(c);
         for(int n=0;n<Lore.SIZE;n++){
             int state;
-            if(paths)state=c.hero.paths.known(n)?3:c.hero.paths.available(n)?2:1;
-            else if(c.lore.contains(Lore.id(n)))state=equipped!=null&&equipped==Lore.art(n)?4:3;
+            if(c.lore.contains(Lore.id(n)))state=equipped!=null&&equipped==Lore.art(n)?4:3;
             else state=Lore.available(c.lore,n)?2:1;
             var stack=new ItemStack(Items.PAPER,state);
-            if(!paths&&n%9==0)stack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,Component.literal(Integer.toString(c.hero.magic(c.race,n/9))));
+            if(n%9==0)stack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,Component.literal(Integer.toString(c.hero.magic(c.race,n/9))));
             if(n==1)stack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,Component.literal(Integer.toString(c.hero.skills)));
             nodes.setItem(n,stack);
         }
@@ -47,14 +64,18 @@ final class LoreMenu extends ChestMenu {
     }
     @Override public boolean stillValid(Player p){return p==owner&&p.isAlive()&&!p.isSpectator();}
     @Override public ItemStack quickMoveStack(Player p,int slot){return ItemStack.EMPTY;}
+    @Override public boolean clickMenuButton(Player p,int n){
+        if(!paths||!stillValid(p)||p.containerMenu!=this)return false;
+        var ledger=Marches.ledger(owner.server);
+        var c=ledger.realm.citizen(owner.getStringUUID());
+        if(!c.hero.paths.buy(c.hero,n,owner.isCreative()))return false;
+        HeroProgress.apply(owner,c);
+        ledger.setDirty();sync(c);sendAllDataToRemote();
+        return true;
+    }
     @Override public void clicked(int n,int button,ClickType type,Player p){
-        if(!stillValid(p)||p.containerMenu!=this||n<0||n>=Lore.SIZE||button!=0||type!=ClickType.PICKUP)return;
+        if(paths||!stillValid(p)||p.containerMenu!=this||n<0||n>=Lore.SIZE||button!=0||type!=ClickType.PICKUP)return;
         var ledger=Marches.ledger(owner.server);var c=ledger.realm.citizen(owner.getStringUUID());
-        if(paths){
-            if(!c.hero.paths.buy(c.hero,n,owner.isCreative()))return;
-            HeroProgress.apply(owner,c);
-            ledger.setDirty();sync(c);sendAllDataToRemote();return;
-        }
         if(!c.lore.contains(Lore.id(n))){
             int cost=Lore.COST[n%9];
             if(!Lore.available(c.lore,n)||!c.hero.learn(cost,owner.isCreative()))return;

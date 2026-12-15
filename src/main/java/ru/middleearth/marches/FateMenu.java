@@ -43,9 +43,7 @@ final class FateMenu extends ChestMenu {
         super(MenuType.GENERIC_9x3,id,p.getInventory(),data,3);
         owner=p;level=p.serverLevel();this.pos=pos;this.chest=chest;this.town=town;this.data=data;
         var c=Marches.ledger(p.server).realm.citizen(p.getStringUUID());
-        var ability=town!=null?Hero.Stat.CHARISMA:pos==null?Hero.Stat.WISDOM:Hero.Stat.DEXTERITY;
-        bonus=2+c.hero.mod(c.race,ability)+(town!=null?c.skill/15:0)
-            +c.hero.paths.points(town!=null?BARGAIN:pos==null?RUMOR:LOCK);
+        bonus=c.fateBonus(town!=null?BARGAIN:pos==null?RUMOR:LOCK);
         dc=town!=null?12:pos==null?10:13;
         line(0,"D20 + "+bonus+"   ·   Сложность "+dc);
         line(1,town!=null?"Скидка на одну покупку":pos==null?"Узнать о новом месте":"Открыть городской тайник");

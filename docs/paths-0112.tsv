@@ -1,0 +1,181 @@
+Раздел	Узел	Ключ 0.11.1	Ключ 0.11.2	Название	Цена	Эффект	Значение
+Воин	1	muster	muster	The Muster	1	KILL	2
+Воин	2	grip	grip	Steady Grip	1	DAMAGE	0.5
+Воин	3	tempo	tempo	Rider’s Rhythm	1	SPEED	4
+Воин	4	arc	arc	Wide Arc	2	SWEEP	10
+Воин	5	vanguard	vanguard	Vanguard	2	KILL	3
+Воин	6	mark	mark	Might of the Mark	3	DAMAGE	0.5
+Воин	7	gallop	gallop	Wild Gallop	3	SPEED	6
+Воин	8	eored	eored	Éored	4	SWEEP	15
+Воин	9	marshal	marshal	Marshal of Rohan	5	DAMAGE	1
+Страж	1	watch	watch	First Watch	1	ARMOR	1
+Страж	2	stone	stone	Stone Resolve	1	RESIST	5
+Страж	3	heart	heart	Stout Heart	1	HEALTH	1
+Страж	4	rampart	rampart	Rampart	2	TOUGH	1
+Страж	5	mail	mail	Silver Mail	2	ARMOR	1
+Страж	6	wall	wall	Unbroken Line	3	RESIST	10
+Страж	7	endure	endure	Enduring Vigil	3	HEALTH	1
+Страж	8	citadel	citadel	Citadel Guard	4	TOUGH	1
+Страж	9	tower	tower	Warden of the Tower	5	HEALTH	2
+Следопыт	1	road	road	The Road Goes On	1	DISCOVER	5
+Следопыт	2	stride	stride	Long Stride	1	RUN	2
+Следопыт	3	ear	ear	Keen Ear	1	RUMOR	1
+Следопыт	4	landing	landing	Gentle Landing	2	FALL	1
+Следопыт	5	news	news	Tidings	2	RUMOR_TIME	-5
+Следопыт	6	wind	wind	West Wind	3	RUN	3
+Следопыт	7	lore	lore	Woodland Lore	3	RUMOR	1
+Следопыт	8	stars	stars	Under the Stars	4	DISCOVER	10
+Следопыт	9	north	north	Ranger of the North	5	FALL	2
+Мастер	1	apprentice	apprentice	Apprentice	1	MINE	5
+Мастер	2	chisel	chisel	Fine Chisel	1	MINE	10
+Мастер	3	ford	ford	River Stone	1	WATER	10
+Мастер	4	scale	scale	Mason’s Measure	2	REACH	0.25
+Мастер	5	wells	wells	Deep Wells	2	WATER	15
+Мастер	6	granite	granite	Granite Vein	3	MINE	10
+Мастер	7	sunken	sunken	Sunken Halls	3	WATER	20
+Мастер	8	arches	arches	Vaulted Arches	4	REACH	0.25
+Мастер	9	erebor	erebor	Master of Erebor	5	MINE	15
+Взломщик	1	key	key	Little Key	1	LOCK	1
+Взломщик	2	feet	feet	Quiet Feet	1	SNEAK	5
+Взломщик	3	patience	patience	Patience	1	LOCK_TIME	-1
+Взломщик	4	leaf	leaf	Falling Leaf	2	FALL	1
+Взломщик	5	click	click	Faint Click	2	LOCK	1
+Взломщик	6	shadow	shadow	In the Shadows	3	SNEAK	10
+Взломщик	7	fingers	fingers	Nimble Fingers	3	LOCK_TIME	-1
+Взломщик	8	moon	moon	Moonless Night	4	SNEAK	10
+Взломщик	9	barrel	barrel	Barrel Rider	5	LOCK	1
+Торговец	1	stall	stall	Market Stall	1	TRADE	2
+Торговец	2	voice	voice	Silver Tongue	1	BARGAIN	1
+Торговец	3	terms	terms	Fair Terms	1	DURATION	30
+Торговец	4	return	return	Return Visit	2	RETRY	-10
+Торговец	5	tally	tally	Tally Book	2	TRADE	3
+Торговец	6	handshake	handshake	Firm Handshake	3	BARGAIN	1
+Торговец	7	promise	promise	Word of Honour	3	DURATION	30
+Торговец	8	caravan	caravan	Caravan Master	4	RETRY	-10
+Торговец	9	dale	dale	Merchant of Dale	5	DISCOUNT	5
+Дуэлянт	1	—	duelist_0	First Salute	1	SPEED	2
+Дуэлянт	2	—	duelist_1	Light Step	1	RUN	1
+Дуэлянт	3	—	duelist_2	Riposte	1	DAMAGE	0.25
+Дуэлянт	4	—	duelist_3	Measured Cut	2	KILL	1
+Дуэлянт	5	—	duelist_4	Quick Feint	2	SPEED	2
+Дуэлянт	6	—	duelist_5	True Edge	2	DAMAGE	0.25
+Дуэлянт	7	—	duelist_6	Second Wind	2	HEALTH	1
+Дуэлянт	8	—	duelist_7	Perfect Tempo	3	SPEED	3
+Дуэлянт	9	—	duelist_8	Last Word	4	DAMAGE	0.5
+Капитан	1	—	captain_0	Rally	1	KILL	2
+Капитан	2	—	captain_1	Drum Beat	1	SWEEP	5
+Капитан	3	—	captain_2	Standard Bearer	1	ARMOR	1
+Капитан	4	—	captain_3	Firm Ground	2	RESIST	4
+Капитан	5	—	captain_4	Wheel About	2	SWEEP	5
+Капитан	6	—	captain_5	Battle Cry	2	KILL	2
+Капитан	7	—	captain_6	Home Guard	2	HEALTH	1
+Капитан	8	—	captain_7	Riders United	3	SWEEP	5
+Капитан	9	—	captain_8	Golden Banner	4	DAMAGE	0.5
+Бастион	1	—	bastion_0	Cornerstone	1	RESIST	3
+Бастион	2	—	bastion_1	Gatehouse	1	ARMOR	1
+Бастион	3	—	bastion_2	Iron Pins	1	TOUGH	1
+Бастион	4	—	bastion_3	Outer Court	2	RESIST	4
+Бастион	5	—	bastion_4	Inner Court	2	HEALTH	1
+Бастион	6	—	bastion_5	High Parapet	2	ARMOR	1
+Бастион	7	—	bastion_6	Crenels	2	TOUGH	1
+Бастион	8	—	bastion_7	Keep	3	RESIST	5
+Бастион	9	—	bastion_8	Living Fortress	4	HEALTH	2
+Дозорный	1	—	sentinel_0	Dawn Bell	1	HEALTH	1
+Дозорный	2	—	sentinel_1	Swift Relief	1	RUN	1
+Дозорный	3	—	sentinel_2	Beacon Keeper	1	DISCOVER	2
+Дозорный	4	—	sentinel_3	Long Vigil	2	RESIST	5
+Дозорный	5	—	sentinel_4	Safe Descent	2	FALL	1
+Дозорный	6	—	sentinel_5	White Lantern	2	ARMOR	1
+Дозорный	7	—	sentinel_6	Tower Stairs	2	RUN	1
+Дозорный	8	—	sentinel_7	Night Patrol	3	KILL	2
+Дозорный	9	—	sentinel_8	First Light	4	HEALTH	2
+Разведчик	1	—	scout_0	Fresh Tracks	1	DISCOVER	3
+Разведчик	2	—	scout_1	Hidden Ford	1	SNEAK	3
+Разведчик	3	—	scout_2	Hill Runner	1	RUN	1
+Разведчик	4	—	scout_3	Deep Roots	2	FALL	1
+Разведчик	5	—	scout_4	Far Horizon	2	DISCOVER	4
+Разведчик	6	—	scout_5	Deer Trail	2	SNEAK	4
+Разведчик	7	—	scout_6	Sure Foot	2	RUN	1
+Разведчик	8	—	scout_7	Pathfinder	3	DISCOVER	5
+Разведчик	9	—	scout_8	Grey Wanderer	4	RUN	2
+Вестник	1	—	herald_0	Local Guide	1	RUMOR_TIME	-2
+Вестник	2	—	herald_1	Road Letters	1	RUN	1
+Вестник	3	—	herald_2	Quiet Counsel	1	RUMOR	1
+Вестник	4	—	herald_3	Inn Tales	2	TRADE	2
+Вестник	5	—	herald_4	Waystone	2	DISCOVER	4
+Вестник	6	—	herald_5	Open Doors	2	RUMOR_TIME	-2
+Вестник	7	—	herald_6	Long Memory	2	DISCOVER	4
+Вестник	8	—	herald_7	Trusted Voice	3	DURATION	15
+Вестник	9	—	herald_8	Herald of the West	4	RUMOR	1
+Зодчий	1	—	mason_0	Chalk Line	1	MINE	4
+Зодчий	2	—	mason_1	Plumb Bob	1	FALL	1
+Зодчий	3	—	mason_2	Scaffold	1	REACH	0.25
+Зодчий	4	—	mason_3	Limestone	2	MINE	5
+Зодчий	5	—	mason_4	Keystone	2	RESIST	3
+Зодчий	6	—	mason_5	Broad Arch	2	MINE	5
+Зодчий	7	—	mason_6	High Gallery	2	HEALTH	1
+Зодчий	8	—	mason_7	Master Plan	3	REACH	0.25
+Зодчий	9	—	mason_8	Hall of Kings	4	MINE	10
+Рудокоп	1	—	miner_0	Ore Seam	1	MINE	5
+Рудокоп	2	—	miner_1	Shaft Light	1	WATER	5
+Рудокоп	3	—	miner_2	Stone Lung	1	HEALTH	1
+Рудокоп	4	—	miner_3	Flooded Pit	2	WATER	5
+Рудокоп	5	—	miner_4	Prospector	2	MINE	5
+Рудокоп	6	—	miner_5	River Silver	2	WATER	5
+Рудокоп	7	—	miner_6	Beneath the Lake	2	MINE	10
+Рудокоп	8	—	miner_7	Black Marble	3	WATER	5
+Рудокоп	9	—	miner_8	Heart of the Deep	4	MINE	10
+Тень	1	—	shade_0	Soft Leather	1	SNEAK	3
+Тень	2	—	shade_1	Low Profile	1	RUN	1
+Тень	3	—	shade_2	Rooftops	1	FALL	1
+Тень	4	—	shade_3	Cat Walk	2	SNEAK	3
+Тень	5	—	shade_4	Dark Alley	2	DISCOVER	3
+Тень	6	—	shade_5	Slip Away	2	RUN	1
+Тень	7	—	shade_6	Silent Landing	2	SNEAK	4
+Тень	8	—	shade_7	Night Wind	3	FALL	1
+Тень	9	—	shade_8	Unseen	4	SNEAK	5
+Ключник	1	—	keeper_0	Brass Key	1	LOCK	1
+Ключник	2	—	keeper_1	Old Hinges	1	SNEAK	3
+Ключник	3	—	keeper_2	Wax Seal	1	TRADE	1
+Ключник	4	—	keeper_3	Whispered Code	2	RUMOR_TIME	-2
+Ключник	5	—	keeper_4	Clever Hands	2	LOCK_TIME	-1
+Ключник	6	—	keeper_5	Safe Passage	2	SNEAK	3
+Ключник	7	—	keeper_6	Hidden Drawer	2	DISCOVER	4
+Ключник	8	—	keeper_7	Secret Ledger	3	TRADE	2
+Ключник	9	—	keeper_8	Vault Keeper	4	LOCK	1
+Посредник	1	—	broker_0	First Offer	1	TRADE	1
+Посредник	2	—	broker_1	Fine Print	1	DURATION	15
+Посредник	3	—	broker_2	Market Gossip	1	RETRY	-5
+Посредник	4	—	broker_3	Better Terms	2	RUMOR	1
+Посредник	5	—	broker_4	Good Faith	2	BARGAIN	1
+Посредник	6	—	broker_5	Short Recess	2	RETRY	-5
+Посредник	7	—	broker_6	Fair Share	2	DISCOUNT	1
+Посредник	8	—	broker_7	Signed Deed	3	DURATION	30
+Посредник	9	—	broker_8	Royal Charter	4	DISCOUNT	2
+Фактор	1	—	factor_0	New Port	1	TRADE	2
+Фактор	2	—	factor_1	Pack Train	1	DISCOVER	3
+Фактор	3	—	factor_2	Local Goods	1	DURATION	20
+Фактор	4	—	factor_3	Steady Pace	2	RUN	1
+Фактор	5	—	factor_4	Open Market	2	TRADE	2
+Фактор	6	—	factor_5	Wayside Inn	2	RETRY	-10
+Фактор	7	—	factor_6	Trade Route	2	DISCOVER	5
+Фактор	8	—	factor_7	Long Contract	3	DURATION	40
+Фактор	9	—	factor_8	Golden Road	4	TRADE	4
+Страж каравана	1	—	escort_0	Paid Watch	2	KILL	2
+Страж каравана	2	—	escort_1	Safe Roads	3	TRADE	2
+Страж каравана	3	—	escort_2	Captain’s Bargain	5	BARGAIN	1
+Тайный агент	1	—	agent_0	Private Sale	2	TRADE	2
+Тайный агент	2	—	agent_1	Old Contacts	3	RUMOR	1
+Тайный агент	3	—	agent_2	Sealed Pact	5	LOCK	1
+Ловчий	1	—	tracker_0	Hushed Step	2	SNEAK	4
+Ловчий	2	—	tracker_1	Secret Trail	3	DISCOVER	5
+Ловчий	3	—	tracker_2	Forest Whispers	5	RUMOR	1
+Хранитель границ	1	—	warden_0	Border Post	2	DISCOVER	3
+Хранитель границ	2	—	warden_1	High Pass	3	FALL	1
+Хранитель границ	3	—	warden_2	Wild Resolve	5	HEALTH	2
+Инженер	1	—	engineer_0	Stone Brace	2	MINE	5
+Инженер	2	—	engineer_1	Deep Foundation	3	ARMOR	1
+Инженер	3	—	engineer_2	Fortress Builder	5	REACH	0.25
+Кузнец дружины	1	—	smith_0	Forge Rhythm	2	MINE	5
+Кузнец дружины	2	—	smith_1	Tempered Steel	3	TOUGH	1
+Кузнец дружины	3	—	smith_2	Anvil Song	5	DAMAGE	0.5
