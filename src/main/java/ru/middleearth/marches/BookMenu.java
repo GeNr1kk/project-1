@@ -34,18 +34,25 @@ final class BookMenu extends ChestMenu {
             menu.inn=inn;menu.tab=0;menu.index=0;menu.draw();menu.sendAllDataToRemote();
         }
     }
-    private void lodging(){
+    private List<WaysideInn.Site> rooms(){
+        return r.inns.values().stream().filter(i->i.host.equals(inn.host))
+            .sorted(Comparator.<WaysideInn.Site>comparingInt(i->BlockPos.of(r.justice.rooms.get(i.room).door).getY())
+                .thenComparingInt(i->-BlockPos.of(r.justice.rooms.get(i.room).door).getX())).toList();
+    }
+    private void lodging(WaysideInn.Site inn,int number,int count){
         var a=r.justice.rooms.get(inn.room);
         long now=time(p);
         long end=a.rent.values().stream().mapToLong(Long::longValue).max().orElse(0);
         boolean mine=a.rent.getOrDefault(id,0L)>now;
         String state=end<=now?"Свободно":mine?"Моя комната":"Занято";
-        entry(inn.name,state,()->{
-            page(inn.keeper+"   ·   хозяин трактира","«Купец разыскивает обоз. Посмотри вторую запись в книге. А если устал, за дальней дверью есть постель и сундук».",
-                state+(end>now?"   ·   "+clock(end-now):""),"Доска у правой стены   ·   "+net.minecraft.core.BlockPos.of(inn.board).toShortString(),
+        entry(count==1?inn.name:"Комната "+number,state,()->{
+            String where=count==1?"За дальней дверью":(number<=3?"Второй этаж":"Верхняя галерея")+
+                switch(number%3){case 1->" слева";case 2->" по центру";default->" справа";};
+            page(inn.keeper+"   ·   хозяин трактира",where+". В комнате есть кровать и личный сундук.",
+                state+(end>now?"   ·   "+clock(end-now):""),"Доска поручений   ·   "+net.minecraft.core.BlockPos.of(inn.board).toShortString(),
                 a.price()+" серебра   ·   20 минут   ·   возрождение","После выезда заберите вещи у хозяина");
             if(end<=now)action(18,"Снять номер",()->{WaysideInn.book(inn,p,r,c);message="Комната оплачена";});
-            action(19,"Слухи",()->index=1);
+            action(19,"Слухи",()->index=count);
             if(!mine&&c.guest.parcels.containsKey(inn.room))
                 action(20,"Мои вещи",()->{WaysideInn.near(inn,p,r);WaysideInn.luggage(p,c,a,true);});
         });
@@ -179,7 +186,10 @@ final class BookMenu extends ChestMenu {
         field(34,message);
     }
     private void stories(){
-        if(inn!=null)lodging();
+        if(inn!=null){
+            var list=rooms();
+            for(int n=0;n<list.size();n++)lodging(list.get(n),n+1,list.size());
+        }
         var j=book.of(c);
         String status=j==null?"Слух":switch(j.stage){
             case FAILED -> "Срок истёк";case CLOSED -> j.paid.contains(id)?"Получено":j.helped.contains(id)?"Награда":"Завершено";
@@ -428,7 +438,7 @@ final class BookMenu extends ChestMenu {
     }
     @Override public boolean stillValid(Player player){return player==p&&p.isAlive()&&!p.isSpectator()&&c.law.seconds==0;}
     @Override public void broadcastChanges(){
-        if(p!=null&&p.tickCount%20==0&&tab==0&&index==(inn==null?0:1)){
+        if(p!=null&&p.tickCount%20==0&&tab==0&&index==(inn==null?0:rooms().size())){
             var j=book.of(c);
             if(j!=null&&j.active())field(35,clock(j.deadline-time(p)));
             else if(!data.getItem(35).isEmpty())draw();

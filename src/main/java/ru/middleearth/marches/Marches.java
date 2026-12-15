@@ -42,6 +42,7 @@ public final class Marches {
     public Marches(IEventBus bus) {
         LoadProfile.register();
         Spellcraft.register();
+        InnDecor.BLOCKS.register(bus);
         ITEMS.register(bus);
         bus.addListener(Spellcraft::network);
         NeoForge.EVENT_BUS.addListener(Spellcraft::tick);
@@ -167,6 +168,12 @@ public final class Marches {
     static void interact(PlayerInteractEvent.EntityInteract e) {
         if(e.getHand()!=InteractionHand.MAIN_HAND || !(e.getEntity() instanceof ServerPlayer p)) return;
         var tags=e.getTarget().getTags();
+        if(tags.contains("marches_inn_guest")){
+            e.setCancellationResult(InteractionResult.SUCCESS);e.setCanceled(true);
+            if(!p.isSpectator()&&p.isAlive()&&p.containerMenu==p.inventoryMenu&&ledger(p.server).realm.citizen(p.getStringUUID()).law.seconds==0)
+                InnGuests.talk(p,tags);
+            return;
+        }
         if(!tags.contains("marches_actor")){
             if(!p.isSpectator()&&e.getTarget().hasCustomName()){
                 var realm=ledger(p.server).realm;
