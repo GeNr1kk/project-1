@@ -162,11 +162,11 @@ final class BookMenu extends ChestMenu {
         try{local=market();}catch(IllegalArgumentException ex){local=null;}
         String[] names={"Истории","Заказы","Община","Летопись"};
         for(int i=0;i<4;i++){
-            int n=i;action(i,names[i],()->{tab=n;index=0;});
+            int n=i;action(i,names[i],()->{tab=n;index=0;banking=false;recipient=null;});
         }
         switch(tab){
             case 0 -> stories();
-            case 1 -> board();
+            case 1 -> {if(banking)accounts();else board();}
             case 2 -> projects();
             case 3 -> archive();
         }
@@ -342,6 +342,121 @@ final class BookMenu extends ChestMenu {
             action(19,"Покинуть",()->{guild.leave(c);quitting=false;});
         }else action(19,"Выйти",()->quitting=true);
     }
+    private boolean banking;
+    private int amount=50,withdrawal,ask=30;
+    private ServerPlayer recipient;
+    private int transfer;
+
+    static void banking(ServerPlayer player,ServerPlayer target,int sum){
+        open(player);
+        if(player.containerMenu instanceof BookMenu menu){
+            menu.banking=true;menu.tab=1;menu.index=0;
+            menu.recipient=target;menu.transfer=sum;
+            menu.draw();menu.sendAllDataToRemote();
+        }
+    }
+    private void issue(Item item,int count){
+        int slot=p.getInventory().getFreeSlot();
+        require(slot>=0,"Освободите ячейку. Вещи сохранены.");
+        p.getInventory().setItem(slot,new ItemStack(item,count));
+        p.getInventory().setChanged();
+    }
+    private void accounts(){
+        var a=c.account;
+        if(recipient!=null){
+            var target=recipient;
+            entry("Перевод","Проверка",()->{
+                page("Платёжное поручение","Проверьте имя получателя и сумму. Серебро перейдёт со вклада на вклад.",
+                    target.getGameProfile().getName(),"На вкладе   "+a.balance,"Отправить   "+transfer+" серебра","Комиссия 0");
+                action(20,"Перевести",()->{
+                    market();
+                    require(p.server.getPlayerList().getPlayer(target.getUUID())==target,"Получатель вышел из игры.");
+                    Exchange.wire(c,r.citizen(target.getStringUUID()),transfer,r.hour);
+                    recipient=null;message="Перевод исполнен";index=0;
+                });
+                action(19,"Отмена",()->{recipient=null;index=0;});
+            });
+            return;
+        }
+        entry("Серебряный вклад",a.balance+" серебра",()->{
+            if(withdrawal>0){
+                int n=withdrawal;
+                page("Расходный ордер","Кассир ждёт вашей подписи. После выдачи серебро окажется в кошельке.",
+                    "На вкладе   "+a.balance,"К выдаче   "+n,"Комиссия 0","Подтвердите выдачу");
+                action(20,"Подтвердить",()->{
+                    market();Exchange.withdraw(c,n,r.hour);withdrawal=0;message="Выдано "+n+" серебра";
+                });
+                action(18,"Отмена",()->withdrawal=0);
+            }else{
+                page("Банковский дом","Серебро доступно во всех городах. Перевод другому герою можно оформить через /marches wire имя сумма.",
+                    "На вкладе   "+a.balance,"Размер операции   "+amount,"Без процентов и комиссий","Кнопка суммы меняет размер операции");
+                action(18,"Внести",()->{market();Exchange.deposit(c,amount,r.hour);message="Внесено "+amount+" серебра";});
+                if(a.balance>0)action(19,"Снять",()->{market();withdrawal=Math.min(a.balance,amount);});
+                action(20,"Сумма "+amount,()->amount=amount==50?100:amount==100?10:amount==10?1:50);
+            }
+        });
+        entry("Залоговая ссуда",a.loan==null?"60 серебра":"Долг "+Exchange.price(a.loan,r.hour),()->{
+            var loan=a.loan;
+            if(loan==null){
+                page("Дом заимодавца","Обычный алмаз останется у кассира до полного погашения. После срока добавляется разовый сбор в шесть серебряных.",
+                    "Вы получите   60 серебра","Срок   "+Exchange.stamp(r.hour+72),"Вернуть 63   ·   после срока 69","Залог   1 алмаз");
+                action(18,"Заложить",()->{
+                    Exchange.borrow(c,market(),r.hour,()->MarketCommands.remove(p,Items.DIAMOND,1));
+                    message="Алмаз принят на хранение";
+                });
+            }else{
+                int due=Exchange.price(loan,r.hour);
+                page("Закладная","Кассир вернёт залог после выплаты. Освободите для него ячейку в инвентаре.",
+                    "Срок   "+Exchange.stamp(loan.due()),due==69?"Просрочка   +6 серебра":"Проценты   3 серебра",
+                    "К оплате   "+due+" серебра","Залог   1 алмаз");
+                action(19,"Погасить",()->{market();Exchange.repay(r,c,loan,due,()->issue(Items.DIAMOND,1));message="Алмаз возвращён";});
+            }
+        });
+        entry("Выставить товар","48 ч",()->{
+            var stack=p.getMainHandItem();
+            var good=Arrays.stream(Good.values()).filter(g->stack.is(Marches.item(g.item))).findFirst().orElse(null);
+            boolean valid=good!=null&&stack.getComponentsPatch().isEmpty();
+            int count=stack.getCount(),price=ask;
+            page("Торговый зал","Возьмите обычный рыночный товар в основную руку. Вся стопка уйдёт на хранение до продажи или отмены.",
+                valid?good.label+" × "+count:"Выберите товар", "Цена партии   "+price+" серебра",
+                "Продажа пополнит вклад","Один открытый лот на героя");
+            if(valid)action(18,"Выставить",()->{
+                var town=market();
+                var held=p.getMainHandItem();
+                require(held.is(Marches.item(good.item))&&held.getComponentsPatch().isEmpty()&&held.getCount()==count,"Предмет изменился.");
+                var lot=r.exchange.post(r,id,town,new Exchange.Goods(good,count),price,()->{
+                    held.shrink(count);p.getInventory().setChanged();
+                });
+                message="Принят лот №"+lot.id();
+            });
+            action(19,"Цена −5",()->ask=Math.max(5,price-5));
+            action(20,"Цена +5",()->ask=Math.min(100000,price+5));
+        });
+        entry("Выдача товаров","Партий "+a.receipts.size(),()->{
+            var g=a.receipts.isEmpty()?null:a.receipts.getFirst();
+            page("Кладовая","Здесь хранятся покупки и снятые с продажи партии. Кассир выдаёт их в порядке поступления.",
+                "В очереди   "+a.receipts.size(),g==null?"Вещей нет":g.kind().label+" × "+g.count(),"Хранение бесплатно","Нужна свободная ячейка");
+            if(g!=null)action(18,"Забрать",()->{
+                market();Exchange.collect(a,g,()->issue(Marches.item(g.kind().item),g.count()));message="Товар выдан";
+            });
+        });
+        entry("Выписка","Записей "+a.history.size(),()->{
+            page("Книга счетов",a.history.isEmpty()?"Движения по счёту ещё не было.":String.join("   /   ",a.history.stream().limit(3).toList()),
+                "На вкладе   "+a.balance,"В кошельке   "+c.coins,"Последние операции","Полный список в конце раздела");
+        });
+        for(var lot:r.exchange.lots.values()){
+            boolean mine=id.equals(lot.seller());
+            if(!mine&&(local==null||!lot.town().equals(local.id)))continue;
+            entry("Лот №"+lot.id()+" · "+lot.goods().kind().label,mine?"Мой лот":lot.price()+" серебра",()->{
+                page("Торговый зал","После расчёта партия поступит в раздел выдачи. Покупку нельзя отменить.",
+                    lot.goods().kind().label+" × "+lot.goods().count(),"До "+Exchange.stamp(lot.expires()),
+                    "Цена   "+lot.price()+" серебра","Расчёт без комиссии");
+                if(mine)action(19,"Снять лот",()->{market();r.exchange.cancel(r,id,lot);index=3;message="Товар на выдаче";});
+                else action(18,"Купить",()->{r.exchange.buy(r,id,market(),lot);index=3;message="Покупка на выдаче";});
+            });
+        }
+        for(String line:a.history)entry("Операция",line.split("   ")[0],()->page("Выписка",line,"Остаток сейчас","Вклад   "+a.balance,"Кошелёк   "+c.coins,"Хранятся 16 последних записей"));
+    }
     private void board(){
         entry("Гильдия торговцев",c.guild.title(),this::guildPage);
         var place=local;
@@ -358,6 +473,11 @@ final class BookMenu extends ChestMenu {
                 });
             });
         }
+        entry("Банк и торги",c.account.balance+" серебра",()->{
+            page("Банковский дом","Вклад, залоговая ссуда и торговый зал доступны у городского рынка.",
+                "На вкладе   "+c.account.balance,"Партий к выдаче   "+c.account.receipts.size(),"Выписки и платежи","/marches vault");
+            action(18,"Открыть",()->{market();banking=true;index=0;});
+        });
         if(pages.order!=null)order(pages.order,true);
         if(local!=null)for(var g:SUPPLIES){
             Order o=book.offer(local,g,time(p));
@@ -383,7 +503,7 @@ final class BookMenu extends ChestMenu {
                 if(valid)action(18,"Сдать груз",()->{book.supply(c,at(t),o,time(p),()->take(o.good(),o.count()));reward(35);index=0;});
                 action(19,"Отказаться",()->{pages.order=null;if(pages.pin.equals("order"))pages.pin="";index=0;});
                 pin("order");
-            }else if(pages.order==null)action(18,"Взять заказ",()->{book.accept(c,at(t),o,time(p));index=1+(c.guild.offer(c,t,r.hour)!=null?1:0);});
+            }else if(pages.order==null)action(18,"Взять заказ",()->{book.accept(c,at(t),o,time(p));index=2+(c.guild.offer(c,t,r.hour)!=null?1:0);});
         });
     }
     private void projects(){
@@ -453,7 +573,7 @@ final class BookMenu extends ChestMenu {
                 require(!c.origin.isEmpty(),"Сначала выберите родину.");
                 require(!p.isCreative(),"Для поручений перейдите в режим выживания.");
             }
-            if(n<18){choice=-1;quitting=false;}
+            if(n<18||n==21||n==22){withdrawal=0;choice=-1;quitting=false;}
             actions[n].run();
         }catch(IllegalArgumentException ex){message=ex.getMessage();}
         Marches.ledger(p.server).setDirty();

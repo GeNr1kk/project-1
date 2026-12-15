@@ -15,7 +15,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import static ru.middleearth.marches.Realm.*;
 
 final class MarketCommands {
-    static final List<String> ACTIONS=List.of("guild","inn","book","notes","justice","history","lords","first","hero","districts","settlements","people","jobs","paths","window","start","found","caravans","map","market","buy","sell","journal","news","routes","send","escort","guards","land","claim","open","hire","manage","work","deposit","take","contract","invest","loan","repay","mint","bank","factions","aid","war","beacon","repair","restore","companion","scout","fair","evacuate","treaty");
+    static final List<String> ACTIONS=List.of("vault","wire","guild","inn","book","notes","justice","history","lords","first","hero","districts","settlements","people","jobs","paths","window","start","found","caravans","map","market","buy","sell","journal","news","routes","send","escort","guards","land","claim","open","hire","manage","work","deposit","take","contract","invest","loan","repay","mint","bank","factions","aid","war","beacon","repair","restore","companion","scout","fair","evacuate","treaty");
     static void register(RegisterCommandsEvent e) {
         e.getDispatcher().register(Commands.literal("marches")
             .executes(c->run(c.getSource().getPlayerOrException(),""))
@@ -163,6 +163,16 @@ final class MarketCommands {
                 for(Town v:r.towns.values()) say(p,v.name+" ("+v.id+") — "+v.x+", "+v.z+" · "+v.ruler+(v.riverside?" · пристань":""));
             }
             case "guild" -> BookMenu.guild(p);
+            case "vault","wire" -> {
+                local(p,r);
+                if(a[0].equals("vault"))BookMenu.banking(p,null,0);
+                else {
+                    require(a.length==3,"/marches wire имя сумма");
+                    var recipient=p.server.getPlayerList().getPlayerByName(a[1]);
+                    require(recipient!=null&&recipient!=p,"Выберите другого игрока в сети.");
+                    BookMenu.banking(p,recipient,number(a,2,1,100000));
+                }
+            }
             case "inn" -> WaysideInn.command(p,r,a);
             case "journal","book" -> {
                 if(a.length==3&&a[1].equals("invite"))BookMenu.invite(p,a[2]);
@@ -214,6 +224,7 @@ final class MarketCommands {
                 for(Good g:Good.values())if(RiverTrade.market(t,g)) row(p,g.label+" · "+t.get(g),
                         "купить "+t.retail(g,c,r.hour),"buy "+g+" 1","продать "+t.quote(g,c.skill,false,r.hour),"sell "+g+" 1");
                 say(p,"Кошельки: мельник "+t.wallets.get("miller")+", кузнец "+t.wallets.get("smith")+", трактирщик "+t.wallets.get("innkeeper")+".");
+                link(p,"Банк и торги","/marches vault");
                 row(p,"Лавка","Вложить 30 серебра","invest","Кредит","loan","Вернуть долг","repay","Внести монету","bank 1","Забрать монету","mint 1");
                 if(t.fairUntil>r.hour) link(p,"Ярмарочный мастер · купить за 12 серебра","/marches fair");
                 if(t.floodUntil>r.hour) link(p,"Починить мост · 6 брёвен","/marches repair");
@@ -250,7 +261,7 @@ final class MarketCommands {
                 say(p,"Куплена доля трактира. Выплата приходит после продажи еды жителям.");
             }
             case "loan" -> {
-                require(c.trust.getOrDefault(t.id,0)>=4 && c.debts.getOrDefault(t.id,0)==0,"Для кредита нужно 4 доверия и погашенный долг.");
+                require(c.account.loan==null && c.trust.getOrDefault(t.id,0)>=4 && c.debts.getOrDefault(t.id,0)==0,"Для кредита нужно 4 доверия и погашенный долг.");
                 require(t.treasury>=30,"В казне мало серебра."); t.treasury-=30; c.coins+=30; c.debts.put(t.id,33);
                 c.note("Заём в "+t.name+" — вернуть 33 серебра."); say(p,"Вы получили 30 серебра.");
             }

@@ -6,6 +6,7 @@ import static ru.middleearth.marches.Realm.*;
 final class WorldEconomy {
     static void advance(Realm r) {
         r.hour++;
+        r.exchange.expire(r);
         for (Trip trip:List.copyOf(r.trips)) {
             if(!trip.riskResolved && trip.progress(r.hour)>=0.5 && (trip.kind==Passage.ROAD || trip.kind==Passage.RIVER)) {
                 trip.riskResolved=true;

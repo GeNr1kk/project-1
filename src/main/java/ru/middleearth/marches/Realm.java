@@ -212,6 +212,7 @@ final class Realm {
             return 2+hero.mod(race,ability)+(effect==Paths.Effect.BARGAIN?skill/15:0)+hero.paths.points(effect);
         }
         Merchants guild=new Merchants();
+        Exchange.Account account=new Exchange.Account();
         WaysideInn.Guest guest=new WaysideInn.Guest();
         RedBook.Pages pages=new RedBook.Pages();
         Justice.Record law=new Justice.Record();
@@ -281,6 +282,7 @@ final class Realm {
     transient boolean localBakeryEnabled;
     String dimension;
     Map<String,Town> towns=new LinkedHashMap<>();
+    Exchange exchange=new Exchange();
     Map<String,Citizen> citizens=new HashMap<>();
     List<Trip> trips=new ArrayList<>();
     Map<String,Integer> diplomacy=new HashMap<>();

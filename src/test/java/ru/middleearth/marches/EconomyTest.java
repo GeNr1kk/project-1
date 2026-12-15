@@ -637,6 +637,7 @@ public final class EconomyTest {
     public static void main(String[] args) {
         RedBookTest.run();
         MerchantsTest.run();
+        ExchangeTest.run();
         chronicle();
         lords();
         firstSteps();
@@ -835,11 +836,20 @@ public final class EconomyTest {
     }
     static void longRun() {
         Realm r=fresh();
+        var saver=r.citizen("yearly-saver");saver.coins=500;
+        Exchange.deposit(saver,300,0);
+        int low=0,poor=0;
         for(int i=0;i<365*24;i++) {
             WorldEconomy.advance(r);
             for(Town t:r.towns.values()) check(t.treasury>=0 && t.guards>=0 && t.goods.values().stream().noneMatch(n->n<0),"negative economy");
+            if(i%24==23)for(Town city:r.towns.values()){
+                if(city.harvest<0)poor++;
+                if(city.get(Good.GRAIN)<12)low++;
+            }
             if(i%257==0) r=JSON.fromJson(JSON.toJson(r),Realm.class);
         }
+        check(r.citizen("yearly-saver").account.balance==300,"passive savings changed");
+        System.out.println("YEAR town-days "+365*r.towns.size()+", poor harvest "+poor+", low grain "+low+", unchanged deposit 300");
         check(r.towns.get("shire").projects>0 && r.news.size()<=24 && r.trips.size()<100,"unbounded or stalled simulation");
     }
 }
