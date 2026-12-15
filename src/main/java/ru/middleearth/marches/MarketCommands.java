@@ -15,7 +15,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import static ru.middleearth.marches.Realm.*;
 
 final class MarketCommands {
-    static final List<String> ACTIONS=List.of("justice","history","lords","first","hero","districts","settlements","people","jobs","paths","window","start","found","caravans","map","market","buy","sell","journal","news","routes","send","escort","guards","land","claim","open","hire","manage","work","deposit","take","contract","invest","loan","repay","mint","bank","factions","aid","war","beacon","repair","restore","companion","scout","fair","evacuate","treaty");
+    static final List<String> ACTIONS=List.of("book","notes","justice","history","lords","first","hero","districts","settlements","people","jobs","paths","window","start","found","caravans","map","market","buy","sell","journal","news","routes","send","escort","guards","land","claim","open","hire","manage","work","deposit","take","contract","invest","loan","repay","mint","bank","factions","aid","war","beacon","repair","restore","companion","scout","fair","evacuate","treaty");
     static void register(RegisterCommandsEvent e) {
         e.getDispatcher().register(Commands.literal("marches")
             .executes(c->run(c.getSource().getPlayerOrException(),""))
@@ -160,7 +160,11 @@ final class MarketCommands {
                 say(p,"Торговые дворы · "+r.dimension+" · координаты X, Z");
                 for(Town v:r.towns.values()) say(p,v.name+" ("+v.id+") — "+v.x+", "+v.z+" · "+v.ruler+(v.riverside?" · пристань":""));
             }
-            case "journal" -> {
+            case "journal","book" -> {
+                if(a.length==3&&a[1].equals("invite"))BookMenu.invite(p,a[2]);
+                else BookMenu.open(p);
+            }
+            case "notes" -> {
                 say(p,"Алая книга · "+c.coins+" серебра · торговый опыт "+c.skill);
                 link(p,"Первые шаги · текущее поручение и владение","/marches first");
                 c.journal.forEach(s->say(p,s));

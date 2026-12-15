@@ -121,6 +121,7 @@ final class Spellcraft {
             if(!a.check.passed())continue;
             if(a.spell.targeted&&(!hostile(p,a.target)||p.distanceToSqr(a.target)>625))continue;
             apply(p,a);
+            BookMenu.event(p,RedBook.Task.MAGIC);
         }
     }
     private static void effect(LivingEntity t,Holder<MobEffect> effect,int ticks,int amp){

@@ -202,6 +202,7 @@ final class Realm {
             };
             return 2+hero.mod(race,ability)+(effect==Paths.Effect.BARGAIN?skill/15:0)+hero.paths.points(effect);
         }
+        RedBook.Pages pages=new RedBook.Pages();
         Justice.Record law=new Justice.Record();
         int coins=100, skill, sorties;
         Hero hero=new Hero();
@@ -260,6 +261,7 @@ final class Realm {
         double progress(double hour) { return Math.clamp((hour-start)/(end-start),0,1); }
     }
 
+    RedBook book=new RedBook();
     Justice justice=new Justice();
     Set<Long> cleaned=new HashSet<>();
     int hour, serial, schema=1;

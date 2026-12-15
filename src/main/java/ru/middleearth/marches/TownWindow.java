@@ -202,6 +202,7 @@ final class TownWindow extends ChestMenu {
                     icon(29,Items.TRIPWIRE_HOOK,"Печати и правосудие",()->CourtMenu.open(player,null,null));
                     icon(28,Items.FEATHER,"История героя · достижения и титулы",()->HistoryMenu.open(player));
                     link(24,Page.LORDS,Items.GOLDEN_HELMET);
+                    icon(26,Items.BOOK,"Алая книга · журнал приключений",()->BookMenu.open(player));
                     link(20,Page.FIRST,Items.WRITTEN_BOOK);
                     link(10,Page.TRADE,Items.EMERALD);link(12,Page.TRIPS,Items.LEAD);
                     link(14,Page.FOUND,Items.OAK_DOOR);link(16,Page.DISCOVERY,Items.MAP);
@@ -459,6 +460,7 @@ final class TownWindow extends ChestMenu {
                         }
                         link(34,Page.WORK,Items.SMITHING_TABLE);
                     }
+                    icon(25,Items.BOOK,"Слухи и поручения",()->BookMenu.open(player));
                     icon(24,Items.MAP,"Расспросить о дороге · D20",()->FateMenu.rumor(player));
                     icon(22,Items.PAPER,speech,()->speech=lines.get(player.getRandom().nextInt(lines.size())));
                 }

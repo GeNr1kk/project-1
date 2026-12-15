@@ -36,12 +36,14 @@ final class HeroProgress {
             &&StaticMap.middleEarth(p.level())&&!e.getEntity().getTags().contains("marches_actor")
             &&!p.isAlliedTo(e.getEntity())){
             var c=Marches.ledger(p.server).realm.citizen(p.getStringUUID());
+            BookMenu.event(p,RedBook.Task.HUNT);
             reward(p,Chronicle.Source.HUNT,Math.clamp(Math.round(e.getEntity().getMaxHealth()/2),5,60)+c.hero.paths.points(KILL));
         }
     }
     static void trade(ServerPlayer p,Realm.Citizen c,boolean discounted){
         long time=p.server.overworld().getGameTime();
         if(time>=c.hero.nextTrade&&!p.isCreative()&&!p.isSpectator()){
+            BookMenu.event(p,RedBook.Task.TRADE);
             c.hero.nextTrade=time+1200;award(p,c.marketXp(discounted));
         }
     }

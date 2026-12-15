@@ -635,6 +635,7 @@ public final class EconomyTest {
         System.out.println("PASS eight backgrounds, promises, twelve deeds, six titles and legacy saves");
     }
     public static void main(String[] args) {
+        RedBookTest.run();
         chronicle();
         lords();
         firstSteps();

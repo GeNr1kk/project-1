@@ -1,0 +1,385 @@
+package ru.middleearth.marches;
+
+import java.util.*;
+import net.minecraft.core.*;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.*;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.*;
+import net.minecraft.world.item.*;
+import static ru.middleearth.marches.Realm.*;
+import static ru.middleearth.marches.RedBook.*;
+import static ru.middleearth.marches.Wards.time;
+
+/** Server owns the pages, the addresses, and all item and currency transactions. */
+final class BookMenu extends ChestMenu {
+    private final ServerPlayer p;
+    private final Realm r;
+    private final Citizen c;
+    private final RedBook book;
+    private final Pages pages;
+    private final String id;
+    private final SimpleContainer data;
+    private final Runnable[] actions=new Runnable[23];
+    private int tab,index;
+    private String message="";
+    private int choice=-1;
+    private Town local;
+    private record Entry(String title,String label,Runnable render){}
+    private final List<Entry> entries=new ArrayList<>();
+
+    static void open(ServerPlayer p){
+        if(p.isSpectator()||!p.isAlive())return;
+        p.openMenu(new SimpleMenuProvider((id,inv,who)->new BookMenu(id,p,new SimpleContainer(54)),
+            Component.translatableWithFallback("marches.red_book","Алая книга")));
+    }
+    static void invite(ServerPlayer p,String name){
+        var other=p.server.getPlayerList().getPlayerByName(name);
+        require(other!=null&&other!=p,"Укажите имя другого игрока в мире.");
+        var ledger=Marches.ledger(p.server);
+        var r=ledger.realm;
+        r.book.expire(r,time(p));
+        var c=r.citizen(p.getStringUUID());
+        r.book.invite(c,p.getStringUUID(),r.citizen(other.getStringUUID()));
+        ledger.setDirty();
+        MarketCommands.link(other,p.getScoreboardName()+" зовёт искать обоз · "+r.towns.get(r.book.of(c).town).name,"/marches book");
+        MarketCommands.say(p,"Приглашение отправлено.");
+    }
+    static void event(ServerPlayer p,Task task){
+        if(p.isCreative()||p.isSpectator())return;
+        var d=Marches.ledger(p.server);
+        var c=d.realm.citizen(p.getStringUUID());
+        if(c.pages.event(c,task)){
+            d.setDirty();
+            p.sendSystemMessage(Component.literal(task.title+"   ·   "+c.pages.tasks.get(task)+" / "+task.goal));
+        }
+    }
+    static void track(ServerPlayer p,Realm r,Citizen c,long now){
+        if(p.containerMenu!=p.inventoryMenu||c.law.seconds>0||!MarketCommands.here(p,r))return;
+        var j=r.book.of(c);
+        String text;
+        if(c.pages.pin.equals("story")&&j!=null&&j.active()){
+            Site site=j.target();
+            if(site==null)text="Обоз · Вернитесь на рынок · "+address(r.towns.get(j.town));
+            else{
+                boolean near=site.near(p.getX(),p.getY(),p.getZ());
+                text=(near?"Откройте книгу [O]":"След обоза")+" · "+site.address();
+                if(p.serverLevel().hasChunkAt(new BlockPos(site.x(),site.y(),site.z())))
+                    p.serverLevel().sendParticles(p,ParticleTypes.END_ROD,true,site.x()+.5,site.y()+1,site.z()+.5,12,.28,.6,.28,.015);
+            }
+            text+="   ·   "+clock(j.deadline-now);
+        }else if(c.pages.pin.equals("order")&&c.pages.order!=null){
+            Order o=c.pages.order;text=address(r.towns.get(o.town()))+" · "+supplyLine(p,o.good(),o.count());
+        }else if(c.pages.pin.equals("bread")&&!c.firstPaid&&!c.firstTown.isEmpty())
+            text=address(r.towns.get(c.firstTown))+" · "+supplyLine(p,Good.GRAIN,3);
+        else return;
+        p.displayClientMessage(Component.literal(text),true);
+    }
+    private static String clock(long ticks){
+        long s=Math.max(0,(ticks+19)/20);
+        return s/60+" мин "+s%60+" с";
+    }
+    private static String address(Town t){return t==null?"Любой рынок":t.name+"   ·   X "+t.x+"   Z "+t.z;}
+    private static String supplyLine(ServerPlayer p,Good g,int need){
+        var item=Marches.item(g.item);
+        return switch(g){
+            case GRAIN -> "Пшеница";case WOOD -> "Дубовое бревно";case STONE -> "Булыжник";
+            case ORE -> "Необработанное железо";case TOOLS -> "Железный слиток";case WOOL -> "Белая шерсть";
+            default -> g.label;
+        }+"   "+MarketCommands.count(p,item)+" / "+need;
+    }
+    private BookMenu(int containerId,ServerPlayer owner,SimpleContainer data){
+        super(MenuType.GENERIC_9x6,containerId,owner.getInventory(),data,6);
+        p=owner;this.data=data;id=p.getStringUUID();r=Marches.ledger(p.server).realm;
+        c=r.citizen(id);pages=c.pages;book=r.book;
+        if(pages.pin.equals("bread")&&!c.firstPaid)index=1;
+        if(pages.pin.equals("order")&&pages.order!=null)tab=1;
+        draw();
+    }
+    private void field(int i,String s){
+        if(s.isEmpty())return;
+        var stack=new ItemStack(Items.PAPER);
+        stack.set(DataComponents.CUSTOM_NAME,Component.literal(s));
+        data.setItem(i,stack);
+    }
+    private void action(int i,String s,Runnable run){field(i,s);actions[i]=run;}
+    private void entry(String name,String status,Runnable draw){entries.add(new Entry(name,status,draw));}
+    private void page(String type,String story,String step,String goal,String pay,String hint){
+        field(26,type);field(27,story);field(28,step);field(29,goal);field(30,pay);field(31,hint);
+    }
+    private void pin(String key){
+        action(20,pages.pin.equals(key)?"Снять метку":"Отслеживать",()->pages.pin=pages.pin.equals(key)?"":key);
+    }
+    private Town nearby(){
+        return local!=null?local:MarketCommands.here(p,r)?r.nearest(p.getBlockX(),p.getBlockZ()):null;
+    }
+    private Town market(){return MarketCommands.local(p,r);}
+    private Town at(Town t){
+        require(market()==t,"Вернитесь на рынок · "+address(t));return t;
+    }
+    private void reward(int xp){
+        HeroProgress.reward(p,Chronicle.Source.ERRAND,xp);
+        message="Награда получена   ·   "+c.coins+" серебра в кошельке";
+    }
+    private String xp(int base){return c.hero.level==Hero.CAP?"предел уровня":c.errandXp(base)+" опыта";}
+    private void take(Good g,int n){MarketCommands.remove(p,Marches.item(g.item),n);}
+    private void draw(){
+        if(book.expire(r,time(p)))Marches.ledger(p.server).setDirty();
+        data.clearContent();entries.clear();Arrays.fill(actions,null);
+        try{local=market();}catch(IllegalArgumentException ex){local=null;}
+        String[] names={"Истории","Заказы","Община","Летопись"};
+        for(int i=0;i<4;i++){
+            int n=i;action(i,names[i],()->{tab=n;index=0;});
+        }
+        switch(tab){
+            case 0 -> stories();
+            case 1 -> board();
+            case 2 -> projects();
+            case 3 -> archive();
+        }
+        index=Math.clamp(index,0,entries.size()-1);
+        int start=index/7*7;
+        for(int i=start;i<Math.min(start+7,entries.size());i++){
+            int n=i;
+            action(4+i-start,entries.get(i).title,()->index=n);
+            field(11+i-start,entries.get(i).label);
+        }
+        if(start>0)action(21,"Назад",()->index=start-7);
+        if(start+7<entries.size())action(22,"Далее",()->index=start+7);
+        field(23,""+tab);field(24,""+index%7);field(25,entries.get(index).title);
+        field(32,(local==null?"В пути":local.name)+"   ·   "+c.coins+" серебра");
+        field(33,(start/7+1)+"  /  "+((entries.size()+6)/7));
+        entries.get(index).render.run();
+        field(34,message);
+    }
+    private void stories(){
+        var j=book.of(c);
+        String status=j==null?"Слух":switch(j.stage){
+            case FAILED -> "Срок истёк";case CLOSED -> j.paid.contains(id)?"Получено":j.helped.contains(id)?"Награда":"Завершено";
+            default -> "Глава "+(1+j.stage.ordinal())+" из 4";};
+        entry("Пропавший обоз",status,()->story(j));
+        entry("Хлеб для путников",c.firstPaid?"Завершено":c.firstTown.isEmpty()?"Поручение":"Доставка",this::bread);
+        entry("Старое обещание",c.history.fulfilled?"Исполнено":"Прошлое",this::promise);
+        for(Task task:Task.values()){
+            int n=pages.tasks.getOrDefault(task,-1);
+            entry(task.title,pages.paid.contains(task)?"Завершено":n<0?"Личное":n+" / "+task.goal,()->{
+                boolean done=pages.paid.contains(task);
+                page("Личное поручение",task.details,done?"Запись закрыта":n<0?"Запись на полях":"Выполнено   "+n+" из "+task.goal,
+                    done?"Вы сдержали слово.":n<0?"Возьмите поручение на любом рынке.":n<task.goal?"Учитываются события после принятия.":"Получите награду на любом рынке.",
+                    task.pay+" серебра   ·   "+xp(task.xp),"Без ограничения времени");
+                if(n<0)action(18,"Принять",()->{market();pages.start(c,task);});
+                if(!done&&n==task.goal)action(18,"Получить",()->{market();pages.collect(c,task);reward(task.xp);});
+            });
+        }
+    }
+    private void bread(){
+        var t=c.firstTown.isEmpty()?nearby():r.towns.get(c.firstTown);
+        page("Личное поручение","«Мельница встанет к закату. Принеси три снопа пшеницы, и мы успеем испечь хлеб к приходу путников».",
+            c.firstPaid?"Зерно доставлено":c.firstTown.isEmpty()?"Найдите пекаря на рынке":supplyLine(p,Good.GRAIN,3),
+            address(t),FirstSteps.SILVER+" серебра   ·   "+xp(FirstSteps.XP),c.firstPaid?"Выплата уже записана":"Обычная пшеница без меток");
+        if(c.firstPaid)return;
+        if(c.firstTown.isEmpty())action(18,"Взять заказ",()->{FirstSteps.accept(c,market());pages.pin="bread";});
+        else{
+            action(18,"Сдать зерно",()->{
+                FirstSteps.deliver(c,market(),()->take(Good.GRAIN,FirstSteps.WHEAT));
+                if(pages.pin.equals("bread"))pages.pin="";
+                reward(FirstSteps.XP);
+            });
+            pin("bread");
+        }
+    }
+    private void promise(){
+        var h=c.history;
+        if(h.past==null){
+            page("История героя","За каждым путником тянется своя история. Вспомните, кто открыл вам дверь в трудную зиму.",
+                "Выберите предысторию","У каждого прошлого своё обещание.","Очко навыков   ·   "+xp(60),"Выбор прошлого сохраняется");
+            action(18,"Книга героя",()->HistoryMenu.open(p));return;
+        }
+        var past=h.past;
+        page(past.label,past.story,past.promise,h.fulfilled?"Долг возвращён.":supplyLine(p,past.due,past.need),
+            "Очко навыков   ·   "+xp(60),"Сдать на любом рынке");
+        if(!h.fulfilled)action(18,"Исполнить",()->{h.fulfill(c,market(),()->take(past.due,past.need));reward(60);});
+    }
+    private void story(Journey j){
+        if(j==null||j.stage==Stage.FAILED){
+            boolean lost=j!=null;
+            var invite=book.journeys.get(pages.invite);
+            boolean invited=invite!=null&&invite.stage==Stage.TRAIL;
+            page(lost?"Запись о неудаче":"Слух у дороги",lost?
+                "Срок истёк. Колея затянулась грязью, обоз ушёл. Доверие снизилось. На рынке уже собирают новую партию.":
+                "«На рассвете из города вышли три телеги. К ночи вернулись две. У третьей на борту белела ветка ясеня. Найдёшь её?»",
+                invited?"Вас зовёт "+invite.members.get(invite.leader):"Начните поиски на рынке",
+                address(invited?r.towns.get(invite.town):nearby()),
+                "55–110 серебра   ·   опыт и доверие","20 минут на поиски   ·   одному или с отрядом");
+            action(18,lost?"Повторить":"Начать поиск",()->{
+                var town=market();
+                Site[] sites=BookTrail.find(p);
+                book.begin(r,id,p.getScoreboardName(),town,time(p),sites[0],sites[1]);
+            });
+            if(invited)action(19,"В отряд",()->book.join(r,id,p.getScoreboardName(),market(),invite.id,time(p)));
+            return;
+        }
+        var t=r.towns.get(j.town);
+        String info="Отряд   "+j.members.size()+"   ·   вклад   "+j.helped.size();
+        String pay=j.silver()+" серебра   ·   "+xp(j.xp());
+        var stage=j.stage;
+        switch(stage){
+            case TRAIL -> page("I    Следы на дороге","Конюх вспомнил скрип колеса у самой развилки. Ищи бледные искры над дорогой. Подойди и осмотри колею.",
+                "Найдите след телеги",j.trail.address(),"Два исхода   ·   "+info,"Пригласить до осмотра   /marches book invite Имя");
+            case WRECK -> page("II    У сломанной оси","«Ось треснула. Я перевязал её ремнём. Только не тронь печать!» Возница то и дело косится на сиденье.",
+                "Догоните возницу",j.wreck.address(),"Расписка принесёт ещё 15 серебра",insight(c)?"Замечена потайная щель":"Расписка · Мудрость 12 или титул «Землепроходец»");
+            case CHOICE -> page("III    Печать и хлеб",(j.secret?"Расписка найдена. ":"")+"Из-за телеги выходят голодные семьи. «Если сорвёшь печать, купец заплатит меньше. Дай мне слово, кому везти хлеб?»",
+                "Выбор всего отряда необратим","Купцу — 16 хлебов на склад. Семьям — новый страж.",
+                "Купцу   "+(95+(j.secret?15:0))+"   ·   Семьям   "+(55+(j.secret?15:0))+" серебра","Помощь семьям даст больше опыта и доверия");
+            case RETURN -> {
+                page("IV    Возвращение",j.mercy?"Впервые за много дней дети засыпают сытыми. Возница готов служить в дозоре. Передайте старосте его имя.":
+                    "Белая ветка снова видна над телегой. Проверьте печать в последний раз и сдайте груз купцу на рынке.",
+                    j.ending(),address(t),pay,info);
+                action(18,"Доложить",()->book.conclude(r,j,id,at(t),time(p)));
+            }
+            case CLOSED -> {
+                boolean earned=j.helped.contains(id),paid=j.paid.contains(id);
+                page("Эпилог",j.mercy?"Город принял семьи. Возница каждую ночь зажигает фонарь у ворот. Дозор вырос на одного стража.":
+                    "Купец сдержал слово. Пекарям хватит муки до весны. На городской склад привезли шестнадцать хлебов.",
+                    j.ending(),address(t),earned?pay:"Личного вклада нет",paid?"Выплата записана":info);
+                if(earned&&!paid)action(18,"Получить",()->{book.claim(c,id,at(t));reward(j.xp());});
+                return;
+            }
+            default -> throw new IllegalStateException();
+        }
+        field(35,clock(j.deadline-time(p)));
+        if(stage==Stage.CHOICE){
+            if(choice<0){
+                action(18,"Купцу",()->choice=0);
+                action(19,"Семьям",()->choice=1);
+            }else{
+                message=choice==1?"Подтвердить помощь семьям?":"Подтвердить возврат купцу?";
+                action(18,"Назад",()->choice=-1);
+                action(20,"Подтвердить",()->{boolean mercy=choice==1;choice=-1;inspect(j,stage,mercy);});
+            }
+            return;
+        }
+        if(j.target()!=null){
+            action(18,stage==Stage.TRAIL?"Осмотреть":"Выслушать",()->inspect(j,stage,false));
+            if(stage==Stage.WRECK)action(19,"Расписка",()->inspect(j,stage,true));
+            if(stage==Stage.TRAIL&&j.members.size()>1&&!j.helped.contains(id))
+                action(19,"Помочь",()->{
+                    require(MarketCommands.here(p,r),"Вернитесь в Средиземье.");
+                    book.assist(r,j,id,time(p),p.getX(),p.getY(),p.getZ());
+                });
+        }
+        pin("story");
+    }
+    private void inspect(Journey j,Stage stage,boolean special){
+        require(MarketCommands.here(p,r),"Вернитесь в Средиземье.");
+        book.inspect(r,j,id,stage,time(p),p.getX(),p.getY(),p.getZ(),special);
+    }
+    private void board(){
+        if(pages.order!=null)order(pages.order,true);
+        if(local!=null)for(var g:SUPPLIES){
+            Order o=book.offer(local,g,time(p));
+            if(o!=null&&(pages.order==null||!o.town().equals(pages.order.town())||g!=pages.order.good()))order(o,false);
+        }
+        entry("Вести со склада",pages.deliveries+" поставок",()->{
+            long now=time(p);
+            var next=local==null?OptionalLong.empty():SUPPLIES.stream().filter(g->local.get(g)<RESERVE)
+                .mapToLong(g->book.ready(local,g)).filter(a->a>now).min();
+            page("Рыночная доска","Смотритель вывешивает заказ, когда запас падает ниже двенадцати. После поставки тот же товар ждут снова через сутки.",
+                local==null?"Посетите рынок":local.name,next.isPresent()?"Проверить снова через "+clock(next.getAsLong()-now):"Новые заказы появятся при нехватке товара.",
+                "Плата зависит от груза","Можно взять один заказ одновременно");
+        });
+    }
+    private void order(Order o,boolean accepted){
+        var t=r.towns.get(o.town());
+        boolean valid=o.equals(book.offer(t,o.good(),time(p)));
+        entry("Поставка · "+o.good().label,accepted?valid?"В работе":"Отозван":o.pay()+" серебра",()->{
+            page("Склад   ·   "+t.name,valid?"«На полках осталось мало товара. Отложи для нас партию, пока обоз в пути». Остаток на складе — "+t.get(o.good())+" из "+RESERVE+".":
+                "Склад изменил заявку. Товар остаётся у вас. Снимите старое поручение и проверьте новые предложения.",
+                supplyLine(p,o.good(),o.count()),address(t),o.pay()+" серебра   ·   "+xp(35),"Приёмка только обычных предметов");
+            if(accepted){
+                if(valid)action(18,"Сдать груз",()->{book.supply(c,at(t),o,time(p),()->take(o.good(),o.count()));reward(35);index=0;});
+                action(19,"Отказаться",()->{pages.order=null;if(pages.pin.equals("order"))pages.pin="";index=0;});
+                pin("order");
+            }else if(pages.order==null)action(18,"Взять заказ",()->{book.accept(c,at(t),o,time(p));index=0;});
+        });
+    }
+    private void projects(){
+        if(local!=null)project(local);
+        for(String key:book.projects.keySet()){
+            var t=r.towns.get(key);
+            if(t!=null&&t!=local)project(t);
+        }
+        if(entries.isEmpty())entry("Дорожный дозор","Община",()->page("Общее дело","По тракту снова ходят обозы. Поселениям нужны добровольцы, чтобы снарядить дорожный дозор.",
+            "Доберитесь до рынка","В каждом поселении свой сбор.","Серебро и доверие","Засчитывается даже один предмет"));
+    }
+    private void project(Town t){
+        var w=book.projects.getOrDefault(t.id,new Project());
+        int n=w.contributions.getOrDefault(id,0);
+        int step=w.step;
+        boolean paid=w.paid.contains(id);
+        entry(t.name,w.done()?paid?"Получено":"Завершено":"Сбор "+(step+1)+" / 3",()->{
+            String pay="Вклад   "+n+"   ·   "+(n==0?"от 27":w.pay(id))+" серебра   ·   "+xp(80);
+            if(w.done()){
+                page("Дорожный дозор","Две новые смены вышли к заставе. Теперь путники видят огонь дозора ещё до того, как выйдут из леса.",
+                    "Гарнизон усилен на два стража",address(t),n==0?"Участники уже завершили сбор.":pay,paid?"Выплата записана":"Участников   "+w.contributions.size());
+                if(!paid&&n>0)action(18,"Получить",()->{book.settle(c,at(t),id);reward(80);});
+                return;
+            }
+            Good g=WORK.get(step);
+            page("Дорожный дозор   ·   "+(step+1)+" / 3",switch(step){
+                case 0 -> "«Нужны крепкие брёвна для сигнального костра. Посильную ношу примем от каждого».";
+                case 1 -> "«Теперь оградим кострище камнем. Ветер с перевала не должен унести искры к крышам».";
+                default -> "«Осталось накормить смену. Принеси хлеба, и сегодня же двое дозорных выйдут на дорогу».";},
+                "Собрано   "+w.progress+" из "+QUOTA[step]+"   ·   "+g.label,
+                supplyLine(p,g,w.remaining()),pay,address(t));
+            if(t==local){
+                int amount=Math.min(w.remaining(),MarketCommands.count(p,Marches.item(g.item)));
+                action(18,"Внести один",()->book.contribute(r,at(t),id,step,1,()->take(g,1)));
+                if(amount>1)action(19,"Внести "+amount,()->book.contribute(r,at(t),id,step,amount,()->take(g,amount)));
+            }
+        });
+    }
+    private void archive(){
+        var notes=new LinkedHashSet<String>();
+        notes.addAll(c.journal.reversed());notes.addAll(pages.history.reversed());
+        for(var k:c.contracts)notes.add("Договор №"+k.id+" · "+r.towns.get(k.town).name+" · "+k.good.label+" × "+k.quantity+". Следующая поставка в час "+k.next+". Срывы · "+k.missed);
+        if(!c.companion.isEmpty())notes.add("Спутник · "+c.companion);
+        if(notes.isEmpty())notes.add("Здесь останутся ваши решения и вести с дорог.");
+        for(String s:notes)record("Личное",s);
+        for(String s:r.news.reversed())record("Вести",s);
+    }
+    private void record(String kind,String s){
+        String name=s.length()>24?s.substring(0,23)+"…":s;
+        entry(name,kind,()->page("Летопись   ·   "+kind,s,"Путевой лист","Открыто мест   "+c.discovered.size()+"   ·   Торговый опыт   "+c.skill,
+            "Доставок   "+pages.deliveries,"День "+(1+r.hour/24)+"   ·   "+r.hour%24+" ч"));
+    }
+    @Override public boolean stillValid(Player player){return player==p&&p.isAlive()&&!p.isSpectator()&&c.law.seconds==0;}
+    @Override public void broadcastChanges(){
+        if(p!=null&&p.tickCount%20==0&&tab==0&&index==0){
+            var j=book.of(c);
+            if(j!=null&&j.active())field(35,clock(j.deadline-time(p)));
+            else if(!data.getItem(35).isEmpty())draw();
+        }
+        super.broadcastChanges();
+    }
+    @Override public boolean clickMenuButton(Player player,int n){
+        if(!stillValid(player)||p.containerMenu!=this||n<0||n>=actions.length||actions[n]==null)return false;
+        message="";
+        try{
+            if(n>=18&&n<=20){
+                require(!c.origin.isEmpty(),"Сначала выберите родину.");
+                require(!p.isCreative(),"Для поручений перейдите в режим выживания.");
+            }
+            if(n<18)choice=-1;
+            actions[n].run();
+        }catch(IllegalArgumentException ex){message=ex.getMessage();}
+        Marches.ledger(p.server).setDirty();
+        if(p.containerMenu==this){draw();sendAllDataToRemote();}
+        return true;
+    }
+    @Override public ItemStack quickMoveStack(Player player,int n){return ItemStack.EMPTY;}
+    @Override public void clicked(int n,int b,ClickType type,Player player){}
+}

@@ -112,6 +112,7 @@ public final class Marches {
         long begin=LoadProfile.now();
         Ledger d=ledger(s); Realm r=d.realm;
         long time=s.overworld().getGameTime();
+        if(r.book.expire(r,time))d.setDirty();
         if(!r.justice.closing.isEmpty())for(var level:s.getAllLevels())
             if(level.dimension().location().toString().equals(r.dimension))Wards.closeDoors(level,d,time);
         while(time-r.lastTick>=1000) { long econ=LoadProfile.now(); WorldEconomy.advance(r); LoadProfile.record(LoadProfile.ECONOMY,econ); r.lastTick+=1000; d.setDirty(); }
@@ -121,6 +122,7 @@ public final class Marches {
         for(var player:s.getPlayerList().getPlayers()){
             var c=r.citizens.get(player.getStringUUID());
             if(c!=null&&c.law.seconds>0)Court.custody(player,d,c);
+            if(c!=null&&!c.pages.pin.isEmpty())BookMenu.track(player,r,c,time);
             if(c!=null&&c.history.record(c,r.hour))d.setDirty();
         }
         LoadProfile.record(LoadProfile.MARCHES,begin);
