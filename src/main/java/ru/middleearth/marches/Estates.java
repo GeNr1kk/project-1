@@ -12,14 +12,7 @@ import static ru.middleearth.marches.MarketCommands.*;
 final class Estates {
     static void act(ServerPlayer player,Realm r,Town t,Citizen c,String[] a) {
         if(a[0].equals("claim")) {
-            require(c.plots.stream().noneMatch(v->v.town.equals(t.id)),"У вас уже есть местный участок.");
-            int x=player.getBlockX(),z=player.getBlockZ();
-            require(t.distance(x,z)>=18 && t.distance(x,z)<=54,"Выберите участок в 18–54 блоках от центра.");
-            for(Citizen other:r.citizens.values()) for(Plot q:other.plots)
-                require(Math.abs(q.x-x)>12 || Math.abs(q.z-z)>12,"Участки пересекаются.");
-            spend(c,45); t.treasury+=45;
-            Plot p=new Plot(); p.town=t.id; p.x=x; p.y=player.getBlockY(); p.z=z; c.plots.add(p);
-            c.note("Получена земля в "+t.name+" у "+x+", "+z+"."); bounds(player,p); say(player,"Куплен участок 13 × 13."); return;
+            Plot p=r.claim(c,t,player.getBlockX(),player.getBlockY(),player.getBlockZ()); bounds(player,p); say(player,"Куплен участок 13 × 13."); return;
         }
         if(a[0].equals("land")) {
             say(player,t.name+" · земля и предприятия");

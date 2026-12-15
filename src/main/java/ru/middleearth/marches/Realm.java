@@ -151,6 +151,16 @@ final class Realm {
             return Math.max(1,price-2+Math.min(1,skill/20));
         }
     }
+    Plot claim(Citizen c,Town t,int x,int y,int z){
+        require(c.plots.stream().noneMatch(v->v.town.equals(t.id)),"У вас уже есть местный участок.");
+        require(t.distance(x,z)>=18 && t.distance(x,z)<=54,"Выберите участок в 18–54 блоках от центра.");
+        for(Citizen other:citizens.values()) for(Plot q:other.plots)
+            require(Math.abs(q.x-x)>12 || Math.abs(q.z-z)>12,"Участки пересекаются.");
+        require(c.coins>=45,"Не хватает серебра."); c.coins-=45; t.treasury+=45;
+        Plot p=new Plot(); p.town=t.id; p.x=x; p.y=y; p.z=z; c.plots.add(p);
+        c.note("Получена земля в "+t.name+" у "+x+", "+z+".");
+        return p;
+    }
     static class Plot extends Stock {
         String town, worker="";
         int x,y,z; boolean watermill;
@@ -174,6 +184,8 @@ final class Realm {
         long pickAgain,bargainAgain,dealUntil,rumorAgain;
         String oath="", escort="", companion="", race="", origin="", founded="";
         boolean choosingOrigin, originFactionSynced;
+        String firstTown="";
+        boolean firstPaid;
         Set<String> discovered=new LinkedHashSet<>();
         Map<String,Integer> debts=new HashMap<>();
         Map<String,Integer> trust=new HashMap<>(), standing=new HashMap<>(), investments=new HashMap<>();

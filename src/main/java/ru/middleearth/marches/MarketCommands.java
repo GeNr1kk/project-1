@@ -15,7 +15,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import static ru.middleearth.marches.Realm.*;
 
 final class MarketCommands {
-    static final List<String> ACTIONS=List.of("hero","districts","settlements","people","jobs","paths","window","start","found","caravans","map","market","buy","sell","journal","news","routes","send","escort","guards","land","claim","open","hire","manage","work","deposit","take","contract","invest","loan","repay","mint","bank","factions","aid","war","beacon","repair","restore","companion","scout","fair","evacuate","treaty");
+    static final List<String> ACTIONS=List.of("first","hero","districts","settlements","people","jobs","paths","window","start","found","caravans","map","market","buy","sell","journal","news","routes","send","escort","guards","land","claim","open","hire","manage","work","deposit","take","contract","invest","loan","repay","mint","bank","factions","aid","war","beacon","repair","restore","companion","scout","fair","evacuate","treaty");
     static void register(RegisterCommandsEvent e) {
         e.getDispatcher().register(Commands.literal("marches")
             .executes(c->run(c.getSource().getPlayerOrException(),""))
@@ -50,6 +50,7 @@ final class MarketCommands {
     }
     static void menu(ServerPlayer p,Realm r) {
         Citizen c=r.citizen(p.getStringUUID());
+        link(p,"Первые шаги · от родины до своего участка","/marches first");
         link(p,"Книга героя · характеристики и навыки","/marches hero");
         link(p,"Открыть окно поселения и караванов","/marches window");
         say(p,"ТРАКТЫ СРЕДИЗЕМЬЯ  ·  день "+(r.hour/24+1)+"  ·  "+c.coins+" серебра");
@@ -120,6 +121,26 @@ final class MarketCommands {
             }
             case "people" -> TownWindow.open(p,TownWindow.Page.PEOPLE);
             case "jobs" -> TownWindow.open(p,TownWindow.Page.WORK);
+            case "first" -> {
+                if(a.length==1)TownWindow.open(p,TownWindow.Page.FIRST);
+                else {
+                    require(a.length==2,"Откройте /marches first.");
+                    var town=local(p,r);
+                    switch(a[1]){
+                        case "accept" -> FirstSteps.accept(c,town);
+                        case "deliver" -> {
+                            require(!p.isSpectator()&&!p.isCreative(),"Сдайте зерно в режиме выживания или приключений.");
+                            FirstSteps.deliver(c,town,()->remove(p,Items.WHEAT,FirstSteps.WHEAT));
+                            d.setDirty();
+                            HeroProgress.award(p,FirstSteps.XP);
+                        }
+                        default -> throw new IllegalArgumentException("Откройте /marches first.");
+                    }
+                    if(a[1].equals("accept"))say(p,c.journal.getLast());
+                    else say(p,"Зерно передано · +"+FirstSteps.SILVER+" серебра.");
+                    link(p,"Следующий шаг","/marches first");
+                }
+            }
             case "hero" -> HeroMenu.open(p);
             case "paths" -> LoreMenu.paths(p);
             case "window" -> TownWindow.open(p,TownWindow.Page.HOME);
@@ -133,6 +154,7 @@ final class MarketCommands {
             }
             case "journal" -> {
                 say(p,"Алая книга · "+c.coins+" серебра · торговый опыт "+c.skill);
+                link(p,"Первые шаги · текущее поручение и владение","/marches first");
                 c.journal.forEach(s->say(p,s));
                 for(Contract k:c.contracts) say(p,"№"+k.id+" · "+r.towns.get(k.town).name+" · "+k.good.label+" ×"+k.quantity+" · следующая поставка в час "+k.next+" · срывы "+k.missed);
                 if(!c.companion.isEmpty()) say(p,"Спутник — "+c.companion);

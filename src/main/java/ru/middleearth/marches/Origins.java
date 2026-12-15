@@ -40,6 +40,7 @@ final class Origins {
             setFaction(player,citizen,choice);
             HeroProgress.apply(player,citizen);
             MarketCommands.link(player,"Открыть книгу героя · распределить очки","/marches hero");
+            MarketCommands.link(player,"Первое поручение · Хлеб для путников","/marches first");
             citizen.note("Родина · "+choice.label); data.setDirty();
             SettlementAtlas.visit(player,data);
             return;

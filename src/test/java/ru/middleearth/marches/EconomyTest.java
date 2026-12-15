@@ -394,7 +394,50 @@ public final class EconomyTest {
         }
         System.out.println("PASS five capital professions, shifts, stock, parcel and reload");
     }
+    static void denied(Runnable action){
+        try {action.run();throw new AssertionError("expected rejection");}
+        catch(IllegalArgumentException expected) { }
+    }
+    static void firstSteps(){
+        Realm r=fresh();
+        var c=r.citizen("first");
+        var t=r.towns.get("shire");
+        check(FirstSteps.step(c)==FirstSteps.Step.ORIGIN,"start");
+        denied(()->FirstSteps.accept(c,t));
+        c.origin=t.id;
+        FirstSteps.accept(c,t);
+        denied(()->FirstSteps.accept(c,t));
+        var saved=JSON.fromJson(JSON.toJson(r),Realm.class);
+        var hero=saved.citizen("first");
+        var town=saved.towns.get(t.id);
+        int stock=town.get(Good.GRAIN),coins=hero.coins;
+        int[] wheat={2};
+        Runnable take=()->{require(wheat[0]>=3,"grain");wheat[0]-=3;};
+        denied(()->FirstSteps.deliver(hero,town,take));
+        wheat[0]=3;
+        denied(()->FirstSteps.deliver(hero,saved.towns.get("bree"),take));
+        check(wheat[0]==3 && hero.coins==coins && !hero.firstPaid,"rejected handover");
+        FirstSteps.deliver(hero,town,take);
+        hero.hero.gain(FirstSteps.XP);
+        check(wheat[0]==0&&town.get(Good.GRAIN)==stock+3&&hero.coins==coins+45,"delivery");
+        check(hero.hero.level==2&&FirstSteps.step(hero)==FirstSteps.Step.TRAINING,"level up");
+        check(hero.hero.allocate(hero.race,new int[]{1,0,0,0,0,0,0}),"stat");
+        check(FirstSteps.step(hero)==FirstSteps.Step.LAND,"land unlocked");
+        denied(()->saved.claim(hero,town,town.x,64,town.z));
+        saved.claim(hero,town,town.x+20,64,town.z);
+        var other=saved.citizen("other");
+        denied(()->saved.claim(other,town,town.x+21,64,town.z));
+        check(other.coins==100&&other.plots.isEmpty(),"overlap");
+        var again=JSON.fromJson(JSON.toJson(saved),Realm.class).citizen("first");
+        denied(()->FirstSteps.deliver(again,town,()->{throw new AssertionError("duplicate");}));
+        denied(()->FirstSteps.accept(again,town));
+        check(FirstSteps.step(again)==FirstSteps.Step.DONE&&again.coins==coins&&again.plots.size()==1,"saved deed");
+        var old=JSON.fromJson("{\"origin\":\"shire\",\"coins\":17}",Citizen.class);
+        check(old.coins==17&&FirstSteps.step(old)==FirstSteps.Step.OFFER,"old character");
+        System.out.println("PASS first order, reward, allocation, deed, overlap and reload");
+    }
     public static void main(String[] args) {
+        firstSteps();
         cityCrafts();
         westRoad();
         regionalFood();

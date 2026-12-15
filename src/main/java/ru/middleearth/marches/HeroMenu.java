@@ -61,7 +61,11 @@ final class HeroMenu extends ChestMenu {
             if(used<c.hero.points&&c.hero.score(c.race,Hero.Stat.values()[n])+plan[n]<Hero.MAX)plan[n]++;
         }else if(n<14){if(plan[n-7]>0)plan[n-7]--;}
         else if(n==14){
-            if(c.hero.allocate(c.race,plan)){HeroProgress.apply(owner,c);ledger.setDirty();}
+            if(c.hero.allocate(c.race,plan)){
+                HeroProgress.apply(owner,c);ledger.setDirty();
+                if(FirstSteps.step(c)==FirstSteps.Step.LAND)
+                    MarketCommands.link(owner,"Выбрать первый участок","/marches first");
+            }
             Arrays.fill(plan,0);
         }else if(n==15)Arrays.fill(plan,0);
         else if(used==0){if(n==16)LoreMenu.open(owner);else LoreMenu.paths(owner);return;}

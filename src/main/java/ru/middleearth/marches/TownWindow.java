@@ -16,7 +16,7 @@ final class TownWindow extends ChestMenu {
     enum Page {
         CITY_COUNCIL("Зал совета"), CITY_ARCHIVE("Архив цитадели"), CITY_REGISTRY("Палата семей"),
         CITY_SCHOOL("Школа ремёсел"), CITY_SUPPLY("Палата снабжения"),
-        HOME("Путеводитель"), ORIGIN("Выбор происхождения"), TRADE("Торговые ряды"),
+        HOME("Путеводитель"), FIRST("Первые шаги"), ORIGIN("Выбор происхождения"), TRADE("Торговые ряды"),
         TRIPS("Караваны"), SHIP("Отправка груза"), FOUND("Основать поселение"),
         PEOPLE("Семьи и знакомства"), WORK("Мастера и ремёсла"), COUNCIL("Совет наместника"), ADDRESSES("Адресная книга"), DISTRICTS("Кварталы Белого города"), COURTS("Ремесленные дворы"), WEST("Шир и Бри · ярмарки"), RIVER("Лесная река · пристани"), NORTH("Дейл и Эребор · торговый путь"), DEPTHS("Кхазад-дум · подъёмник"), GARRISON("Гарнизон Хорнбурга"), HEARTHS("Очаги Эдораса"), TALK("Разговор"), DISCOVERY("Открытые места");
         final String title;
@@ -146,13 +146,58 @@ final class TownWindow extends ChestMenu {
         if(player!=null && player.tickCount%20==0 && (page==Page.WORK || page==Page.TALK || page==Page.TRADE || page==Page.COUNCIL || page==Page.DISTRICTS || page==Page.WEST || page==Page.RIVER || page==Page.NORTH || page==Page.DEPTHS || page==Page.GARRISON || page==Page.HEARTHS || page==Page.TRIPS)) draw();
         super.broadcastChanges();
     }
+    private void firstSteps(Realm r,Citizen c){
+        var step=FirstSteps.step(c);
+        icon(4,Items.GOLD_NUGGET,c.coins+" серебра · уровень "+c.hero.level,null);
+        switch(step){
+            case ORIGIN -> link(22,Page.ORIGIN,Items.COMPASS);
+            case OFFER -> {
+                icon(11,Items.BREAD,"Хлеб для путников · принести "+FirstSteps.WHEAT+" пшеницы",null);
+                icon(15,Items.EXPERIENCE_BOTTLE,"Награда · "+FirstSteps.SILVER+" серебра и "+FirstSteps.XP+" опыта до предела уровня",null);
+                var town=MarketCommands.local(player,r);
+                icon(22,Items.PAPER,"Взять поручение · "+town.name,()->command("first accept"));
+            }
+            case DELIVERY -> {
+                var town=r.towns.get(c.firstTown);
+                require(town!=null,"Поселение пока недоступно.");
+                icon(11,Items.COMPASS,town.name+" · X "+town.x+" · Z "+town.z,null);
+                icon(15,Items.WHEAT,"Обычная пшеница · "+MarketCommands.count(player,Items.WHEAT)+" / "+FirstSteps.WHEAT,null);
+                icon(22,Items.BREAD,"Сдать зерно · "+town.name,()->command("first deliver"));
+                link(31,Page.TRADE,Items.EMERALD);
+            }
+            case TRAINING -> icon(22,Items.WRITABLE_BOOK,"Распределить хотя бы одно очко характеристики",()->HeroMenu.open(player));
+            case LAND -> {
+                icon(11,Items.OAK_SIGN,"Отойдите на 18–54 блока от центра рынка",null);
+                var town=MarketCommands.local(player,r);
+                int x=player.getBlockX(),z=player.getBlockZ();
+                icon(15,Items.COMPASS,town.name+" · X "+town.x+" · Z "+town.z+" · до центра "+town.distance(x,z),null);
+                icon(22,Items.OAK_FENCE,"Купить 13 × 13 за 45 серебра · X "+x+" · Z "+z,()->{
+                    require(player.getBlockX()==x&&player.getBlockZ()==z&&MarketCommands.local(player,r)==town,
+                            "Место изменилось. Проверьте координаты.");
+                    command("claim");
+                });
+            }
+            case DONE -> {
+                var land=c.plots.getFirst();
+                var town=r.towns.get(land.town);
+                icon(13,Items.BELL,"Первые шаги завершены · "+(town==null?land.town:town.name),null);
+                icon(22,Items.OAK_DOOR,"Мой участок · X "+land.x+" · Z "+land.z,()->{
+                    require(MarketCommands.local(player,r)==town,"Вернитесь к своему участку.");
+                    command("land");player.closeContainer();
+                });
+                icon(31,Items.WRITABLE_BOOK,"Книга героя",()->HeroMenu.open(player));
+            }
+        }
+    }
     void draw() {
         icons.clearContent(); actions.clear();
         var realm=Marches.ledger(player.server).realm;
         var citizen=realm.citizen(player.getStringUUID());
         try {
             switch(page) {
+                case FIRST -> firstSteps(realm,citizen);
                 case HOME -> {
+                    link(20,Page.FIRST,Items.WRITTEN_BOOK);
                     link(10,Page.TRADE,Items.EMERALD);link(12,Page.TRIPS,Items.LEAD);
                     link(14,Page.FOUND,Items.OAK_DOOR);link(16,Page.DISCOVERY,Items.MAP);
                     link(33,Page.PEOPLE,Items.PLAYER_HEAD);
