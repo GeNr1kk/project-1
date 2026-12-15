@@ -15,7 +15,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import static ru.middleearth.marches.Realm.*;
 
 final class MarketCommands {
-    static final List<String> ACTIONS=List.of("roads","mail","coach","vault","wire","guild","inn","book","notes","justice","history","lords","first","hero","districts","settlements","people","jobs","paths","window","start","found","caravans","map","market","buy","sell","journal","news","routes","send","escort","guards","land","claim","open","hire","manage","work","deposit","take","contract","invest","loan","repay","mint","bank","factions","aid","war","beacon","repair","restore","companion","scout","fair","evacuate","treaty");
+    static final List<String> ACTIONS=List.of("council","armistice","roads","mail","coach","vault","wire","guild","inn","book","notes","justice","history","lords","first","hero","districts","settlements","people","jobs","paths","window","start","found","caravans","map","market","buy","sell","journal","news","routes","send","escort","guards","land","claim","open","hire","manage","work","deposit","take","contract","invest","loan","repay","mint","bank","factions","aid","war","beacon","repair","restore","companion","scout","fair","evacuate","treaty");
     static void register(RegisterCommandsEvent e) {
         e.getDispatcher().register(Commands.literal("marches")
             .executes(c->run(c.getSource().getPlayerOrException(),""))
@@ -50,6 +50,7 @@ final class MarketCommands {
     }
     static void menu(ServerPlayer p,Realm r) {
         Citizen c=r.citizen(p.getStringUUID());
+        link(p,"Военный совет · государства и снабжение","/marches council");
         link(p,"Владения · стройка и совет","/marches lords");
         link(p,"Первые шаги · от родины до своего участка","/marches first");
         link(p,"История героя · прошлое и титулы","/marches history");
@@ -160,6 +161,7 @@ final class MarketCommands {
             case "caravans" -> TownWindow.open(p,TownWindow.Page.TRIPS);
             case "roadside" -> Roadside.help(p,d,a);
             case "map" -> Roads.atlas(p,r,c,a);
+            case "council" -> BookMenu.post(p,3,null);
             case "roads" -> {
                 if(a.length==1)Roads.show(p,r,p.blockPosition());
                 else Roads.guide(p,c,a[1]);
@@ -283,7 +285,7 @@ final class MarketCommands {
                 require(count(p,Marches.item(g.item))>=n,"Возьмите груз с собой.");
                 Plot manifest=new Plot(); manifest.add(g,n);
                 Trip trip=WorldEconomy.dispatch(r,t,dest,g,n,mode,uuid,manifest);
-                remove(p,Marches.item(g.item),n); say(p,"Нанят возница "+trip.driver+". Номер рейса "+trip.id+".");
+                remove(p,Marches.item(g.item),n); say(p,"Нанят возница "+trip.driver+". Рейс №"+trip.id+" · сбор "+trip.toll+".");
             }
             case "guards" -> {
                 Trip j=findTrip(r,a); require(uuid.equals(j.owner)&&j.from.equals(t.id)&&j.guards<4 && t.guards>2,"Нельзя назначить стражу.");
@@ -303,12 +305,10 @@ final class MarketCommands {
                 require(allegiance(p,c).equals(t.ruler) && standing(p,c,t)>=6,"Нужны присяга и 6 репутации.");
                 WorldEconomy.muster(r,t,destination(r,a,1),false); say(p,"Гарнизон выступил.");
             }
-            case "treaty" -> {
+            case "treaty","armistice" -> {
                 Town other=destination(r,a,1); require(!t.ruler.equals(other.ruler),"Выберите другую фракцию.");
                 require(c.trust.getOrDefault(t.id,0)>=4 && allegiance(p,c).equals(t.ruler),"Послу нужны местное доверие 4 и присяга.");
-                int previous=r.relations(t.ruler,other.ruler); require(previous<75,"Отношения уже союзные.");
-                spend(c,20); other.treasury+=20; r.diplomacy.put(r.key(t.ruler,other.ruler),Math.min(80,previous+25));
-                r.report(t.name+" отправило посольство в "+other.name+". Отношения улучшились."); say(p,r.news.getLast());
+                r.campaign.embassy(r,c,t,other,a[0].equals("armistice"));say(p,r.news.getLast());
             }
             case "evacuate" -> {
                 Town dest=destination(r,a,1); require(t!=dest && dest.residents.size()<dest.housing,"В принимающем поселении нужно жильё.");

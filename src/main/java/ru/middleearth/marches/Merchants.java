@@ -36,7 +36,7 @@ final class Merchants {
         int n=t.guildDay==day?t.guildCount:0;
         int stock=t.get(GRAIN);
         int trust=c.trust.getOrDefault(t.id,0);
-        if(!member||trust<0||stock>=24||n>=2||t.harvest>=0&&stock>=12)return null;
+        if(hour<t.guildClosedUntil||!member||trust<0||stock>=24||n>=2||t.harvest>=0&&stock>=12)return null;
         if(n==1&&trust<2)return null;
         int amount=Math.min(24-stock,trust>=5?12:8);
         return new Request(t.id,day,n,amount,amount*(8+rank()));

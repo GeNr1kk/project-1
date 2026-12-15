@@ -60,6 +60,7 @@ public final class Marches {
         NeoForge.EVENT_BUS.addListener(HallsRepair::tick);
         NeoForge.EVENT_BUS.addListener(Marches::registerCity);
         NeoForge.EVENT_BUS.addListener(Marches::interact);
+        NeoForge.EVENT_BUS.addListener(Watch::protect);
         NeoForge.EVENT_BUS.addListener(Marches::fight);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,HeroProgress::slain);
         NeoForge.EVENT_BUS.addListener(HeroProgress::respawn);

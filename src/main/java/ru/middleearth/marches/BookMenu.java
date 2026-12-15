@@ -166,7 +166,7 @@ final class BookMenu extends ChestMenu {
         }
         switch(tab){
             case 0 -> stories();
-            case 1 -> {if(service==1)postOffice();else if(service==2)coaches();else if(banking)accounts();else board();}
+            case 1 -> {if(service==1)postOffice();else if(service==2)coaches();else if(service==3)council();else if(banking)accounts();else board();}
             case 2 -> projects();
             case 3 -> archive();
         }
@@ -390,6 +390,78 @@ final class BookMenu extends ChestMenu {
         }
         for(String s:box.receipts)entry("Квитанция",s.split(" · ")[0],()->page("Книга квитанций",s,"","","","Хранятся последние 32 записи"));
     }
+    private void council(){
+        var home=nearby();
+        if(home==null){
+            entry("Совет","В пути",()->page("Совет","Войдите в Средиземье.","","","",""));
+            return;
+        }
+        var state=r.campaign;
+        int reign=home.reign;
+        entry("Военный совет",Campaign.name(home.ruler),()->{
+            long lands=r.towns.values().stream().filter(t->t.ruler.equals(home.ruler)).count();
+            String story=home.guildClosedUntil>r.hour?"Торговый дом сверяет печати новой власти. Приём заказов закрыт ещё на "+(home.guildClosedUntil-r.hour)+" ч.":
+                "Под этой печатью земель: "+lands+". Участки, права аренды и вклады переживают смену наместника.";
+            page("Печать · "+home.name,story,"Власть   "+Campaign.name(home.ruler)+"   ·   налог "+home.tax,
+                "Гарнизон   "+home.guards+"   ·   хлеб "+home.get(Good.BREAD),
+                "Поддержка   "+home.localSupport+"   ·   волнения "+home.unrest,
+                home.truceUntil>r.hour?"Перемирие ещё "+(home.truceUntil-r.hour)+" ч":"Час совета   "+r.hour);
+            action(18,"Обновить",()->{index=0;});
+        });
+        entry("Приказ дозора",c.writ==null?"Провиант":"Принят",()->{
+            var w=c.writ;
+            int n=w==null?(home.unrest>0?8:4):w.count();
+            var dest=w==null?home:r.towns.get(w.town());
+            page("Снабжение","Передайте хлеб на рынке заказчика. Если гарнизон уйдёт или сменится власть, приказ снимут без потери припасов.",
+                dest==null?"Приказ отозван":dest.name,"Хлеб   "+MarketCommands.count(p,Items.BREAD)+" / "+n,
+                "Награда   "+(n*3)+" серебра",w!=null?"Осталось "+(w.deadline()-r.hour)+" ч":c.nextWrit>r.hour?"До нового приказа "+(c.nextWrit-r.hour)+" ч":"Срок   24 часа");
+            if(w==null)action(18,"Принять",()->{Campaign.accept(r,c,at(home),reign);message="Приказ принят";});
+            else if(dest!=null)action(18,"Передать",()->{Campaign.supply(r,c,at(dest),w,()->take(Good.BREAD,n));message="Гарнизон получил хлеб";});
+        });
+        if(home.external)entry("Совет деревни","Дозор",()->{
+            int present=Watch.present(p.serverLevel(),home);
+            page("Сельский дозор",p.serverLevel().getGameTime()<home.settleUntil?
+                "Первые 40 секунд жители под защитой совета. Затем каждый страж на посту уменьшает урон от существ на 15%.":"Каждый страж на посту уменьшает урон жителям от нападений существ на 15%. Совет оплачивает до четырёх постов.",
+                "Жители рядом   "+Watch.people(p.serverLevel(),home)+" / "+home.visitors.size(),
+                "На посту   "+present+" / "+Watch.posts(home)+"   ·   защита "+15*present+"%",
+                "Казна   "+home.treasury+"   ·   наём 60","Решение принимает основатель");
+            if(home.id.equals(c.founded))action(18,"Нанять",()->{at(home);require(home.id.equals(c.founded),"Сменился основатель.");Domain.govern(r,c,"guard",0);message="Дозор назначен";});
+            action(19,"Обновить",()->{});
+        });
+        for(var j:r.trips)if(j.owner.equals(id)||j.from.equals(home.id)||j.to.equals(home.id)){
+            var a=r.towns.get(j.from);var b=r.towns.get(j.to);
+            if(a==null||b==null)continue;
+            entry("Рейс №"+j.id,j.driver,()->page("Путевая грамота",
+                "При смене власти обычный торговый обоз возвращает груз. Вещи из рюкзака можно получить в банке. Сбор за выезд уже уплачен.",
+                a.name+" → "+b.name,j.good.label+" × "+j.load+"   ·   сбор "+j.toll,
+                "Сопровождение   "+j.guards+"   ·   до цели "+Math.max(0,j.end-r.hour)+" ч",
+                state.stance(r,a.ruler,b.ruler)));
+        }
+        for(var h:state.history){
+            var t=r.towns.get(h.town());if(t==null)continue;
+            entry("Смена власти",t.name,()->page("Летопись земель","На сутки торговый дом закрывает новые заказы. Личные владения сохраняются.",
+                t.name,Campaign.name(h.before())+" → "+Campaign.name(h.after()),"Новая ставка   "+h.tax(),Exchange.stamp(h.hour())));
+        }
+        for(String line:state.ledger)entry("Обозная книга","Запись",()->page("Итог рейса",line,"","","","Возврат с рук · /marches vault"));
+        var envoys=new TreeMap<String,Town>();
+        for(Town other:r.towns.values())if(!other.ruler.equals(home.ruler))
+            envoys.merge(other.ruler,other,(a,b)->a.distance(home.x,home.z)<b.distance(home.x,home.z)?a:b);
+        for(var other:envoys.values()){
+            String target=other.ruler;
+            entry(Campaign.name(target),state.stance(r,home.ruler,target),()->{
+                page("Посольство","Нужны присяга и доверие 4. Посольство улучшает отношения на 25. Перемирие останавливает походы на 72 часа, но граница может оставаться закрытой.",
+                    other.name,"Отношения   "+r.relations(home.ruler,target)+"   ·   сбор "+Campaign.toll(r,home,other,Passage.ROAD),
+                    "Союз от 75   ·   запрет до −50",state.stance(r,home.ruler,target));
+                action(18,"Посол · 20",()->diplomat(at(home),other,target,reign,false));
+                if(r.relations(home.ruler,target)<0)action(19,"Мир · 12",()->diplomat(at(home),other,target,reign,true));
+            });
+        }
+    }
+    private void diplomat(Town a,Town b,String target,int reign,boolean peace){
+        require(a.reign==reign&&b.ruler.equals(target),"Власть изменилась.");
+        require(c.trust.getOrDefault(a.id,0)>=4&&MarketCommands.allegiance(p,c).equals(a.ruler),"Нужны присяга и доверие 4.");
+        r.campaign.embassy(r,c,a,b,peace);message=r.campaign.stance(r,a.ruler,b.ruler);
+    }
     private void coaches(){
         var ticket=c.post.ride;
         if(ticket!=null){
@@ -406,7 +478,7 @@ final class BookMenu extends ChestMenu {
         var routes=new ArrayList<Post.Route>();
         if(local!=null)for(String key:c.discovered){
             var offer=Post.quote(c,local,r.towns.get(key));
-            if(offer!=null)routes.add(offer);
+            if(offer!=null&&r.relations(local.ruler,r.towns.get(key).ruler)>-50)routes.add(offer);
         }
         routes.sort(Comparator.comparingInt(Post.Route::distance).thenComparing(Post.Route::to));
         entry("Почтовый двор","Рейсов "+routes.size(),()->{
@@ -519,7 +591,7 @@ final class BookMenu extends ChestMenu {
         });
         entry("Выдача товаров","Партий "+a.receipts.size(),()->{
             var g=a.receipts.isEmpty()?null:a.receipts.getFirst();
-            page("Кладовая","Здесь хранятся покупки и снятые с продажи партии. Кассир выдаёт их в порядке поступления.",
+            page("Кладовая","Здесь хранятся покупки, возвраты обозов и снятые с продажи партии. Кассир выдаёт их в порядке поступления.",
                 "В очереди   "+a.receipts.size(),g==null?"Вещей нет":g.kind().label+" × "+g.count(),"Хранение бесплатно","Нужна свободная ячейка");
             if(g!=null)action(18,"Забрать",()->{
                 market();Exchange.collect(a,g,()->issue(Marches.item(g.kind().item),g.count()));message="Товар выдан";
@@ -575,6 +647,10 @@ final class BookMenu extends ChestMenu {
             page("Рыночная доска","Смотритель вывешивает заказ, когда запас падает ниже двенадцати. После поставки тот же товар ждут снова через сутки.",
                 local==null?"Посетите рынок":local.name,next.isPresent()?"Проверить снова через "+clock(next.getAsLong()-now):"Новые заказы появятся при нехватке товара.",
                 "Плата зависит от груза","Можно взять один заказ одновременно");
+        });
+        entry("Военный совет","Земли и рейсы",()->{
+            page("Военный совет","Приказы гарнизона, посольства и обозная книга.","/marches council","","","Откройте сводку");
+            action(18,"К совету",()->{service=3;index=0;});
         });
         entry("Почта и извозчики","Входящих "+c.post.inbox.size(),()->{
             page("Почтовый двор","Здесь выдают письма, вещи и серебро. Извозчики отвезут в уже знакомые города.",

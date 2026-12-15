@@ -80,7 +80,9 @@ final class PostOffice {
     }
     static void book(ServerPlayer p,Realm r,Citizen c,Post.Route route){
         require(fit(p),"Сойдите с транспорта и дождитесь конца боя.");
-        Post.depart(c,local(p,r),r.towns.get(route.to()),route,p.server.overworld().getGameTime());
+        var from=local(p,r);var to=r.towns.get(route.to());
+        require(to!=null&&r.relations(from.ruler,to.ruler)>-50,"Граница закрыта для карет.");
+        Post.depart(c,from,to,route,p.server.overworld().getGameTime());
     }
     private static void refund(ServerPlayer p,Citizen c,String reason){
         var ticket=c.post.ride;
@@ -123,7 +125,7 @@ final class PostOffice {
         var r=d.realm;
         var route=ticket.route();
         var from=r.towns.get(route.from());var to=r.towns.get(route.to());
-        boolean valid=fit(p)&&c.law.seconds==0&&route.equals(Post.quote(c,from,to));
+        boolean valid=fit(p)&&c.law.seconds==0&&route.equals(Post.quote(c,from,to))&&r.relations(from.ruler,to.ruler)>-50;
         if(valid)try{valid=local(p,r)==from;}catch(IllegalArgumentException ex){valid=false;}
         if(valid&&time<ticket.due()){
             p.displayClientMessage(Component.literal("Извозчик · "+to.name+" · "+((ticket.due()-time+19)/20)+" с"),true);

@@ -88,7 +88,9 @@ final class MillenaireTrade {
                 .findFirst().orElseThrow(()->new IllegalArgumentException("Не удалось подтвердить владельца деревни."));
         register(level,village,data);
         var center=village.getCenter();
-        data.realm.citizen(p.getStringUUID()).founded="mill_"+center.getX()+"_"+center.getZ();
+        String key="mill_"+center.getX()+"_"+center.getZ();
+        data.realm.citizen(p.getStringUUID()).founded=key;
+        data.realm.towns.get(key).settleUntil=level.getGameTime()+800;
         data.setDirty();
     }
     static void localWarehouse(ServerLevel level,Town town,int hour) {

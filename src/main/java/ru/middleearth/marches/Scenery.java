@@ -62,6 +62,7 @@ final class Scenery {
                 boolean bakery=t.id.equals(MinasBakery.CITY) && MinasBakery.near(level);
                 if(!atKeep && !bakery && !near(level,t.x,t.z,112)) continue;
                 if(t.external) {
+                    Watch.roster(level,r,t,actors);
                     if(millenaire && t.lastExchange<r.hour) { MillenaireTrade.exchange(level,r,t); d.setDirty(); }
                     continue;
                 }
@@ -496,7 +497,7 @@ final class Scenery {
             boolean sentry=a.key.startsWith(Hornburg.PREFIX);
             boolean quay=a.key.startsWith("mar_local_wharf_");
             boolean vessel=a.key.startsWith("mar_trip_")&&a.key.endsWith("_boat");
-            if(!vessel&&!quay&&!sentry&&duty==null&&a.anchor!=null&&!a.key.startsWith("mar_guide_in_")){
+            if(!a.key.startsWith("mar_watch_")&&!vessel&&!quay&&!sentry&&duty==null&&a.anchor!=null&&!a.key.startsWith("mar_guide_in_")){
                 // Local children use a surveyed play tile on a Gondorian floor.
                 boolean local=town.equals(MinasBakery.CITY)&&a.key.startsWith("mar_local_");
                 if(!(local?Workplaces.safe(level,at):Moria.floor(level,at)))continue;
@@ -504,7 +505,7 @@ final class Scenery {
             Entity e=existing.get(a.key);
             var type=BuiltInRegistries.ENTITY_TYPE.getOptional(ResourceLocation.parse(a.type)).orElse(null);
             if(type==null) continue;
-            UUID residentId=!town.isEmpty()&&a.key.startsWith("mar_local_")?residentId(town,a.key):null;
+            UUID residentId=!town.isEmpty()&&(a.key.startsWith("mar_local_")||a.key.startsWith("mar_watch_"))?residentId(town,a.key):null;
             if(residentId!=null&&e==null){
                 e=level.getEntity(residentId);
                 // Old saves may still be loading the original actor in a neighbouring chunk.
@@ -536,10 +537,15 @@ final class Scenery {
             }
             if((residentId!=null||a.anchor!=null)&&!a.name.equals(e.getName().getString()))e.setCustomName(Component.literal(a.name));
             if(a.anchor!=null){
-                boolean show=quay||vessel||guide||a.key.startsWith("mar_merchant_");
+                boolean show=a.key.startsWith("mar_watch_")||quay||vessel||guide||a.key.startsWith("mar_merchant_");
                 if(e.isCustomNameVisible()!=show)e.setCustomNameVisible(show);
             }
             if(e instanceof Mob mob) {
+                if(a.key.startsWith("mar_watch_")){
+                    mob.setNoAi(true);
+                    if(mob.blockPosition().distSqr(at)>1)mob.teleportTo(at.getX()+.5,at.getY(),at.getZ()+.5);
+                    continue;
+                }
                 if(quay){
                     mob.setNoAi(true);
                     if(mob.blockPosition().distSqr(at)>1)mob.teleportTo(at.getX()+.5,at.getY(),at.getZ()+.5);

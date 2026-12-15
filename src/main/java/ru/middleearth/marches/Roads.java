@@ -76,6 +76,12 @@ final class Roads {
             if("lotr:middle_earth".equals(r.dimension)&&SettlementAtlas.index().byId().containsKey(id))
                 line.append(name(id));
             else line.append(r.towns.containsKey(id)?r.towns.get(id).name:id);
+            var polity=r.towns.get(id);
+            if(polity!=null){
+                var home=r.nearest(p.getBlockX(),p.getBlockZ());
+                line.append(" · "+Campaign.name(polity.ruler)+(polity.reign>0?" ◆":"")+" · "+
+                    (polity.truceUntil>r.hour?"Перемирие "+(polity.truceUntil-r.hour)+" ч":r.campaign.stance(r,home.ruler,polity.ruler)));
+            }
             line.append("  ·  "+spot.x()+"  "+spot.z()+"  ·  "+id);
             if(known&&active!=null&&active.stops.containsKey(id)&&StaticMap.middleEarth(p.serverLevel()))
                 line.append(Component.literal("  [Путь]").withStyle(s->s.withColor(ChatFormatting.YELLOW)
@@ -86,7 +92,7 @@ final class Roads {
         var links=new ArrayList<String>();
         if(page>1)Collections.addAll(links,"Назад",base+(page-1));
         if(page<pages)Collections.addAll(links,"Далее",base+(page+1));
-        Collections.addAll(links,all?"Моя карта":"Общий атлас",all?"map":"map all","Тракты","roads");
+        Collections.addAll(links,"Совет","council",all?"Моя карта":"Общий атлас",all?"map":"map all","Тракты","roads");
         MarketCommands.row(p,"",links.toArray(String[]::new));
     }
     static void guide(ServerPlayer p,Realm.Citizen c,String id){

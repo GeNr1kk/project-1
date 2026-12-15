@@ -6,8 +6,10 @@ import static ru.middleearth.marches.Realm.*;
 final class WorldEconomy {
     static void advance(Realm r) {
         r.hour++;
+        r.campaign.tick(r);
         r.exchange.expire(r);
         for (Trip trip:List.copyOf(r.trips)) {
+            if(r.campaign.recall(r,trip))continue;
             if(!trip.riskResolved && trip.progress(r.hour)>=0.5 && (trip.kind==Passage.ROAD || trip.kind==Passage.RIVER)) {
                 trip.riskResolved=true;
                 Town target=r.towns.get(trip.to);
@@ -42,7 +44,7 @@ final class WorldEconomy {
         }
         if(r.hour==1) {
             Town a=r.towns.get("shire"), b=r.towns.get("bree");
-            if(a.get(Good.GRAIN)>=8 && b.treasury>=8*b.quote(Good.GRAIN,0,false,r.hour))
+            if(r.relations(a.ruler,b.ruler)>-50 && a.get(Good.GRAIN)>=8 && b.treasury>=8*b.quote(Good.GRAIN,0,false,r.hour))
                 dispatch(r,a,b,Good.GRAIN,8,Passage.ROAD,"",null);
         }
         if(r.hour%24==0){
@@ -197,14 +199,16 @@ final class WorldEconomy {
         Stock stock=plot==null?from:plot;
         require(stock.get(g)>=n,"Недостаточно груза в месте отправления.");
         require(to.treasury>=price*n,"У получателя нет денег для заказа.");
-        int toll=to.tax+(kind==Passage.RIVER?2:1);
+        int toll=Campaign.toll(r,from,to,kind);
         if(!owner.isEmpty()) {
             require(r.citizen(owner).coins>=toll,"Нечем оплатить возницу и пошлину.");
             require(r.trips.stream().filter(j->owner.equals(j.owner)).count()<3,"У вас уже три рейса в пути.");
         }
         Trip j=new Trip();
         j.id=++r.serial; j.from=from.id; j.to=to.id; j.kind=kind; j.owner=owner;
-        j.good=g; j.load=n; j.price=price; j.paid=price*n; j.faction=from.ruler;
+        j.good=g; j.load=n; j.price=price; j.paid=price*n; j.faction=from.ruler; j.destinationPower=to.ruler; j.fromReign=from.reign;j.toReign=to.reign;
+        j.toll=owner.isEmpty()?0:toll;
+        if(plot!=null&&!owner.isEmpty()&&r.citizen(owner).plots.contains(plot))j.source=new Place(plot.x,plot.y,plot.z);
         j.driver=List.of("Хальфред","Мирта","Орри","Теодор").get(j.id%4);
         int delay=kind==Passage.ROAD && (from.floodUntil>r.hour || to.floodUntil>r.hour)?6:0;
         var path=kind==Passage.ROAD&&RoadNet.active!=null&&"lotr:middle_earth".equals(r.dimension)
@@ -275,7 +279,7 @@ final class WorldEconomy {
         }
         if(j.kind==Passage.ARMY) {
             boolean win=j.guards+j.load/4>b.guards+b.localSupport;
-            if(win) { b.ruler=j.faction; b.guards=Math.max(1,j.guards-b.guards/2); b.tax=b.tax%4+1; b.unrest+=3; }
+            if(win) { r.campaign.capture(r,b,j.faction); b.guards=Math.max(1,j.guards-b.guards/2); }
             else { a.guards+=Math.max(0,j.guards-b.guards/2); b.guards=Math.max(1,b.guards-j.guards/2); }
             b.localSupport=0; b.truceUntil=r.hour+72; a.truceUntil=b.truceUntil;
             r.report(b.name+(win?" переходит под власть "+j.faction: " удержало рубеж")+". Перемирие на три дня.");
@@ -283,6 +287,7 @@ final class WorldEconomy {
         }
         a.guards+=j.guards;
         if(!a.ruler.equals(b.ruler)) r.diplomacy.compute(r.key(a.ruler,b.ruler),(key,old)->Math.min(80,(old==null?20:old)+1));
+        if(!j.owner.isEmpty())r.campaign.record(r,"№"+j.id+" · "+a.name+" → "+b.name+" · доставлено "+j.load+" ед.");
         int before=b.get(j.good);
         b.add(j.good,j.load);
         b.lastDelivery=new Delivery(j.id,a.id,j.good,j.load,before,b.get(j.good),r.hour);
@@ -341,13 +346,13 @@ final class WorldEconomy {
     static void muster(Realm r,Town from,Town to,boolean relief) {
         require(from!=to && from.guards>=4,"В гарнизоне мало людей.");
         require(relief?r.relations(from.ruler,to.ruler)>0:r.relations(from.ruler,to.ruler)<0,"Дипломатия препятствует походу.");
-        require(relief || to.truceUntil<=r.hour && from.truceUntil<=r.hour,"Действует перемирие.");
+        require(relief || r.campaign.remaining(r,from.ruler,to.ruler)==0&&to.truceUntil<=r.hour && from.truceUntil<=r.hour,"Действует перемирие.");
         require(r.trips.stream().noneMatch(j->j.to.equals(to.id)&&j.kind==(relief?Passage.RELIEF:Passage.ARMY)),"Отряд уже в пути.");
         int soldiers=relief?Math.max(2,from.guards/3):from.guards-2;
         require(from.get(Good.BREAD)>=soldiers,"Походу не хватает хлеба.");
         Trip j=new Trip(); j.id=++r.serial; j.kind=relief?Passage.RELIEF:Passage.ARMY;
         j.guards=soldiers; j.load=soldiers; j.good=Good.BREAD; j.start=r.hour; j.end=r.hour+(relief?4:8);
-        j.from=from.id; j.to=to.id; j.faction=from.ruler; j.driver=relief?"Вестник":"Капитан";
+        j.from=from.id; j.to=to.id; j.faction=from.ruler; j.destinationPower=to.ruler; j.fromReign=from.reign;j.toReign=to.reign; j.driver=relief?"Вестник":"Капитан";
         if(from.mounts>0) { from.mounts--; j.end-=2; }
         from.guards-=soldiers; from.add(Good.BREAD,-soldiers); r.trips.add(j);
         r.report(from.name+" отправляет "+soldiers+" бойцов к "+to.name+".");

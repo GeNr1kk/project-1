@@ -3,6 +3,7 @@ package ru.middleearth.marches;
 import java.util.*;
 
 final class Realm {
+    Campaign campaign=new Campaign();
     Map<Long,RoadCycle.Stop> encounters=new HashMap<>();
     Set<String> roadwork=new HashSet<>();
     Map<String,Long> signposts=new HashMap<>();
@@ -91,6 +92,8 @@ final class Realm {
     }
     static class Town extends Stock {
         String id, name, culture, ruler;
+        int reign,guildClosedUntil;
+        long settleUntil;
         int civicGuard, publicGrain, lastLevy, levyDay=-1;
         int x,z, guards=8, treasury=600, projects, built, garrisonBonus, tax=1, housing=6;
         int floodUntil, fairUntil, harvest=0, mine, unrest, truceUntil, beaconUntil, localSupport;
@@ -198,6 +201,8 @@ final class Realm {
         Terms terms;
     }
     static class Citizen {
+        Campaign.Writ writ;
+        int nextWrit;
         int errandXp(int base){
             return history.xp(Chronicle.Source.ERRAND,base+hero.paths.points(Paths.Effect.ERRAND));
         }
@@ -268,6 +273,9 @@ final class Realm {
 
     enum Passage { ROAD, RIVER, ARMY, RELIEF }
     static class Trip {
+        String destinationPower="";
+        Place source;
+        int fromReign,toReign,toll;
         boolean fortSupply, northTrade, riverTrade, fishRoad, westTrade;
         int id,start,end,load,guards,price,paid,leg;
         String from,to,owner="",driver,escort="", faction="";

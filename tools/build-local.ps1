@@ -31,10 +31,10 @@ function Compile-Sources($src, $dest, $cp) {
     if ($LASTEXITCODE) { throw 'Java compilation failed' }
 }
 Compile-Sources 'src/main/java' $out $classpath
-& "$Jdk/bin/jar.exe" --create --file build/libs/middle-earth-marches-0.12.5.jar -C $out . -C src/main/resources .
+& "$Jdk/bin/jar.exe" --create --file build/libs/middle-earth-marches-0.13.0.jar -C $out . -C src/main/resources .
 if ($LASTEXITCODE) { throw 'JAR packaging failed' }
 if (!$WithoutAtlas -and (Test-Path 'build/atlas/marches/atlas/manifest.tsv')) {
-    & "$Jdk/bin/jar.exe" --update --file build/libs/middle-earth-marches-0.12.5.jar -C build/atlas marches
+    & "$Jdk/bin/jar.exe" --update --file build/libs/middle-earth-marches-0.13.0.jar -C build/atlas marches
     if ($LASTEXITCODE) { throw 'City snapshot packaging failed' }
 }
 if (Test-Path 'src/test/java/ru/middleearth/marches/EconomyTest.java') {

@@ -641,6 +641,7 @@ public final class EconomyTest {
         PostTest.run();
         RoadNetTest.run();
         RoadCycleTest.run();
+        CampaignTest.run();
         chronicle();
         lords();
         firstSteps();
