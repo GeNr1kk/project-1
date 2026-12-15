@@ -61,6 +61,7 @@ public final class Marches {
         NeoForge.EVENT_BUS.addListener(Marches::registerCity);
         NeoForge.EVENT_BUS.addListener(Marches::interact);
         NeoForge.EVENT_BUS.addListener(Watch::protect);
+        NeoForge.EVENT_BUS.addListener(Watch::target);
         NeoForge.EVENT_BUS.addListener(Marches::fight);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,HeroProgress::slain);
         NeoForge.EVENT_BUS.addListener(HeroProgress::respawn);
@@ -110,6 +111,7 @@ public final class Marches {
     }
     private static void tick(ServerTickEvent.Post e) {
         MinecraftServer s=e.getServer();
+        if(s.getTickCount()%5==0)Watch.tick(s);
         if(s.getTickCount()%20!=0) return;
         long begin=LoadProfile.now();
         Ledger d=ledger(s); Realm r=d.realm;

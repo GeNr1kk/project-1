@@ -421,10 +421,10 @@ final class BookMenu extends ChestMenu {
         if(home.external)entry("Совет деревни","Дозор",()->{
             int present=Watch.present(p.serverLevel(),home);
             page("Сельский дозор",p.serverLevel().getGameTime()<home.settleUntil?
-                "Первые 40 секунд жители под защитой совета. Затем каждый страж на посту уменьшает урон от существ на 15%.":"Каждый страж на посту уменьшает урон жителям от нападений существ на 15%. Совет оплачивает до четырёх постов.",
+                "Первые 40 секунд жители под защитой совета. Затем каждый страж на посту уменьшает урон от существ на 15%.":"Дозор обходит улицы, перехватывает нападающих и возвращается. Каждый страж снижает урон жителям на 15%.",
                 "Жители рядом   "+Watch.people(p.serverLevel(),home)+" / "+home.visitors.size(),
-                "На посту   "+present+" / "+Watch.posts(home)+"   ·   защита "+15*present+"%",
-                "Казна   "+home.treasury+"   ·   наём 60","Решение принимает основатель");
+                "В строю   "+present+" / "+Watch.posts(home)+"   ·   защита "+15*present+"%",
+                "Казна   "+home.treasury+"   ·   наём 60","По тревоге   "+Watch.responding(p.serverLevel(),home));
             if(home.id.equals(c.founded))action(18,"Нанять",()->{at(home);require(home.id.equals(c.founded),"Сменился основатель.");Domain.govern(r,c,"guard",0);message="Дозор назначен";});
             action(19,"Обновить",()->{});
         });

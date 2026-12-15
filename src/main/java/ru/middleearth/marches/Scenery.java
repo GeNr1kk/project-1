@@ -541,9 +541,9 @@ final class Scenery {
                 if(e.isCustomNameVisible()!=show)e.setCustomNameVisible(show);
             }
             if(e instanceof Mob mob) {
-                if(a.key.startsWith("mar_watch_")){
-                    mob.setNoAi(true);
-                    if(mob.blockPosition().distSqr(at)>1)mob.teleportTo(at.getX()+.5,at.getY(),at.getZ()+.5);
+                if(a.key.startsWith("mar_watch_")||a.key.startsWith("mar_guard_")
+                    ||(a.key.startsWith("mar_street_")&&a.name.startsWith("Дозор · "))){
+                    Watch.enlist(mob,town,at,a.key.hashCode());
                     continue;
                 }
                 if(quay){
