@@ -4,6 +4,7 @@ import java.util.*;
 
 final class Realm {
     Campaign campaign=new Campaign();
+    Rings rings=new Rings();
     Map<Long,RoadCycle.Stop> encounters=new HashMap<>();
     Set<String> roadwork=new HashSet<>();
     Map<String,Long> signposts=new HashMap<>();
@@ -202,6 +203,7 @@ final class Realm {
     }
     static class Citizen {
         Campaign.Writ writ;
+        Rings.Journal rings=new Rings.Journal();
         int nextWrit;
         int errandXp(int base){
             return history.xp(Chronicle.Source.ERRAND,base+hero.paths.points(Paths.Effect.ERRAND));

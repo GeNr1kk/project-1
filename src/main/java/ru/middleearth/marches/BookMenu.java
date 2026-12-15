@@ -1,6 +1,7 @@
 package ru.middleearth.marches;
 
 import java.util.*;
+import static net.minecraft.world.effect.MobEffects.*;
 import net.minecraft.core.*;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
@@ -166,7 +167,7 @@ final class BookMenu extends ChestMenu {
         }
         switch(tab){
             case 0 -> stories();
-            case 1 -> {if(service==1)postOffice();else if(service==2)coaches();else if(service==3)council();else if(banking)accounts();else board();}
+            case 1 -> {if(service==1)postOffice();else if(service==2)coaches();else if(service==3)council();else if(service==4)rings();else if(banking)accounts();else board();}
             case 2 -> projects();
             case 3 -> archive();
         }
@@ -183,6 +184,7 @@ final class BookMenu extends ChestMenu {
         field(32,(local==null?"В пути":local.name)+"   ·   "+c.coins+" серебра");
         field(33,(start/7+1)+"  /  "+((entries.size()+6)/7));
         entries.get(index).render.run();
+        if(service==4&&tab==1)field(36,""+((index+1)*10000+c.rings.corruption*10+(index<3?c.rings.page(Rings.Legend.values()[index]).scraps:3)));
         field(34,message);
     }
     private void stories(){
@@ -197,6 +199,10 @@ final class BookMenu extends ChestMenu {
         entry("Пропавший обоз",status,()->story(j));
         entry("Хлеб для путников",c.firstPaid?"Завершено":c.firstTown.isEmpty()?"Поручение":"Доставка",this::bread);
         entry("Старое обещание",c.history.fulfilled?"Исполнено":"Прошлое",this::promise);
+        entry("Кольца власти",c.rings.complete()+" / 3",()->{
+            page("Древности","В пыли дорог остались три разорванные карты. Каждая хранит имена, которые кто-то хотел забыть.","Начало поисков","Бри · Синие горы · Переправа","/marches rings","Выберите рукопись");
+            action(18,"Открыть",()->{service=4;tab=1;index=0;});
+        });
         for(Task task:Task.values()){
             int n=pages.tasks.getOrDefault(task,-1);
             entry(task.title,pages.paid.contains(task)?"Завершено":n<0?"Личное":n+" / "+task.goal,()->{
@@ -389,6 +395,122 @@ final class BookMenu extends ChestMenu {
             entry("Письмо",s.substring(0,split),()->page("Архив",s.substring(split+1),s.substring(0,split),"","","Хранятся последние 32 письма"));
         }
         for(String s:box.receipts)entry("Квитанция",s.split(" · ")[0],()->page("Книга квитанций",s,"","","","Хранятся последние 32 записи"));
+    }
+    static void guide(ServerPlayer p,Realm r,Citizen c){
+        if(p.containerMenu!=p.inventoryMenu||!MarketCommands.here(p,r))return;
+        var k=c.rings.tracking;
+        var t=r.towns.get(k.town);
+        if(t==null)return;
+        int n=c.rings.page(k).stage(),x=k.x(t,n),z=k.z(t,n);
+        int d=(int)Math.ceil(Math.hypot(p.getBlockX()-x,p.getBlockZ()-z));
+        if(d<40){
+            int y=k.y(n);
+            p.serverLevel().sendParticles(p,ParticleTypes.END_ROD,true,x+.5,y+1,z+.5,16,.25,.8,.25,.01);
+            if(n>=3&&d<22){
+                for(int i=0;i<16;i++){
+                    double angle=i*Math.PI/8;
+                    p.serverLevel().sendParticles(p,ParticleTypes.ENCHANT,true,x+.5+Math.cos(angle),y+.1,z+.5+Math.sin(angle),1,0,.15,0,.04);
+                }
+            }
+        }
+        p.displayClientMessage(Component.literal(k.title+"   ·   X "+x+"   Y "+k.y(n)+"   Z "+z+"   ·   "+d+" м"+(d<=6?"   /marches rings":"")),true);
+    }
+    private void rings(){
+        var j=c.rings;
+        for(var k:Rings.Legend.values())entry(k.title,j.page(k).status(),()->legend(k));
+        entry("Свод реликвий",r.rings.collection.size()+" / 3",()->{
+            page("Архив хранителей","Оригинал остаётся в своде мира. Первый хранитель владеет им, другие читают оттиск. Восстановление требует два золотых слитка и аметист.",
+                "Открыто ключей   "+j.pages.values().stream().filter(v->v.key).count()+" / 3",
+                "Принято решений   "+j.complete()+" / 3","Порча   "+j.corruption+" / 100","Тёмная сила прибавляет 5 порчи");
+        });
+        entry("Свиток Совета",j.ending?"Записано":j.complete()+" / 3",()->{
+            page("Три свидетельства",j.ending?j.verdict:"Соберите показания трёх хранителей. Совет примет свиток с любой клятвой. После записи очиститься можно, изменить прошлое нельзя.",
+                j.ending?"Свиток передан":"Решения   "+j.complete()+" / 3","Порча   "+j.corruption+" / 100","Свет и Тьма","Решение останется в летописи");
+            if(j.complete()==3&&!j.ending)action(18,"Передать",()->{Rings.finish(c);reward(100);});
+        });
+        for(var k:Rings.Legend.values()){
+            var item=r.rings.collection.get(k);
+            if(item!=null)entry("След · "+k.title,item.keeper.equals(id)?"Ваше":"Архив",()->page("След экспедиции",k.origin,
+                r.towns.get(k.town).name,"День "+(1+item.hour/24)+"   ·   "+item.hour%24+" ч",
+                "Клятва хранителя   ·   "+switch(item.fate){case NONE->"не дана";case CLEAN->"очищена";case LIGHT->"Свет";case DARK->"Тьма";},
+                item.keeper.equals(id)?"Вы храните оригинал":"Оттиск доступен по ключу"));
+        }
+    }
+    private void checkSite(Rings.Legend k,int stage){
+        require(MarketCommands.here(p,r),"Вернитесь в Средиземье.");
+        Rings.near(k,c.rings.page(k),r.towns.get(k.town),p.getBlockX(),p.getBlockZ(),stage);
+        require(Math.abs(k.y(stage)-p.getBlockY())<=4,"Найдите нужную высоту на карте.");
+    }
+    private void legend(Rings.Legend k){
+        var j=c.rings;var a=j.page(k);var t=r.towns.get(k.town);
+        if(t==null){page("Архив","Поселение пока не открыто.","","","","");return;}
+        int n=a.stage();
+        var item=r.rings.collection.get(k);
+        String pos="X "+k.x(t,n)+"   ·   Y "+k.y(n)+"   ·   Z "+k.z(t,n);
+        if(!a.restored){
+            action(20,j.tracking==k?"Снять метку":"Метка",()->j.tracking=j.tracking==k?null:k);
+            if(n<3){
+                page("Обрывок "+(n+1)+" из 3   ·   "+k.language,k.rumor,t.name,pos,
+                    "Карта   "+n+" / 3","Осмотрите поверхность в радиусе 6 м");
+                action(18,"Осмотреть",()->{checkSite(k,n);Rings.search(c,k,n);message="Обрывок вшит в карту";});
+            }else if(!a.study){
+                page("Тайная библиотека","Листы совпали по разрывам. Под картой проступила печать читального зала. На месте перепишите словарь писца.",
+                    t.name,pos,k.language,"Изучение снижает порчу на 3");
+                action(18,"Изучить",()->{checkSite(k,n);Rings.study(c,k);});
+            }else if(!a.key){
+                int step=a.letters;
+                page("Надпись   ·   "+k.language,k.riddle,k.gloss,"Верных знаков   "+step+" / 3",pos,"Выберите слова в порядке событий");
+                for(int i=0;i<3;i++){
+                    int v=i;
+                    action(18+i,k.words[i],()->{
+                        checkSite(k,n);
+                        message=Rings.rune(c,k,v,step)?a.key?"Ключ найден":"Знак принят":"Ошибка. Начните заново.";
+                    });
+                }
+            }else{
+                boolean first=item==null;
+                page("Ключ   ·   "+k.language,first?"Печать поддалась. В тайнике лежит сломанный обод. Восстановите его, чтобы узнать историю мастера.":k.origin,
+                    "Тайник   ·   "+t.name,pos,first?"Золотой слиток × 2   ·   Осколок аметиста × 1":"Оригинал в своде. Оттиск бесплатен.","Ключ останется в вашей книге");
+                action(18,first?"Восстановить":"Оттиск",()->{
+                    checkSite(k,n);
+                    r.rings.restore(r,id,k,first,()->{
+                        require(MarketCommands.count(p,Items.GOLD_INGOT)>=2&&MarketCommands.count(p,Items.AMETHYST_SHARD)>=1,"Нужны два слитка золота и осколок аметиста.");
+                        MarketCommands.remove(p,Items.GOLD_INGOT,2);
+                        MarketCommands.remove(p,Items.AMETHYST_SHARD,1);
+                    });
+                    message=first?"Реликвия в своде":"Оттиск переписан";
+                });
+            }
+            return;
+        }
+        String copy=item.keeper.equals(id)?"Оригинал":"Оттиск";
+        if(a.path==Rings.Path.NONE){
+            page(copy+"   ·   "+k.language,k.origin,"Открыть имена или скрыть их?",
+                "Свет   ·   "+k.light+"   /   Тьма   ·   "+k.shadow,"Доверие +4 или −5   ·   Порча −5 или +25","Очистить тёмную клятву можно у тайника");
+            action(18,"Свет",()->r.rings.oath(r,id,k,Rings.Path.LIGHT));
+            action(19,"Тьма",()->r.rings.oath(r,id,k,Rings.Path.DARK));
+            return;
+        }
+        boolean dark=a.path==Rings.Path.DARK;
+        long wait=Math.max(0,j.ready-time(p));
+        page(copy+"   ·   "+a.status(),dark?"Имена скрыты. Каждое призывание добавляет 5 порчи. С 50 порчи вместе с силой приходит голод.":"Имена сохранены. Клятва даёт силу путнику. Все три реликвии восстанавливаются одновременно.",
+            dark?k.shadow:k.light,"Порча   "+j.corruption+" / 100   ·   Доверие "+c.trust.getOrDefault(t.id,0),
+            wait>0?"До призыва   "+((wait+19)/20)+" с":dark?"Очищение у тайника   ·   20 серебра":"Клятва готова",dark?pos:"Новая сила через 120 секунд");
+        action(18,"Призвать",()->{
+            Rings.invoke(c,k,time(p));
+            var power=switch(k){
+                case ROAD->dark?INVISIBILITY:MOVEMENT_SPEED;
+                case DEEP->dark?NIGHT_VISION:DIG_SPEED;
+                case TIDE->dark?JUMP:WATER_BREATHING;
+            };
+            p.addEffect(new net.minecraft.world.effect.MobEffectInstance(power,dark?1200:900,dark?1:0));
+            if(dark&&j.corruption>=50)p.addEffect(new net.minecraft.world.effect.MobEffectInstance(HUNGER,300,0));
+            message="Клятва отозвалась";
+        });
+        if(dark){
+            action(19,"Очистить",()->{checkSite(k,4);r.rings.oath(r,id,k,Rings.Path.CLEAN);if(j.tracking==k)j.tracking=null;});
+            action(20,j.tracking==k?"Снять метку":"Метка",()->j.tracking=j.tracking==k?null:k);
+        }
     }
     private void council(){
         var home=nearby();

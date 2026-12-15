@@ -95,6 +95,29 @@ public final class BookScreen extends Screen {
         a.line(x-w,y,x+w,y,1,0x998e7052);
         a.star(x,y,7,RED);a.star(x-w,y,4,RED);a.star(x+w,y,4,RED);
     }
+    private void seal(AstralCanvas a,int code){
+        int story=code/10000-1,shade=code%10000/10,found=code%10;
+        int jewel=switch(story){case 0->0xffb2ded2;case 1->0xffe2b27b;case 2->0xff97bde1;default->GOLD;};
+        a.disk(926,191,49,0xff16131a,0x00050406);
+        a.disk(926,191,38,0xff0a0c14,0xee231922);
+        a.orbit(926,191,36,36,1,0xff916740);
+        a.orbit(926,191,28,28,3,0xffbf8843);
+        a.orbit(926,191,26,26,1,0xffffdf9d);
+        for(int i=0;i<24;i++){
+            double angle=Math.PI*i/12;
+            float x=(float)Math.cos(angle),y=(float)Math.sin(angle);
+            a.line(926+30*x,191+30*y,926+34*x,191+34*y,1.8f,i*100<24*shade?0xffe24736:GOLD);
+        }
+        for(int i=0;i<3;i++){
+            int x=926+(i-1)*13;
+            a.star(x,191,i==1?13:6,i<found?jewel:0xff715947);
+        }
+        for(int side:new int[]{-1,1}){
+            a.line(926+side*40,191,926+side*122,191,1,GOLD);
+            for(int n=0;n<3;n++)a.star(926+side*(54+26*n),191,7-n,iColor(found,n,jewel));
+        }
+    }
+    private int iColor(int found,int n,int jewel){return n<found?jewel:0xff725335;}
     @Override public void render(GuiGraphics g,int mx,int my,float delta){
         int hover=hit(mx,my),tab=num(23),chosen=num(24);
         g.fill(0,0,width,height,0xff07070b);
@@ -108,6 +131,7 @@ public final class BookScreen extends Screen {
         }
         a.disk(1207,62,19,0xff70212d,0xff260e14);
         a.line(1200,55,1214,69,2,CREAM);a.line(1200,69,1214,55,2,CREAM);
+        if(num(36)>0)seal(a,num(36));
         rule(a,355,174,173);rule(a,355,572,168);
         rule(a,926,360,184);rule(a,926,442,184);
         for(int i=0;i<7;i++){
