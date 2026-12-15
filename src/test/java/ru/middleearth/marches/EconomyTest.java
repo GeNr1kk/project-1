@@ -67,6 +67,7 @@ public final class EconomyTest {
     }
     static void paths(){
         destinyMap();
+        SkillIconTest.run();
         var h=JSON.fromJson("{\"level\":2,\"skills\":8}",Hero.class);
         check(h.paths!=null&&h.paths.available(0)&&!h.paths.available(8),"0.8 migration");
         check(!h.paths.buy(h,-1,true)&&!h.paths.buy(h,360,true),"paths bounds");

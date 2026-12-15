@@ -1,0 +1,360 @@
+muster	horn
+grip	fist
+tempo	drum@54,58,82 hoof@32,31,52
+arc	arc
+vanguard	flag@58,44,90 helm@33,66,60
+mark	horse
+gallop	mist@33,51,77 hoof@61,49,82,-25
+eored	banner horse@50,49,45
+marshal	laurel helm@50,52,75 crown@51,21,58
+watch	lantern
+stone	stone
+heart	heart
+rampart	wall
+mail	mail
+wall	shield@27,49,55 shield@73,49,55 shield@50,54,72
+endure	hour
+citadel	tower shield@63,64,60
+tower	rays castle@50,55,81 crown@50,22,48
+road	road
+stride	boot
+ear	ear
+landing	quill
+news	letter@50,57,89,19 bird@57,32,65
+wind	wind
+lore	oak
+stars	night camp@49,67,69
+north	hills north@51,34,54 pine@27,66,47
+apprentice	hammer
+chisel	chisel
+ford	river@50,72,92 stone@47,39,78
+scale	caliper
+wells	well
+granite	ore
+sunken	pillar@32,40,68 pillar@67,42,72 wave@50,70,86
+arches	arch
+erebor	anvil gem@49,32,57
+key	key
+feet	boot@45,53,82 feather@66,30,57
+patience	candle
+leaf	leaf@51,44,77,55 mist@46,68,72
+click	lock flash
+shadow	hood
+fingers	glove
+moon	eclipse
+barrel	barrel@49,44,89 river@50,77,72
+stall	tent
+voice	lips
+terms	scale
+return	path
+tally	ledger
+handshake	hand@42,53,91,51 hand@65,49,-67,-61
+promise	scrollend
+caravan	wagon
+dale	laurel bag@50,53,73 coin@50,62,36
+duelist_0	blade
+duelist_1	wing@63,43,79 boot@38,57,71
+duelist_2	blade@48,51,-95 blade@52,51,95
+duelist_3	ruler@50,52,-97 blade@47,46,88
+duelist_4	curves
+duelist_5	blade@48,51,98,45 star@73,39,49
+duelist_6	wind@44,57,98 heart@67,31,51
+duelist_7	hourhand
+duelist_8	rays blade@50,49,104,45
+captain_0	flag
+captain_1	drum
+captain_2	banner
+captain_3	bricks boot@50,41,75
+captain_4	wheel arc@48,37,92,-22
+captain_5	flash horn@47,58,88,26
+captain_6	house shield@34,64,56
+captain_7	horse@36,46,76 horse@65,50,-76
+captain_8	rays banner@50,51,88 sun@50,47,41
+bastion_0	block
+bastion_1	gate
+bastion_2	pin@35,41,78 pin@58,61,80
+bastion_3	fence
+bastion_4	wall@50,62,98 tower@50,39,68
+bastion_5	tower
+bastion_6	wall@50,39,78 wall@50,65,94
+bastion_7	castle
+bastion_8	castle@52,45,95 root@50,70,69
+sentinel_0	sun@50,34,80 bell@48,58,76
+sentinel_1	wing@44,39,91 bell@60,59,65
+sentinel_2	columnfire flame@50,25,57
+sentinel_3	moon@38,33,67 candle@56,56,87
+sentinel_4	ladder
+sentinel_5	rays lantern@50,53,83
+sentinel_6	stairs
+sentinel_7	owl moon@68,23,45
+sentinel_8	sun
+scout_0	tracks
+scout_1	river@50,65,97 leaf@46,35,71
+scout_2	hills@46,57,105 boot@56,38,67
+scout_3	root
+scout_4	sun@50,43,79 hills@50,61,97
+scout_5	stag
+scout_6	paw
+scout_7	compass
+scout_8	hooded@46,49,95 post@77,53,59
+herald_0	sign
+herald_1	letter@57,57,87 road@25,42,50,17
+herald_2	ear@38,50,85 lips@68,59,57
+herald_3	cup
+herald_4	cairn
+herald_5	portal
+herald_6	tome hour@64,47,54
+herald_7	lips@39,56,77 star@68,36,54
+herald_8	wing@60,39,81 horn@43,55,83
+mason_0	ruler
+mason_1	plumb
+mason_2	scaffold
+mason_3	stone@35,46,72 stone@66,58,61,26
+mason_4	keystone
+mason_5	bridge
+mason_6	pillar@30,51,76 pillar@70,51,76 roof@50,31,85
+mason_7	map caliper@49,52,78
+mason_8	temple
+miner_0	shard
+miner_1	pick@42,49,91 lantern@68,56,59
+miner_2	lungs
+miner_3	pit wave@50,53,73
+miner_4	pick
+miner_5	fish@47,33,80,4 bar@49,61,82
+miner_6	drop hills@50,57,54
+miner_7	marble
+miner_8	gem heart@50,39,47
+shade_0	saddle
+shade_1	mask
+shade_2	roof
+shade_3	cat
+shade_4	house@29,45,64 house@72,46,68 road@49,69,53
+shade_5	mist
+shade_6	tracks@32,56,72 quill@61,47,85
+shade_7	moon@44,40,85 wind@54,63,78
+shade_8	eye@50,49,99 mist@50,51,104,-19
+keeper_0	key@47,47,95,-90 ring@63,68,48
+keeper_1	hinge
+keeper_2	wax
+keeper_3	ear@41,51,87 key@66,56,57,42
+keeper_4	hand key@58,52,60
+keeper_5	door@49,48,94 path@50,59,60
+keeper_6	drawer
+keeper_7	ledger@41,53,86,-22 lock@69,56,61
+keeper_8	gate@50,46,99 key@56,60,76
+broker_0	palm coin@51,33,60
+broker_1	scroll quill@64,50,80
+broker_2	tent@46,61,77 ear@61,32,62
+broker_3	scale@44,49,91 stack@71,60,59
+broker_4	rings
+broker_5	hour@58,47,79 cup@34,66,58
+broker_6	scale@50,47,91 coin@20,56,40 coin@80,56,40
+broker_7	scrollend@45,48,97 quill@69,55,74
+broker_8	scroll crown@50,26,72
+factor_0	anchor
+factor_1	cart@42,43,85 bag@62,59,78
+factor_2	wheat
+factor_3	wheel@39,51,82 boot@67,53,66
+factor_4	tent@48,52,101 flag@65,22,54
+factor_5	house cup@55,59,58
+factor_6	path@51,34,81 wagon@46,64,80
+factor_7	scroll@35,46,68,-20 scroll@62,56,74,13
+factor_8	sun@59,34,83 road@47,62,79,-38
+escort_0	helm coin@68,58,51
+escort_1	road@39,56,90 shield@65,40,66
+escort_2	palm@52,56,101 crown@47,29,69
+agent_0	bag mask@50,53,65
+agent_1	chain
+agent_2	vow
+tracker_0	paw feather@61,46,68
+tracker_1	tracks@38,57,86 pine@68,43,63
+tracker_2	pine@33,47,75 ear@64,55,70
+warden_0	post
+warden_1	pass
+warden_2	wolf
+engineer_0	bricks@45,60,91 bend@53,40,88
+engineer_1	pit@50,66,91 pillar@49,39,73
+engineer_2	hammer@67,36,70 tower@41,56,72
+smith_0	anvil@49,67,80 hammer@54,31,78
+smith_1	flame bar@50,65,90
+smith_2	lyre@35,45,71 anvil@60,63,74
+honour_0	spearhead ribbon@53,47,72
+honour_1	spark
+honour_2	fist@35,55,84,26 curves@70,41,69,8
+honour_3	storm
+honour_4	spur
+honour_5	hoof@35,47,72,-24 hoof@66,59,-62,21
+honour_6	helm plume@54,27,88
+honour_7	sun@47,32,72 flag@50,57,84
+honour_8	horse crown@55,20,63
+oath_0	crystal
+oath_1	tower@59,40,69 stairs@42,59,78
+oath_2	clasp
+oath_3	tower@45,51,79 horn@58,48,86
+oath_4	pillar@36,49,78 bricks@60,62,71
+oath_5	disc wall@50,51,71
+oath_6	spearhead@50,44,81 root@50,70,68
+oath_7	gate@41,46,82 lock@64,60,64
+oath_8	hills@50,59,100 frost@48,29,59
+wild_0	bridge@52,40,93 river@50,68,91
+wild_1	wolf@58,41,80 tracks@30,64,60
+wild_2	cairn@38,62,68 eye@59,29,69,-18
+wild_3	fox
+wild_4	hills@54,40,83 boat@50,66,81
+wild_5	pine@32,37,69 hills@59,63,75
+wild_6	bird@53,44,98 fish@44,70,56
+wild_7	rain road@50,52,90
+wild_8	compass@43,43,88 scroll@68,61,56,13
+guild_0	wax@57,57,76 hammer@36,31,72
+guild_1	crossing
+guild_2	scaffold@45,52,80 plumb@62,40,69
+guild_3	stone@60,56,77 hammer@41,35,79
+guild_4	wave@50,56,91 chisel@45,40,81
+guild_5	palm@48,58,89 gem@48,41,56
+guild_6	scaffold@48,49,91 block@50,61,56
+guild_7	caliper@48,42,85 anvil@50,63,70
+guild_8	laurel block@51,50,69
+veil_0	shutter
+veil_1	wind@42,46,89 drop@67,53,61
+veil_2	window eye@54,49,76
+veil_3	roof@52,65,90 cat@47,39,70
+veil_4	lips@50,43,97 key@57,58,73,-33
+veil_5	rope
+veil_6	box@50,54,100 coin@53,68,50
+veil_7	night letter@50,64,79
+veil_8	moon@43,48,90 hand@57,57,71
+exchange_0	letter@36,40,64,-36 stack@66,60,66
+exchange_1	house@31,43,66 stairs@56,54,78
+exchange_2	bell@61,37,78 post@33,59,68
+exchange_3	house scale@50,56,80
+exchange_4	coin north@50,48,58
+exchange_5	book
+exchange_6	wheel@45,46,94 path@57,58,75
+exchange_7	knot heart@44,42,57
+exchange_8	stack crown@50,21,68
+tempo2_0	wind@52,59,86 hour@40,44,72
+tempo2_1	boot@62,42,81 mist@35,66,68
+tempo2_2	chess
+tempo2_3	hour@43,49,95 blade@64,52,74
+tempo2_4	hourhand@51,51,99 curves@51,55,97
+tempo2_5	laurel blade@52,50,87
+host_0	ribbon
+host_1	horn@55,54,93 flag@32,36,65
+host_2	fence@63,37,63 shield@37,57,82
+host_3	horse@37,51,84 wing@66,47,70
+host_4	mail@44,50,91 ribbon@59,45,68
+host_5	sun@51,39,83 banner@49,58,78
+keep_0	stone@48,52,99 heart@50,45,62
+keep_1	eye@52,55,96 moon@47,33,78
+keep_2	block chain@50,49,79
+keep_3	tower@50,54,86 crown@50,26,77
+keep_4	bricks@53,61,96 root@47,33,71
+keep_5	gate@50,50,95 wall@50,68,92
+beacon_0	torch
+beacon_1	chain@51,55,98 flame@48,38,64
+beacon_2	hills eye@45,39,72
+beacon_3	hills@47,37,80 road@53,63,68,27
+beacon_4	bell flash
+beacon_5	sun@60,36,75 boot@40,58,72
+hawk_0	pass@46,48,90 tracks@63,53,77
+hawk_1	fern
+hawk_2	mirror
+hawk_3	boot@40,36,71 cairn@53,66,76
+hawk_4	feather
+hawk_5	hills@52,64,81 wing@42,33,83
+envoy_0	scrolltie
+envoy_1	letter@57,53,79,-35 wing@32,49,65,-30
+envoy_2	lips@38,42,80 lips@63,60,-72
+envoy_3	horse@56,48,94 saddle@39,65,58
+envoy_4	bird leaf@27,56,50
+envoy_5	horn@50,59,92 crown@47,25,82
+arch_0	arch@50,44,93 key@45,61,62
+arch_1	stone@48,43,80 bricks@53,65,80
+arch_2	bridge@52,54,95 sun@52,29,56
+arch_3	pillar
+arch_4	ladder@50,53,-92 scaffold@48,52,79
+arch_5	arch@50,40,83 temple@50,62,73
+abyss_0	river@48,56,91 ore@47,32,69
+abyss_1	shell pearl@50,52,52
+abyss_2	compass@53,38,73 shard@43,65,74
+abyss_3	arch@48,44,94 river@51,66,96
+abyss_4	crystal@51,49,91 drop@27,64,52
+abyss_5	ore@47,53,96 star@55,43,74
+ghost_0	lantern@39,48,84 moon@65,61,70
+ghost_1	curtain
+ghost_2	roof@47,38,82 drop@64,62,57
+ghost_3	hooded@43,40,79 curves@53,66,86
+ghost_4	stairs@46,47,-91 door@60,44,67
+ghost_5	eclipse mist@50,59,100
+vault_0	iris
+vault_1	drawer@53,57,95 hinge@41,41,76
+vault_2	ear@40,49,88 hourhand@68,50,56
+vault_3	portal@49,44,93 roof@50,28,83
+vault_4	bricks@51,64,78 tome@47,38,77
+vault_5	lockplate
+treaty_0	scale@50,57,89 ear@53,35,62
+treaty_1	ribbon@31,44,69 rings@57,57,80,29
+treaty_2	palm path@48,35,61
+treaty_3	letter@45,50,84 shield@63,55,66
+treaty_4	temple mask@51,51,72
+treaty_5	scrollend@47,53,100 ring@64,49,60
+fleet_0	lantern@37,37,71 anchor@61,57,75,22
+fleet_1	ship@43,46,86 coin@69,60,52
+fleet_2	shell@55,52,98 ear@42,44,73
+fleet_3	wave wind@48,46,76
+fleet_4	map@36,42,66,-17 anchor@62,59,76,-20
+fleet_5	ship@30,48,55 ship@69,47,61 ship@49,62,80
+convoy_0	wagon shield@61,55,64
+convoy_1	crossing bag@49,47,78
+convoy_2	sign@35,42,77,-19 coin@66,61,62
+convoy_3	horse@62,40,67 shield@38,60,81
+convoy_4	camp@49,58,84 moon@63,31,59
+convoy_5	boat@48,66,92 pass@51,35,61
+convoy_6	arch@51,42,79 coin@46,68,65
+convoy_7	cart@47,53,87 wheat@55,30,83
+convoy_8	flag@57,46,99 helm@43,64,73 laurel@54,55,87
+network_0	veil coin@57,65,49
+network_1	coin leaf@60,46,76
+network_2	tent moon@32,34,60
+network_3	sign raven@61,43,71
+network_4	stack mask@49,45,85
+network_5	letter@48,55,-94,19 drop@61,44,49
+network_6	palm@47,55,90 ring@58,36,60
+network_7	crown@51,31,87 eye@51,63,76
+network_8	hood@52,52,90 mask@50,54,67
+night_0	thorn@50,50,97,-37
+night_1	wind@45,54,93 quill@58,44,74
+night_2	reeds@32,55,77 drop@62,48,79
+night_3	fern@32,51,74 flower@60,54,73
+night_4	river@48,72,88 root@49,40,91
+night_5	pass@54,51,89 boot@42,43,64
+night_6	river@51,62,90 paw@50,38,65
+night_7	wing@39,44,89 owl@62,55,75
+night_8	paw@56,49,81 moon@41,52,87
+march_0	stone@48,45,91 post@63,55,69
+march_1	stairs@44,54,89 tracks@60,38,64
+march_2	fence@47,63,84 flag@58,35,76
+march_3	boot@33,44,64 boot@65,59,-76
+march_4	camp frost@55,29,59
+march_5	tower@47,41,76 hills@57,63,84
+march_6	wave@54,63,75 shield@45,44,82
+march_7	shield spark@49,51,67
+march_8	hills@50,62,94 helm@51,35,65
+bridge_0	pillar@51,44,83 river@48,67,89
+bridge_1	block@43,52,85 chisel@61,46,72
+bridge_2	rope@45,45,88 anchor@60,53,74
+bridge_3	stone@34,56,70 stone@64,43,68
+bridge_4	wave@48,60,89 gate@50,37,81
+bridge_5	bridge@51,58,95 ruler@52,36,80,45
+bridge_6	bricks@50,44,97 river@49,63,82
+bridge_7	arch@31,52,63 arch@69,52,63 bridge@50,28,87
+bridge_8	bridge@50,52,101 road@46,63,70
+forge_0	coal@53,55,84 flame@43,41,60
+forge_1	hammer@39,45,83 bell@64,58,68
+forge_2	bar@53,52,95 flame@40,39,62
+forge_3	hammer@44,47,97 spark@70,53,60
+forge_4	furnace
+forge_5	lyre
+forge_6	hammer@51,45,87 wax@36,60,66
+forge_7	blade@48,43,94 curves@52,59,89
+forge_8	rays anvil@51,66,85 flame@50,31,74

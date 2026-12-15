@@ -310,14 +310,12 @@ final class DestinyScreen extends Screen {
         int d=round(121*z);
         RenderSystem.enableBlend();RenderSystem.defaultBlendFunc();
         g.blit(TREE,round(x-d*.5f),round(y-d*.5f),d,d,0,0,640,640,640,640);
-        for(int sheet=0;sheet<6;sheet++){
-            a.begin(sheet);
-            for(int n=0;n<NODES.length;n++)if(visible(n)&&AstralCanvas.painting(n)/9==sheet){
-                int tint=n==hover||n==selected?0xffecdcc5:states[n]==KNOWN?0xffecc394:states[n]==OPEN?0xffc6c3bb:0xff828384;
-                a.icon(n,xx[n],yy[n],NODES[n].r()*z*.765f,tint);
-            }
-            a.end();
+        a.beginIcons(z<1.55f);
+        for(int n=0;n<NODES.length;n++)if(visible(n)){
+            int tint=n==hover||n==selected?0xfff6ede0:states[n]==KNOWN?0xfff2c89d:states[n]==OPEN?0xffd9d7cf:0xff8f8d89;
+            a.icon(n,xx[n],yy[n],NODES[n].r()*z*.79f,tint);
         }
+        a.end();
         float f=fit();
         a.begin();
         for(int i=0;i<6;i++){
@@ -453,7 +451,7 @@ final class DestinyScreen extends Screen {
         a.panel(x,554,space,46,11,canBuy()?GOLD:0xff534839,canBuy()?
             (over(x,554,space,46)?0xff613d26:0xff392418):0xff191718);
         a.end();
-        a.begin(AstralCanvas.painting(n)/9);a.icon(n,x,236,37,0xffe2cfb3);a.end();
+        a.beginIcons(false);a.icon(n,x,236,38,0xfffff6e6);a.end();
         String type=n>=Paths.CONCORD?"Союз":n>=Paths.MASTERY?"Мастерство":n>=Paths.CROWN?"Вершина":
             n>=Paths.HYBRID?"Союз":n<Paths.SPECIAL?"Основа":Paths.ALL.get((n-Paths.SPECIAL)/18).title();
         text(g,type+"  ·  "+DestinyMap.title(n),x,129,space-27,17,GOLD);

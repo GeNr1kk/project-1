@@ -41,6 +41,6 @@ if (Test-Path 'src/test/java/ru/middleearth/marches/EconomyTest.java') {
     New-Item -Type Directory -Force build/tests | Out-Null
     Compile-Sources 'src/test/java' 'build/tests' "$out;$classpath"
     $gson = (Get-ChildItem -Path "$libraries/com/google/code/gson/gson/*/gson-*.jar" | Select-Object -First 1).FullName
-    & "$Jdk/bin/java.exe" -ea -cp "build/tests;$out;$gson" ru.middleearth.marches.EconomyTest
+    & "$Jdk/bin/java.exe" -ea -cp "build/tests;$out;$gson;src/main/resources" ru.middleearth.marches.EconomyTest
     if ($LASTEXITCODE) { throw 'Economy regression failed' }
 }

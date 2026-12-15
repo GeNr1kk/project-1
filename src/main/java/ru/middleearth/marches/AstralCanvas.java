@@ -3,10 +3,6 @@ package ru.middleearth.marches;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.SimpleTexture;
-import net.minecraft.server.packs.resources.ResourceManager;
-import java.io.IOException;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.resources.ResourceLocation;
 import org.joml.Matrix4f;
@@ -17,37 +13,10 @@ final class AstralCanvas {
     private final GuiGraphics g;
     private final Matrix4f matrix;
     private BufferBuilder out;
-    private static final ResourceLocation[] SHEETS=java.util.stream.Stream
-        .of("rohan","gondor","ranger","erebor","burglar","dale")
-        .map(id->ResourceLocation.parse("marches:textures/gui/paths/"+id+".png"))
-        .toArray(ResourceLocation[]::new);
-    // Keep the original paintings intact. Reload these monochrome views with the resource pack.
-    private static final class Etching extends SimpleTexture {
-        Etching(ResourceLocation sheet){super(sheet);}
-        @Override protected TextureImage getTextureImage(ResourceManager resources){
-            var texture=super.getTextureImage(resources);
-            try{
-                texture.getImage().applyToAllPixels(abgr->{
-                    int luma=(54*(abgr&255)+183*(abgr>>8&255)+19*(abgr>>16&255))>>8;
-                    int tone=min(255,12+luma*11/10);
-                    return (abgr&0xff000000)|tone*0x010101;
-                });
-                return texture;
-            }catch(IOException ex){
-                texture.close();
-                return new TextureImage(ex);
-            }
-        }
-    }
-    private static final ResourceLocation[] ETCHINGS=new ResourceLocation[SHEETS.length];
-    private static ResourceLocation etching(int sheet){
-        if(ETCHINGS[sheet]==null){
-            var id=ResourceLocation.parse("marches:destiny/engraving_"+sheet);
-            Minecraft.getInstance().getTextureManager().register(id,new Etching(SHEETS[sheet]));
-            ETCHINGS[sheet]=id;
-        }
-        return ETCHINGS[sheet];
-    }
+    private static final SkillIcons ICONS=SkillIcons.load();
+    private static final ResourceLocation FULL=ResourceLocation.parse("marches:textures/gui/destiny/skills.png");
+    private static final ResourceLocation SMALL=ResourceLocation.parse("marches:textures/gui/destiny/skills_small.png");
+    private float inset;
     private static final int STEPS=32;
     private static final float[] C=new float[STEPS+1],S=new float[STEPS+1];
     static {
@@ -56,16 +25,19 @@ final class AstralCanvas {
         }
     }
     AstralCanvas(GuiGraphics g){this.g=g;matrix=g.pose().last().pose();}
-    void begin(){begin(-1);}
-    void begin(int sheet){
+    void begin(){begin(null);}
+    void beginIcons(boolean small){begin(small?SMALL:FULL);}
+    private void begin(ResourceLocation texture){
         g.flush();
         RenderSystem.enableBlend();RenderSystem.defaultBlendFunc();RenderSystem.disableCull();
-        if(sheet<0){
+        if(texture==null){
             RenderSystem.setShader(GameRenderer::getPositionColorShader);
             out=Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES,DefaultVertexFormat.POSITION_COLOR);
         }else{
             RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-            RenderSystem.setShaderTexture(0,etching(sheet));
+            RenderSystem.setShaderTexture(0,texture);
+            // Inset by half a source pixel to keep bilinear sampling inside each tile.
+            inset=texture==SMALL?.475f:.495f;
             out=Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES,DefaultVertexFormat.POSITION_TEX_COLOR);
         }
     }
@@ -117,26 +89,14 @@ final class AstralCanvas {
             }
         }
     }
-    static int painting(int n){
-        if(n>=Paths.CROWN){
-            int origin=painting(Paths.trail(n).parent());
-            return origin/9*9+(origin+1+n-Paths.start(n))%9;
-        }
-        if(n>=Paths.HYBRID){
-            var pair=Paths.link(n);
-            int tier=(n-Paths.HYBRID)%3;
-            return (tier==1?pair.b():pair.a())*9+tier*4;
-        }
-        if(n>=Paths.SPECIAL)return (n-Paths.SPECIAL)/18*9+(n+3+3*((n-Paths.SPECIAL)/9%2))%9;
-        return n;
-    }
     void icon(int n,float x,float y,float r,int col){
-        int tile=painting(n)%9;
-        float u=(tile%3+.5f)/3,v=(tile/3+.5f)/3;
+        int tile=ICONS.tile(n);
+        float u=(tile%SkillIcons.COLS+.5f)/SkillIcons.COLS;
+        float v=(tile/SkillIcons.COLS+.5f)/SkillIcons.ROWS;
         for(int i=0;i<STEPS;i++){
             out.addVertex(matrix,x,y,0).setUv(u,v).setColor(col);
             for(int j=i;j<=i+1;j++){
-                out.addVertex(matrix,x+C[j]*r,y+S[j]*r,0).setUv(u+C[j]*.157f,v+S[j]*.157f).setColor(col);
+                out.addVertex(matrix,x+C[j]*r,y+S[j]*r,0).setUv(u+C[j]*inset/SkillIcons.COLS,v+S[j]*inset/SkillIcons.ROWS).setColor(col);
             }
         }
     }
