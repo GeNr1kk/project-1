@@ -16,7 +16,7 @@ final class HeroProgress {
     private static final ResourceLocation KEY=ResourceLocation.parse("marches:hero");
     static void reward(ServerPlayer p,Chronicle.Source source,int base){
         var c=Marches.ledger(p.server).realm.citizen(p.getStringUUID());
-        award(p,c.history.xp(source,base));
+        award(p,source==Chronicle.Source.ERRAND?c.errandXp(base):c.history.xp(source,base));
     }
     static void award(ServerPlayer p,int xp){
         if(p.isSpectator()||p.isCreative())return;
@@ -39,10 +39,10 @@ final class HeroProgress {
             reward(p,Chronicle.Source.HUNT,Math.clamp(Math.round(e.getEntity().getMaxHealth()/2),5,60)+c.hero.paths.points(KILL));
         }
     }
-    static void trade(ServerPlayer p,Realm.Citizen c){
+    static void trade(ServerPlayer p,Realm.Citizen c,boolean discounted){
         long time=p.server.overworld().getGameTime();
         if(time>=c.hero.nextTrade&&!p.isCreative()&&!p.isSpectator()){
-            c.hero.nextTrade=time+1200;reward(p,Chronicle.Source.MARKET,10+c.hero.paths.points(TRADE));
+            c.hero.nextTrade=time+1200;award(p,c.marketXp(discounted));
         }
     }
     static void respawn(PlayerEvent.PlayerRespawnEvent e){
@@ -50,6 +50,11 @@ final class HeroProgress {
     }
     static void apply(ServerPlayer p,Realm.Citizen c){
         var h=c.hero;var paths=h.paths;
+        set(p,Attributes.MOVEMENT_EFFICIENCY,paths.bonus(ROUGH)/100,ADD_VALUE);
+        set(p,Attributes.WATER_MOVEMENT_EFFICIENCY,paths.bonus(SWIM)/100,ADD_VALUE);
+        set(p,Attributes.OXYGEN_BONUS,paths.bonus(OXYGEN),ADD_VALUE);
+        set(p,Attributes.MINING_EFFICIENCY,paths.bonus(DIG),ADD_VALUE);
+        set(p,Attributes.JUMP_STRENGTH,paths.bonus(JUMP)/100,ADD_MULTIPLIED_BASE);
         set(p,Attributes.ATTACK_DAMAGE,h.mod(c.race,STRENGTH)*.5+paths.bonus(DAMAGE),ADD_VALUE);
         set(p,Attributes.MAX_HEALTH,h.mod(c.race,CONSTITUTION)*2+paths.bonus(HEALTH),ADD_VALUE);
         set(p,Attributes.MOVEMENT_SPEED,h.mod(c.race,DEXTERITY)*.02+paths.bonus(RUN)/100,ADD_MULTIPLIED_BASE);

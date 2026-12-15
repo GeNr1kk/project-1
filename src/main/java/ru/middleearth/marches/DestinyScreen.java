@@ -1,0 +1,498 @@
+package ru.middleearth.marches;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.inventory.ChestMenu;
+import static java.lang.Math.*;
+import static ru.middleearth.marches.DestinyMap.*;
+
+/** Full-screen client view of the same authoritative LoreMenu snapshot as the old book. */
+final class DestinyScreen extends Screen {
+    private static final ResourceLocation SKY=ResourceLocation.parse("marches:textures/gui/destiny/firmament.png");
+    private static final ResourceLocation TREE=ResourceLocation.parse("marches:textures/gui/destiny/tree.png");
+    private static final ResourceLocation FONT=ResourceLocation.parse("marches:book");
+    private static final int GOLD=0xffc1a583,IVORY=0xffded1b7,SILVER=0xffc1c2bf,FAINT=0xff949697,BRASS=0xff75634d;
+    private static final int LOCKED=1,OPEN=2,KNOWN=3;
+    private final ChestMenu menu;
+    private final float[] xx=new float[NODES.length],yy=new float[NODES.length];
+    private final int[] states=new int[NODES.length];
+    private String snapshot="";
+    private int mastered,points,selected=-1,hover=-1;
+    private boolean confirming,pressed,dragging;
+    // Coordinates in the UI are relative to a 720-unit-high viewport, independent of GUI scale.
+    private float scale,w,zoom=1,panX,panY,downX,downY,mx,my;
+    DestinyScreen(ChestMenu menu){super(Component.literal("Пути судьбы"));this.menu=menu;}
+    @Override protected void init(){
+        scale=height/720f;w=width/scale;
+        pressed=dragging=false;
+        if(selected>=0)focus(selected);else reset();
+    }
+    private float fit(){return min(1,w/1280);}
+    private float z(){return .72f*fit()*zoom;}
+    private float cx(){return w/2+panX;}
+    private float cy(){return 360+panY;}
+    private float card(){return min(336,w*.39f);}
+    private float cardX(){return w-22-card()/2;}
+    private int value(int i){
+        try{return Integer.parseInt(menu.getSlot(i).getItem().getHoverName().getString());}
+        catch(NumberFormatException ex){return 0;}
+    }
+    private void sync(){
+        String next=menu.getSlot(0).getItem().getHoverName().getString();
+        points=value(1);
+        if(next.length()!=NODES.length||next.equals(snapshot))return;
+        snapshot=next;mastered=0;confirming=false;
+        for(int i=0;i<NODES.length;i++){
+            if(states[i]==OPEN&&next.charAt(i)=='3'){bought=i;boughtAt=time;}
+            states[i]=next.charAt(i)-'0';
+            if(states[i]==KNOWN)mastered++;
+        }
+    }
+    private boolean free(){return minecraft.player!=null&&minecraft.player.isCreative();}
+    private boolean canBuy(){return selected>=0&&states[selected]==OPEN&&(free()||points>=Paths.cost(selected));}
+    private void buy(){
+        if(!canBuy()||minecraft.gameMode==null||minecraft.player==null||minecraft.player.containerMenu!=menu)return;
+        if(Paths.decision(selected)&&!confirming){confirming=true;return;}
+        confirming=false;minecraft.gameMode.handleInventoryButtonClick(menu.containerId,selected);
+    }
+    private void reset(){zoom=1;panX=panY=0;dismiss();}
+    private void dismiss(){selected=-1;confirming=false;}
+    private void focus(int n){
+        selected=n;confirming=false;
+        zoom=max(zoom,2.25f/(.72f*fit()));
+        panX=-NODES[n].x()*z()-card()/2;panY=-NODES[n].y()*z();
+    }
+    private void limit(){
+        float extent=790*z()+card()/2;
+        panX=clamp(panX,-extent,extent);panY=clamp(panY,-390*z(),390*z());
+    }
+    private void magnify(float x,float y,double factor){
+        float before=z();
+        zoom=clamp((float)(zoom*factor),1f,5.5f/(.72f*fit()));
+        panX+=(x-cx())*(1-z()/before);panY+=(y-cy())*(1-z()/before);
+        if(zoom==1&&selected<0)panX=panY=0;
+        limit();
+    }
+    private boolean over(float x,float y,float a,float b){return abs(mx-x)<=a/2&&abs(my-y)<=b/2;}
+    private boolean inCard(){return selected>=0&&over(cardX(),360,card()+6,540);}
+    private int hit(){
+        if(inCard()||my<74||my>648)return -1;
+        float best=Float.MAX_VALUE;int match=-1;
+        for(int i=0;i<NODES.length;i++){
+            var p=NODES[i];
+            float dx=mx-cx()-p.x()*z(),dy=my-cy()-p.y()*z(),d=dx*dx+dy*dy;
+            if(d<best&&d<=pow(max(10,p.r()*z()+2),2)){best=d;match=i;}
+        }
+        return match;
+    }
+    private boolean labelHit(int school){
+        var a=LABELS[school];
+        return over(cx()+a.x()*z(),cy()+a.y()*z(),137*fit(),29*fit());
+    }
+    private void pos(double x,double y){mx=(float)x/scale;my=(float)y/scale;}
+    @Override public boolean mouseScrolled(double x,double y,double dx,double dy){
+        pos(x,y);if(!inCard())magnify(mx,my,pow(1.2,dy));return true;
+    }
+    @Override public boolean mouseClicked(double x,double y,int button){
+        pos(x,y);
+        if(button==1){back();return true;}
+        if(button!=0)return false;
+        if(over(w-41,38,50,48)){onClose();return true;}
+        if(over(w/2,685,121,40)){reset();return true;}
+        if(over(w/2-86,685,42,42)){magnify(w/2,360,.75);return true;}
+        if(over(w/2+86,685,42,42)){magnify(w/2,360,1.33);return true;}
+        if(inCard()){
+            if(over(cardX()+card()/2-23,119,36,36)){dismiss();return true;}
+            if(over(cardX(),554,card()-44,46))buy();
+            else if(confirming&&over(cardX(),598,card()-44,34))confirming=false;
+            return true;
+        }
+        if(my>73&&my<648){pressed=true;dragging=false;downX=mx;downY=my;}
+        return true;
+    }
+    @Override public boolean mouseDragged(double x,double y,int button,double dx,double dy){
+        if(!pressed||button!=0)return false;
+        pos(x,y);
+        if(!dragging&&hypot(mx-downX,my-downY)>5)dragging=true;
+        if(dragging){panX+=dx/scale;panY+=dy/scale;limit();}
+        return true;
+    }
+    @Override public boolean mouseReleased(double x,double y,int button){
+        if(button!=0||!pressed)return false;
+        pos(x,y);pressed=false;
+        if(dragging){dragging=false;return true;}
+        if(inCard())return true;
+        int n=hit();
+        if(n>=0){focus(n);return true;}
+        for(int i=0;i<6;i++)if(labelHit(i)){focus(i*9);return true;}
+        if(hypot(mx-cx(),my-cy())<44*z())reset();else dismiss();
+        return true;
+    }
+    private void back(){
+        if(confirming)confirming=false;
+        else if(selected>=0)dismiss();
+        else reset();
+    }
+    @Override public boolean keyPressed(int key,int scan,int mods){
+        if(TreeKeys.TALENTS.matches(key,scan)){onClose();return true;}
+        if(TreeKeys.MAGIC.matches(key,scan)){TreeKeys.request(false);return true;}
+        switch(key){
+            case 256 -> {if(selected>=0)back();else onClose();}
+            case 32,268 -> reset();
+            case 80 -> {animate=!animate;bought=-1;}
+            case 61,334 -> magnify(w/2,360,1.25);
+            case 45,333 -> magnify(w/2,360,.8);
+            case 257,335 -> buy();
+            case 258 -> focus(selected<0?0:floorMod(selected+(hasShiftDown()?-1:1),NODES.length));
+            case 262 -> panX-=45;
+            case 263 -> panX+=45;
+            case 264 -> panY-=45;
+            case 265 -> panY+=45;
+            default -> {return super.keyPressed(key,scan,mods);}
+        }
+        limit();return true;
+    }
+    @Override public void onClose(){if(minecraft.player!=null)minecraft.player.closeContainer();}
+    @Override public void renderBackground(GuiGraphics g,int x,int y,float delta){}
+    @Override public boolean isPauseScreen(){return false;}
+    private void text(GuiGraphics g,String s,float x,float y,float maxWidth,float size,int color){
+        var c=Component.literal(s).withStyle(st->st.withFont(FONT));
+        int length=font.width(c);
+        float factor=min(size/10,maxWidth/max(1,length));
+        g.pose().pushPose();g.pose().translate(x,y,0);g.pose().scale(factor,factor,1);
+        g.drawString(font,c,-length/2,-4,color,false);
+        g.pose().popPose();
+    }
+    private void caption(GuiGraphics g,String line,float x,float y,float space,float size,int color){
+        var styled=Component.literal(line).withStyle(st->st.withFont(FONT));
+        if(font.width(styled)*size/10<=space){
+            text(g,line,x,y,space,size,color);
+            return;
+        }
+        int left=line.lastIndexOf(' ',line.length()/2),right=line.indexOf(' ',line.length()/2);
+        int cut=left<0?right:right<0?left:line.length()/2-left<=right-line.length()/2?left:right;
+        if(cut<=0){text(g,line,x,y,space,size,color);return;}
+        text(g,line.substring(0,cut),x,y-size*.56f,space,size,color);
+        text(g,line.substring(cut+1),x,y+size*.56f,space,size,color);
+    }
+    private final long opened=net.minecraft.Util.getMillis();
+    private float time,boughtAt;
+    private int bought=-1;
+    private boolean animate=true;
+    private static int alpha(int rgb,float intensity){
+        return (rgb&0xffffff)|(clamp(round(intensity*255),0,255)<<24);
+    }
+    private void ember(AstralCanvas a,float x,float y,float size,float strength){
+        a.disk(x,y,size*3.4f,alpha(0xff8627,strength*.65f),0x00ed6821);
+        a.star(x,y,size,alpha(0xffe9b1,strength));
+    }
+    private void flowing(AstralCanvas a,int b,int c){
+        float phase=(time*.24f+(b*137+c*13)%47/47f)%1;
+        if(!animate||phase>.42f)return;
+        float t=phase/.42f;
+        float x=xx[b]+(xx[c]-xx[b])*t,y=yy[b]+(yy[c]-yy[b])*t;
+        float r=clamp(z()*3,2.5f,6f);
+        ember(a,x,y,r,(float)sin(t*PI));
+    }
+    private void seal(AstralCanvas a,float x,float y,float r,boolean learned){
+        int color=learned?0xeed79354:0xbeb2aaa1;
+        a.orbit(x,y,r,r,1.2f,color);
+        a.orbit(x,y,r*.91f,r*.91f,1,alpha(color,.44f));
+        for(int i=0;i<48;i++){
+            double angle=i*PI/24+time*.08;
+            float dx=(float)cos(angle),dy=(float)sin(angle);
+            float f=i%4==0?.82f:.94f;
+            a.line(x+dx*r*f,y+dy*r*f,x+dx*r,y+dy*r,1,color);
+            if(i%8==0){
+                float u=x+r*dx,v=y+r*dy;
+                a.star(u,v,4.5f,IVORY);
+                if(learned)ember(a,u,v,4,.7f);
+            }
+        }
+    }
+    private void reveal(AstralCanvas a,int n,float x,float y,float r){
+        float t=(time-boughtAt)/1.12f;
+        if(!animate||n!=bought||t<0||t>=1)return;
+        float size=r*(1.15f+1.4f*t);
+        a.disk(x,y,size,alpha(0xffc370,.72f*(1-t)),0x00ca5710);
+        a.orbit(x,y,size,size,1.8f,alpha(0xffdd91,.8f*(1-t)));
+        for(int i=0;i<12;i++){
+            double angle=i*PI/6+t*.18;
+            float dist=size*(1+.08f*(i%3));
+            ember(a,x+dist*(float)cos(angle),y+dist*(float)sin(angle),4,1-t);
+        }
+    }
+    private void atmosphere(AstralCanvas a){
+        for(int i=0;i<67;i++){
+            float x=(i*271.73f+31*(float)sin(time*.24+i)+w)%w;
+            float y=675-((i*139.23f+time*(3+i%9))%620);
+            float flicker=.35f+.23f*(float)sin(time*.9+i*5);
+            ember(a,x,y,1.2f+(i%4)*.54f,flicker);
+        }
+    }
+    private void chain(AstralCanvas a,float x,float y,float u,float v,int state,boolean trace){
+        float s=min(2,z());
+        boolean known=state==KNOWN;
+        if(known){
+            a.line(x,y,u,v,13*s,0x10ed6115);
+            a.line(x,y,u,v,8*s,0x25e67b25);
+        }
+        if(known||trace)a.line(x,y,u,v,7*s,trace?0x409b958d:0x2ebe521c);
+        a.line(x,y,u,v,3.4f*s,known?0xff6e3d23:0xdd08090b);
+        a.line(x,y,u,v,(known||trace?1.85f:1.42f)*s,trace?0xfff2e8ce:known?0xffe2a665:state==OPEN?0xff8d9193:0xff414348);
+    }
+    private void setting(AstralCanvas a,float x,float y,float r,int state,boolean marked,boolean ornate){
+        boolean known=state==KNOWN,open=state==OPEN;
+        int base=known?0xff7a3b1a:open?0xff5e605f:0xff323234;
+        int light=known?0xffefb576:open?0xffbabbb9:0xff636362;
+        if(known||open||marked){
+            float pulse=.5f+.5f*(float)sin(time*1.6+x*.012+y*.007);
+            if(known)a.disk(x,y,(2.55f+.36f*pulse)*r,alpha(0xe06510,.34f+.18f*pulse),0x00c04206);
+            int halo=marked?0xa6fffff0:known?0xc3e4812a:0x545d6065;
+            a.disk(x,y,r*2.06f,halo,halo&0xffffff);
+        }
+        if(marked){
+            a.disk(x,y,r*1.27f,0xffe4dbcc,0xffe9dbc1);
+            a.disk(x,y,r*1.19f,0xff242220,0xff242220);
+        }
+        a.disk(x,y,r*1.07f,0xff050c13,0xff050c13);
+        a.disk(x,y,r,base,light);
+        a.disk(x,y,r*.90f,base,base);
+        a.disk(x,y,r*.825f,0xff15100e,0xff060912);
+        if(ornate||marked){
+            int accent=marked?0xffffffff:light;
+            a.star(x,y-r,r*.39f,accent);a.star(x,y+r,r*.39f,accent);
+            a.star(x-r,y,r*.30f,accent);a.star(x+r,y,r*.30f,accent);
+        }
+    }
+    private boolean visible(int n){
+        float pad=NODES[n].r()*z()*2;
+        return xx[n]>-pad&&xx[n]<w+pad&&yy[n]>70-pad&&yy[n]<650+pad;
+    }
+    private void graph(GuiGraphics g,AstralCanvas a){
+        float z=z(),x=cx(),y=cy();
+        int highlight=hover<0?selected:hover;
+        a.begin();
+        atmosphere(a);
+        a.disk(x,y,85*z,0x87d58028,0x00b36325);
+        seal(a,x,y,44*z,true);
+        for(int r:new int[]{53,110,175,265,372,381,390}){
+            a.orbit(x,y,r*z*STRETCH,r*z,r==381?1.7f:1, r>=372?0xa6766757:0x44717275);
+        }
+        for(int i=0;i<180;i++){
+            double theta=i*PI/90;
+            float dx=STRETCH*z*(float)cos(theta),dy=z*(float)sin(theta);
+            float r=i%5==0?372:377;
+            a.line(x+r*dx,y+r*dy,x+386*dx,y+386*dy,1,0xa597806a);
+            if(i%15==0)a.star(x+381*dx,y+381*dy,8*z,GOLD);
+        }
+        for(int n=0;n<NODES.length;n++){
+            xx[n]=x+NODES[n].x()*z;yy[n]=y+NODES[n].y()*z;
+        }
+        for(int n=0;n<54;n+=9)chain(a,x,y,xx[n],yy[n],states[n],n==highlight);
+        for(var e:EDGES){
+            int b=e.from(),c=e.to();
+            if(!visible(b)&&!visible(c))continue;
+            chain(a,xx[b],yy[b],xx[c],yy[c],states[c],b==highlight||c==highlight);
+            if(states[c]==KNOWN)flowing(a,b,c);
+        }
+        for(int n=0;n<NODES.length;n++)if(visible(n)){
+            float radius=NODES[n].r()*z;
+            if(n==selected)seal(a,xx[n],yy[n],radius*1.58f,states[n]==KNOWN);
+            reveal(a,n,xx[n],yy[n],radius);
+            setting(a,xx[n],yy[n],NODES[n].r()*z,states[n],n==selected||n==hover,
+                n>=Paths.CROWN?NODES[n].r()>9:n>=Paths.HYBRID||n%9==0||n%9==8);
+        }
+        a.end();
+        int d=round(121*z);
+        RenderSystem.enableBlend();RenderSystem.defaultBlendFunc();
+        g.blit(TREE,round(x-d*.5f),round(y-d*.5f),d,d,0,0,640,640,640,640);
+        for(int sheet=0;sheet<6;sheet++){
+            a.begin(sheet);
+            for(int n=0;n<NODES.length;n++)if(visible(n)&&AstralCanvas.painting(n)/9==sheet){
+                int tint=n==hover||n==selected?0xffecdcc5:states[n]==KNOWN?0xffecc394:states[n]==OPEN?0xffc6c3bb:0xff828384;
+                a.icon(n,xx[n],yy[n],NODES[n].r()*z*.765f,tint);
+            }
+            a.end();
+        }
+        float f=fit();
+        a.begin();
+        for(int i=0;i<6;i++){
+            var p=LABELS[i];float u=x+p.x()*z,v=y+p.y()*z;
+            if(u< -82||u>w+82||v<47||v>670)continue;
+            a.panel(u,v,137*f,29*f,12*f,labelHit(i)?IVORY:BRASS,0xf40b0b0b);
+            a.star(u-64*f,v,6*f,GOLD);a.star(u+64*f,v,6*f,GOLD);
+        }
+        a.end();
+        for(int i=0;i<6;i++){
+            var p=LABELS[i];float u=x+p.x()*z,v=y+p.y()*z;
+            if(u> -82&&u<w+82&&v>47&&v<670)
+                text(g,Paths.ALL.get(i).title(),u,v-1,108*f,17*f,labelHit(i)?IVORY:GOLD);
+        }
+    }
+    private void crown(AstralCanvas a,float x,float y,float half){
+        for(int sign:new int[]{-1,1}){
+            a.line(x+sign*7,y,x+sign*half,y,1,BRASS);
+            a.line(x+sign*11,y-4,x+sign*half*.6f,y-2,1,0x99c6964e);
+            a.star(x+sign*half,y,4,GOLD);
+        }
+        a.star(x,y,8,GOLD);
+    }
+    private void bars(GuiGraphics g,AstralCanvas a){
+        float mid=w/2;
+        a.begin();
+        a.panel(mid,34,w+6,72,0,BRASS,0xff0b0b0c);
+        a.panel(mid,686,w+6,72,0,BRASS,0xff0b0b0c);
+        a.line(0,65,w,65,1,0x65675a4d);
+        a.line(0,655,w,655,1,0x65675a4d);
+        for(int side:new int[]{-1,1}){
+            float l=mid+side*145,r=mid+side*min(340,w*.22f);
+            for(int j=0;j<2;j++){
+                float ox=side<0?3:w-3,oy=j==0?73:647;
+                float dx=-side,dy=j==0?1:-1;
+                a.line(ox,oy,ox+dx*115,oy,1,GOLD);
+                a.line(ox,oy,ox,oy+dy*107,1,GOLD);
+                for(int q=0;q<3;q++){
+                    float t=9+q*4;
+                    a.line(ox+dx*t,oy+dy*2,ox+dx*t,oy+dy*39,1,BRASS);
+                    a.line(ox+dx*2,oy+dy*t,ox+dx*39,oy+dy*t,1,BRASS);
+                    a.line(ox+dx*t,oy+dy*39,ox+dx*39,oy+dy*t,1,BRASS);
+                }
+                a.star(ox+dx*31,oy+dy*31,9,GOLD);
+                a.star(ox+dx*48,oy+dy*9,5,GOLD);
+                a.star(ox+dx*9,oy+dy*48,5,GOLD);
+            }
+            a.line(l,34,r,34,1.1f,BRASS);
+            for(int j:new int[]{-1,1}){
+                a.line(l+side*13,34,l+side*39,34+j*6,1,GOLD);
+                a.line(l+side*39,34+j*6,r,34,1,BRASS);
+                a.line(l+side*29,34,l+side*39,34+j*6,1,BRASS);
+            }
+            a.star(l+side*39,34,7,GOLD);
+            a.star(l,34,8,GOLD);a.star(l+side*12,34,4,GOLD);a.star(r,34,4,BRASS);
+            float pos=mid+side*86;
+            a.panel(pos,685,38,38,9,over(pos,685,40,40)?IVORY:BRASS,0xff1b1917);
+            a.line(pos-8,685,pos+8,685,2,GOLD);
+            if(side>0)a.line(pos,677,pos,693,2,GOLD);
+        }
+        a.disk(42,35,52,0x85cc7225,0x00be6411);
+        a.panel(42,35,48,48,15,GOLD,0xff191716);
+        a.star(42,11,6,IVORY);
+        for(int sign:new int[]{-1,1}){
+            float x=mid+sign*145;
+            ember(a,x,34,7,.86f);
+            for(int j=0;j<3;j++){
+                float u=x+sign*(36+j*18);
+                a.star(u,34,j==0?6:3,j==0?IVORY:BRASS);
+            }
+        }
+        a.panel(w-41,35,37,37,10,BRASS,over(w-41,35,40,40)?0xff39221b:0xff111110);
+        a.line(w-48,28,w-34,42,2,GOLD);a.line(w-48,42,w-34,28,2,GOLD);
+        a.panel(mid,685,122,38,8,over(mid,685,124,40)?GOLD:BRASS,0xff1b1917);
+        a.end();
+        text(g,"Пути судьбы",mid,33,min(w*.3f,255),34,IVORY);
+        text(g,String.valueOf(points),42,34,37,22,SILVER);
+        text(g,"Очки навыков",139,33,125,17,GOLD);
+        text(g,"Изучено  "+mastered+" / "+Paths.HERO_MAX,w-165,22,165,17,GOLD);
+        text(g,"Всего навыков · "+NODES.length,w-165,46,165,13,FAINT);
+        text(g,"Обзор",mid,684,98,19,IVORY);
+        if(w>1040){
+            a.begin();
+            setting(a,32,685,8,KNOWN,false,false);setting(a,167,685,8,OPEN,false,false);
+            setting(a,305,685,8,LOCKED,false,false);a.end();
+            text(g,"Изучено",93,684,95,16,GOLD);
+            text(g,"Доступно",230,684,96,16,SILVER);
+            text(g,"Закрыто",366,684,95,16,FAINT);
+            text(g,"Колесо · масштаб     ЛКМ · перетащить",w-208,684,min(w/2-126,375),16,FAINT);
+        }else{
+            text(g,"Колесо · масштаб",w/4-45,684,w/2-134,16,FAINT);
+            text(g,"ЛКМ · перетащить",w*.75f+45,684,w/2-134,16,FAINT);
+        }
+    }
+    private String bonus(int n){
+        var node=Paths.NODES.get(n);
+        int slot=switch(node.effect()){case BARGAIN->2;case RUMOR->3;case LOCK->4;default->-1;};
+        double sum=0;
+        if(slot>0)sum=value(slot);
+        else for(int i=0;i<NODES.length;i++){
+            var other=Paths.NODES.get(i);
+            if(states[i]==KNOWN&&other.effect()==node.effect())sum+=other.amount();
+        }
+        return (slot>0?"D20 ":"От путей ")+node.format(sum)+(states[n]==KNOWN?"":"  →  "+node.format(sum+node.amount()));
+    }
+    private void details(GuiGraphics g,AstralCanvas a){
+        int n=selected,state=states[n],cost=Paths.cost(n);
+        var node=Paths.NODES.get(n);
+        float x=cardX(),b=card(),space=b-44;
+        boolean known=state==KNOWN;
+        a.begin();
+        a.panel(x,360,b+6,542,23,0xff080708,0xe0080808);
+        a.panel(x,360,b,536,21,GOLD,0xfb0f0e0d);
+        a.panel(x,360,b-12,524,19,0xff4a433a,0xf3111112);
+        a.disk(x,238,133,0x377b6049,0x007b6049);
+        crown(a,x,153,space*.41f);crown(a,x,425,space*.41f);
+        float close=x+b/2-23;
+        a.line(close-5,114,close+5,124,1.7f,GOLD);
+        a.line(close-5,124,close+5,114,1.7f,GOLD);
+        seal(a,x,236,69,state==KNOWN);
+        for(int sign:new int[]{-1,1}){
+            float left=x+sign*72,end=x+sign*(space*.5f-6);
+            a.line(left,236,end,236,1.1f,BRASS);
+            a.star(end,236,6,GOLD);
+            for(int k=0;k<3;k++){
+                float u=left+sign*k*7;
+                a.line(u,228,u+sign*9,236,1,BRASS);
+                a.line(u,244,u+sign*9,236,1,BRASS);
+            }
+        }
+        reveal(a,n,x,236,46);
+        setting(a,x,236,48,state,false,true);
+        a.panel(x,554,space,46,11,canBuy()?GOLD:0xff534839,canBuy()?
+            (over(x,554,space,46)?0xff613d26:0xff392418):0xff191718);
+        a.end();
+        a.begin(AstralCanvas.painting(n)/9);a.icon(n,x,236,37,0xffe2cfb3);a.end();
+        String type=n>=Paths.CONCORD?"Союз":n>=Paths.MASTERY?"Мастерство":n>=Paths.CROWN?"Вершина":
+            n>=Paths.HYBRID?"Союз":n<Paths.SPECIAL?"Основа":Paths.ALL.get((n-Paths.SPECIAL)/18).title();
+        text(g,type+"  ·  "+DestinyMap.title(n),x,129,space-27,17,GOLD);
+        text(g,node.name(),x,327,space,26,IVORY);
+        caption(g,node.description(),x,363,space,15,0xffc2b7a4);
+        text(g,bonus(n),x,396,space,20,SILVER);
+        String req=known?"Умение действует":state==OPEN?"Доступно для изучения":Paths.missing(n,i->states[i]==KNOWN);
+        if(!known&&state==OPEN&&Paths.decision(n))
+            req="Навсегда закроется · "+DestinyMap.title(Paths.opposite(n));
+        caption(g,req,x,458,space,15,confirming?0xffffa87d:IVORY);
+        text(g,known?"Осталось очков · "+points:free()?"Творческий режим":"Цена "+cost+" очк.    ·    У вас "+points,x,497,space,17,GOLD);
+        String button=known?"Изучено":state!=OPEN?"Закрыто":!canBuy()?"Не хватает очков":
+            confirming?"Подтвердить":Paths.decision(n)?"Выбрать путь":"Изучить";
+        text(g,button,x,553,space-14,21,canBuy()?IVORY:known?GOLD:FAINT);
+        text(g,confirming?"Отмена":"ПКМ · назад",x,598,space,15,confirming?GOLD:FAINT);
+    }
+    private void tooltip(GuiGraphics g,AstralCanvas a){
+        int n=hover;
+        float x=clamp(mx+136,128f,w-128),y=clamp(my-55,124f,596f);
+        if(x<mx+115||selected>=0&&x+125>w-card()-22)x=mx-136;
+        x=max(128,x);
+        a.begin();a.panel(x,y,248,108,12,BRASS,0xf9100f0e);a.end();
+        text(g,DestinyMap.title(n),x,y-26,218,14,GOLD);
+        text(g,Paths.NODES.get(n).name(),x,y-3,218,19,IVORY);
+        caption(g,Paths.NODES.get(n).description(),x,y+24,222,13,SILVER);
+    }
+    @Override public void render(GuiGraphics g,int mouseX,int mouseY,float delta){
+
+        time=animate?(net.minecraft.Util.getMillis()-opened)*.001f:0;
+        sync();pos(mouseX,mouseY);hover=dragging?-1:hit();
+        g.blit(SKY,0,0,width,height,0,0,1920,1080,1920,1080);
+        g.pose().pushPose();g.pose().scale(scale,scale,1);
+        AstralCanvas a=new AstralCanvas(g);
+        g.enableScissor(0,round(70*scale),width,round(650*scale));
+        graph(g,a);
+        g.disableScissor();
+        bars(g,a);
+        if(selected>=0)details(g,a);
+        if(hover>=0&&hover!=selected)tooltip(g,a);
+        g.pose().popPose();
+    }
+}

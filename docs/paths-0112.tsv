@@ -179,3 +179,183 @@
 Кузнец дружины	1	—	smith_0	Forge Rhythm	2	MINE	5
 Кузнец дружины	2	—	smith_1	Tempered Steel	3	TOUGH	1
 Кузнец дружины	3	—	smith_2	Anvil Song	5	DAMAGE	0.5
+Честь дружины	1	—	honour_0	First Oath	1	ERRAND	2
+Честь дружины	2	—	honour_1	Steel Nerve	1	RESIST	2
+Честь дружины	3	—	honour_2	Fleet Hands	1	SPEED	1
+Честь дружины	4	—	honour_3	Dust and Thunder	2	ROUGH	3
+Честь дружины	5	—	honour_4	Earned Spurs	2	KILL	1
+Честь дружины	6	—	honour_5	Ride Together	3	SWEEP	4
+Честь дружины	7	—	honour_6	Veteran Guard	3	HEALTH	1
+Честь дружины	8	—	honour_7	Forth at Dawn	4	SPEED	2
+Честь дружины	9	—	honour_8	Lord of the Mark	5	DAMAGE	0.5
+Клятва башни	1	—	oath_0	Pale Stone	1	ERRAND	2
+Клятва башни	2	—	oath_1	Tower Steps	1	ROUGH	3
+Клятва башни	3	—	oath_2	Bronze Clasp	1	RESIST	3
+Клятва башни	4	—	oath_3	Warden’s Call	2	DISCOVER	2
+Клятва башни	5	—	oath_4	Ancient Masonry	2	TOUGH	1
+Клятва башни	6	—	oath_5	Ring of Walls	3	ARMOR	1
+Клятва башни	7	—	oath_6	Hallowed Ground	3	RESIST	3
+Клятва башни	8	—	oath_7	The Last Gate	4	ERRAND	3
+Клятва башни	9	—	oath_8	White Mountain	5	HEALTH	2
+Дикие земли	1	—	wild_0	Beyond the Ford	1	DISCOVER	2
+Дикие земли	2	—	wild_1	Wolf Paths	1	ROUGH	4
+Дикие земли	3	—	wild_2	Cairn Reader	1	RUMOR_TIME	-1
+Дикие земли	4	—	wild_3	Fox Leap	2	JUMP	1
+Дикие земли	5	—	wild_4	Tarn Crossing	2	SWIM	4
+Дикие земли	6	—	wild_5	Pine Ridge	3	FALL	1
+Дикие земли	7	—	wild_6	Kingfisher	3	OXYGEN	1
+Дикие земли	8	—	wild_7	Storm Trail	4	RUN	1
+Дикие земли	9	—	wild_8	Uncharted Lands	5	DISCOVER	6
+Гильдия мастеров	1	—	guild_0	Guild Seal	1	ERRAND	2
+Гильдия мастеров	2	—	guild_1	Chalk Mark	1	MINE	3
+Гильдия мастеров	3	—	guild_2	Survey Stakes	1	ROUGH	2
+Гильдия мастеров	4	—	guild_3	Sounding Stone	2	DIG	1
+Гильдия мастеров	5	—	guild_4	River Cut	2	WATER	3
+Гильдия мастеров	6	—	guild_5	Craftsman’s Due	3	TRADE	1
+Гильдия мастеров	7	—	guild_6	Underpinning	3	RESIST	2
+Гильдия мастеров	8	—	guild_7	Great Work	4	MINE	5
+Гильдия мастеров	9	—	guild_8	Stonewright	5	REACH	0.25
+Покров ночи	1	—	veil_0	Shuttered Window	1	SNEAK	2
+Покров ночи	2	—	veil_1	Slipstream	1	SWIM	3
+Покров ночи	3	—	veil_2	Read the Room	1	RUMOR_TIME	-1
+Покров ночи	4	—	veil_3	Quiet Roof	2	JUMP	1
+Покров ночи	5	—	veil_4	Inside Word	2	TRADE	1
+Покров ночи	6	—	veil_5	Silk Rope	3	FALL	1
+Покров ночи	7	—	veil_6	False Bottom	3	DISCOVER	2
+Покров ночи	8	—	veil_7	Midnight Errand	4	ERRAND	4
+Покров ночи	9	—	veil_8	Invisible Hand	5	LOCK	1
+Купеческая лига	1	—	exchange_0	Letters of Credit	1	TRADE	1
+Купеческая лига	2	—	exchange_1	High Street	1	ERRAND	2
+Купеческая лига	3	—	exchange_2	Town Crier	1	DURATION	10
+Купеческая лига	4	—	exchange_3	Weigh House	2	RETRY	-3
+Купеческая лига	5	—	exchange_4	Foreign Coin	2	DISCOVER	2
+Купеческая лига	6	—	exchange_5	Open Ledger	3	TRADE	1
+Купеческая лига	7	—	exchange_6	Regular Route	3	RUN	1
+Купеческая лига	8	—	exchange_7	Bond of Trust	4	DURATION	15
+Купеческая лига	9	—	exchange_8	Master of Coin	5	DISCOUNT	1
+Первый клинок	1	—	tempo2_0	Measured Breath	1	SPEED	1
+Первый клинок	2	—	tempo2_1	Side Step	1	ROUGH	3
+Первый клинок	3	—	tempo2_2	Opening Move	1	KILL	1
+Первый клинок	4	—	tempo2_3	Last Measure	2	DAMAGE	0.25
+Первый клинок	5	—	tempo2_4	Counter Tempo	2	JUMP	1
+Первый клинок	6	—	tempo2_5	Grand Salute	4	SPEED	3
+Знаменосец	1	—	host_0	Pennant	1	KILL	1
+Знаменосец	2	—	host_1	Rallying Horn	1	SWEEP	3
+Знаменосец	3	—	host_2	Steady Ranks	1	RESIST	3
+Знаменосец	4	—	host_3	Wing of Riders	2	SPEED	1
+Знаменосец	5	—	host_4	Oathkeeper	2	ERRAND	3
+Знаменосец	6	—	host_5	Banner of Dawn	4	HEALTH	1
+Стена крепости	1	—	keep_0	Granite Heart	1	RESIST	2
+Стена крепости	2	—	keep_1	Watchful Rest	1	HEALTH	1
+Стена крепости	3	—	keep_2	Heavy Stone	1	TOUGH	1
+Стена крепости	4	—	keep_3	Tower Crown	2	ARMOR	1
+Стена крепости	5	—	keep_4	Solid Ground	2	ROUGH	4
+Стена крепости	6	—	keep_5	Iron Citadel	4	RESIST	5
+Хранитель огней	1	—	beacon_0	Light the Beacon	1	ERRAND	2
+Хранитель огней	2	—	beacon_1	Beacon Chain	1	DISCOVER	3
+Хранитель огней	3	—	beacon_2	Peak Watch	1	FALL	1
+Хранитель огней	4	—	beacon_3	Mountain Road	2	ROUGH	4
+Хранитель огней	5	—	beacon_4	First Warning	2	KILL	1
+Хранитель огней	6	—	beacon_5	Dawn Runner	4	RUN	2
+Соколиный глаз	1	—	hawk_0	High Trail	1	DISCOVER	3
+Соколиный глаз	2	—	hawk_1	Through Bracken	1	ROUGH	4
+Соколиный глаз	3	—	hawk_2	Long Sight	1	ERRAND	2
+Соколиный глаз	4	—	hawk_3	Crag Walker	2	JUMP	1
+Соколиный глаз	5	—	hawk_4	Feather Step	2	SNEAK	2
+Соколиный глаз	6	—	hawk_5	Eagle Heights	4	DISCOVER	5
+Посланник	1	—	envoy_0	Sealed Letter	1	ERRAND	3
+Посланник	2	—	envoy_1	Swift Tidings	1	DURATION	10
+Посланник	3	—	envoy_2	Many Tongues	1	RUMOR_TIME	-1
+Посланник	4	—	envoy_3	Fresh Mount	2	RUN	1
+Посланник	5	—	envoy_4	Word of Peace	2	TRADE	1
+Посланник	6	—	envoy_5	Voice of the Realm	4	RUMOR	1
+Строитель залов	1	—	arch_0	Vault Key	1	MINE	3
+Строитель залов	2	—	arch_1	Dry Stone	1	DIG	1
+Строитель залов	3	—	arch_2	Open Span	1	ERRAND	2
+Строитель залов	4	—	arch_3	Marble Column	2	MINE	4
+Строитель залов	5	—	arch_4	Steady Scaffold	2	RESIST	3
+Строитель залов	6	—	arch_5	Cathedral Hall	4	REACH	0.25
+Искатель глубин	1	—	abyss_0	Riverbed	1	WATER	3
+Искатель глубин	2	—	abyss_1	Pearl Diver	1	SWIM	4
+Искатель глубин	3	—	abyss_2	Lode Finder	1	DIG	1
+Искатель глубин	4	—	abyss_3	Submerged Vault	2	OXYGEN	1
+Искатель глубин	5	—	abyss_4	Blue Crystal	2	WATER	4
+Искатель глубин	6	—	abyss_5	Hidden Mithril	4	MINE	6
+Ночной гость	1	—	ghost_0	Dim Lantern	1	SNEAK	2
+Ночной гость	2	—	ghost_1	Behind the Curtain	1	ROUGH	2
+Ночной гость	3	—	ghost_2	Gutter Run	1	RUN	1
+Ночной гость	4	—	ghost_3	Long Shadow	2	SNEAK	2
+Ночной гость	5	—	ghost_4	Back Stair	2	JUMP	1
+Ночной гость	6	—	ghost_5	Vanish	4	SNEAK	3
+Хранитель тайников	1	—	vault_0	Secret Sign	1	ERRAND	2
+Хранитель тайников	2	—	vault_1	False Panel	1	DISCOVER	3
+Хранитель тайников	3	—	vault_2	Quiet Question	1	RUMOR_TIME	-1
+Хранитель тайников	4	—	vault_3	Covered Passage	2	SNEAK	2
+Хранитель тайников	5	—	vault_4	Buried Record	2	TRADE	1
+Хранитель тайников	6	—	vault_5	Final Tumbler	4	LOCK_TIME	-1
+Советник	1	—	treaty_0	Fair Hearing	1	DURATION	10
+Советник	2	—	treaty_1	Friendly Terms	1	TRADE	1
+Советник	3	—	treaty_2	Return Offer	1	RETRY	-4
+Советник	4	—	treaty_3	Safe Conduct	2	ERRAND	3
+Советник	5	—	treaty_4	Privy Council	2	DURATION	15
+Советник	6	—	treaty_5	Guild Compact	4	BARGAIN	1
+Хозяин причалов	1	—	fleet_0	Harbour Lamp	1	TRADE	1
+Хозяин причалов	2	—	fleet_1	Coastal Trade	1	DURATION	15
+Хозяин причалов	3	—	fleet_2	Dockside Rumour	1	RUMOR_TIME	-1
+Хозяин причалов	4	—	fleet_3	Swift Current	2	SWIM	5
+Хозяин причалов	5	—	fleet_4	Sea Charts	2	DISCOVER	3
+Хозяин причалов	6	—	fleet_5	Fleet of Dale	4	DISCOUNT	1
+Начальник обоза	1	—	convoy_0	Wagon Guard	1	ERRAND	2
+Начальник обоза	2	—	convoy_1	Shared Burden	1	RESIST	2
+Начальник обоза	3	—	convoy_2	Roadside Bargain	1	DURATION	10
+Начальник обоза	4	—	convoy_3	Trusty Escort	2	KILL	1
+Начальник обоза	5	—	convoy_4	Rest Station	2	RETRY	-3
+Начальник обоза	6	—	convoy_5	Last Crossing	3	ROUGH	3
+Начальник обоза	7	—	convoy_6	Fair Passage	3	TRADE	1
+Начальник обоза	8	—	convoy_7	Supply Line	4	ERRAND	3
+Начальник обоза	9	—	convoy_8	Free Company	5	HEALTH	1
+Сеть осведомителей	1	—	network_0	Masked Client	1	RUMOR_TIME	-1
+Сеть осведомителей	2	—	network_1	Hidden Cost	1	TRADE	1
+Сеть осведомителей	3	—	network_2	Quiet Market	1	SNEAK	2
+Сеть осведомителей	4	—	network_3	Local Contact	2	DISCOVER	2
+Сеть осведомителей	5	—	network_4	Secret Discount	2	RETRY	-3
+Сеть осведомителей	6	—	network_5	Letter Drop	3	ERRAND	2
+Сеть осведомителей	7	—	network_6	Old Favour	3	DURATION	10
+Сеть осведомителей	8	—	network_7	Court Informant	4	TRADE	1
+Сеть осведомителей	9	—	network_8	Veiled Council	5	DISCOUNT	1
+Тропа зверолова	1	—	night_0	Broken Twig	1	DISCOVER	2
+Тропа зверолова	2	—	night_1	Wind Reader	1	SNEAK	2
+Тропа зверолова	3	—	night_2	Still Water	1	SWIM	4
+Тропа зверолова	4	—	night_3	Heather Bed	2	ROUGH	3
+Тропа зверолова	5	—	night_4	Deep Marsh	2	OXYGEN	1
+Тропа зверолова	6	—	night_5	Narrow Ledge	3	JUMP	1
+Тропа зверолова	7	—	night_6	Hidden Fordmark	3	DISCOVER	3
+Тропа зверолова	8	—	night_7	Owl Flight	4	SNEAK	2
+Тропа зверолова	9	—	night_8	Silent Pursuit	5	RUN	2
+Страж перевала	1	—	march_0	Frontier Stone	1	ERRAND	2
+Страж перевала	2	—	march_1	Uphill Path	1	ROUGH	3
+Страж перевала	3	—	march_2	Outpost Duty	1	KILL	1
+Страж перевала	4	—	march_3	Long Patrol	2	DISCOVER	2
+Страж перевала	5	—	march_4	Winter Camp	2	RESIST	3
+Страж перевала	6	—	march_5	Watch Hill	3	FALL	1
+Страж перевала	7	—	march_6	Guarded Ford	3	SWIM	4
+Страж перевала	8	—	march_7	Storm Guard	4	ARMOR	1
+Страж перевала	9	—	march_8	Highland Warden	5	HEALTH	1
+Мостостроитель	1	—	bridge_0	First Pier	1	MINE	3
+Мостостроитель	2	—	bridge_1	Cut Stone	1	DIG	1
+Мостостроитель	3	—	bridge_2	Safe Mooring	1	SWIM	4
+Мостостроитель	4	—	bridge_3	Rock Bed	2	RESIST	3
+Мостостроитель	5	—	bridge_4	Tidal Gate	2	WATER	4
+Мостостроитель	6	—	bridge_5	Bridge Deck	3	ERRAND	2
+Мостостроитель	7	—	bridge_6	Stone Channel	3	OXYGEN	1
+Мостостроитель	8	—	bridge_7	High Viaduct	4	MINE	4
+Мостостроитель	9	—	bridge_8	Great Causeway	5	ROUGH	6
+Мастер горна	1	—	forge_0	Banked Coals	1	MINE	3
+Мастер горна	2	—	forge_1	Apprentice’s Bell	1	ERRAND	2
+Мастер горна	3	—	forge_2	Hot Iron	1	TOUGH	1
+Мастер горна	4	—	forge_3	Hammer Beat	2	SPEED	1
+Мастер горна	5	—	forge_4	Foundry Floor	2	DIG	1
+Мастер горна	6	—	forge_5	Work Song	3	KILL	1
+Мастер горна	7	—	forge_6	Maker’s Mark	3	TRADE	1
+Мастер горна	8	—	forge_7	Blade Dance	4	SWEEP	4
+Мастер горна	9	—	forge_8	High Forge	5	DAMAGE	0.5

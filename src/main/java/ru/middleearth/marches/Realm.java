@@ -186,6 +186,13 @@ final class Realm {
         Terms terms;
     }
     static class Citizen {
+        int errandXp(int base){
+            return history.xp(Chronicle.Source.ERRAND,base+hero.paths.points(Paths.Effect.ERRAND));
+        }
+        int marketXp(boolean discounted){
+            int bonus=hero.paths.points(Paths.Effect.TRADE)+(discounted?hero.paths.points(Paths.Effect.ERRAND):0);
+            return history.xp(Chronicle.Source.MARKET,10+bonus);
+        }
         int fateBonus(Paths.Effect effect){
             var ability=switch(effect){
                 case BARGAIN -> Hero.Stat.CHARISMA;

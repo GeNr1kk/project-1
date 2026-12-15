@@ -39,17 +39,44 @@ public final class EconomyTest {
         check(names.size()==54&&active==24,"tree size");
         System.out.println("PASS lore migration, 54 nodes, both paths, bonuses, 24 spells, persistence");
     }
+    static void destinyMap(){
+        var points=DestinyMap.NODES;
+        check(points.length==Paths.NODES.size(),"complete map");
+        var reachable=new java.util.HashSet<Integer>();
+        for(int i=0;i<6;i++)reachable.add(i*9);
+        int count;
+        do{
+            count=reachable.size();
+            for(var e:DestinyMap.EDGES)if(reachable.contains(e.from()))reachable.add(e.to());
+        }while(reachable.size()>count);
+        for(int i=0;i<points.length;i++){
+            var p=points[i];
+            check(reachable.contains(i)&&p!=null,"reachable skill "+i);
+            check(Math.abs(p.y())+p.r()*1.4<400&&Math.abs(p.x())+p.r()*1.4<800,"overview bounds "+i);
+            for(int j=0;j<i;j++){
+                var q=points[j];
+                check(Math.hypot(p.x()-q.x(),p.y()-q.y())>p.r()+q.r(),"overlap "+i+" / "+j);
+            }
+            for(var label:DestinyMap.LABELS){
+                double dx=Math.max(0,Math.abs(label.x()-p.x())-96);
+                double dy=Math.max(0,Math.abs(label.y()-p.y())-21);
+                check(Math.hypot(dx,dy)>p.r(),"label covers "+i);
+            }
+        }
+        System.out.println("PASS celestial map: 360 reachable, distinct and visible skills");
+    }
     static void paths(){
+        destinyMap();
         var h=JSON.fromJson("{\"level\":2,\"skills\":8}",Hero.class);
         check(h.paths!=null&&h.paths.available(0)&&!h.paths.available(8),"0.8 migration");
-        check(!h.paths.buy(h,-1,true)&&!h.paths.buy(h,180,true),"paths bounds");
+        check(!h.paths.buy(h,-1,true)&&!h.paths.buy(h,360,true),"paths bounds");
         check(!h.paths.buy(h,8,true)&&h.skills==8,"creative prerequisites");
         h.skills=0;
         check(!h.paths.buy(h,0,false)&&!h.paths.known(0),"insufficient points");
         h.skills=132;
         var keys=new java.util.HashSet<String>();
         var names=new java.util.HashSet<String>();
-        check(Paths.NODES.size()==180&&Paths.ALL.size()==6,"six paths");
+        check(Paths.NODES.size()==360&&Paths.ALL.size()==6,"six paths");
         for(int base=0;base<54;base+=9){
             int before=h.skills;
             for(int i:new int[]{0,1,3,5,2,4,6,7,8}){
@@ -69,7 +96,7 @@ public final class EconomyTest {
             &&copy.paths.points(Paths.Effect.LOCK_TIME)==-2&&copy.paths.points(Paths.Effect.DURATION)==60,"totals");
         var creative=new Hero();
         check(creative.paths.buy(creative,0,true)&&creative.skills==4,"creative free");
-        for(int n=54;n<180;n++){
+        for(int n=54;n<360;n++){
             var node=Paths.NODES.get(n);
             check(keys.add(node.id())&&names.add(node.name())&&node.amount()!=0,"distinct "+n);
         }
@@ -95,10 +122,31 @@ public final class EconomyTest {
                 check(tree.buy(test,n,false)&&!tree.buy(test,n,false),"shared purchase "+n);
                 check(tree.bonus(node.effect())==old+node.amount(),"shared bonus "+n);
             }
-            check(test.skills==0&&Paths.HERO_MAX==126,"total cost and capacity");
+            check(test.skills==0,"legacy cost");
+            test.skills=330;
+            for(int n=Paths.CROWN;n<360;n++){
+                int group=(n-Paths.MASTERY)/6;
+                if(Paths.mastery(n)&&(group%2)!=((combination>>(group/2))&1)){
+                    check(!tree.buy(test,n,true),"blocked mastery "+n);
+                    continue;
+                }
+                var node=Paths.NODES.get(n);
+                double before=tree.bonus(node.effect());
+                check(tree.buy(test,n,false)&&!tree.buy(test,n,false),"advanced purchase "+n);
+                check(tree.bonus(node.effect())==before+node.amount(),"advanced effect "+n);
+            }
+            check(test.skills==0&&Paths.HERO_MAX==270,"total cost and capacity");
+            var restored=JSON.fromJson(JSON.toJson(test),Hero.class);
+            for(int n=0;n<360;n++)check(tree.known(n)==restored.paths.known(n),"restored "+n);
+            check(tree.points(Paths.Effect.SNEAK)<=70&&tree.points(Paths.Effect.WATER)<=80,"vanilla limits");
             check(tree.points(Paths.Effect.LOCK_TIME)>-5&&tree.points(Paths.Effect.RETRY)>-60
                 &&tree.points(Paths.Effect.RUMOR_TIME)>-20,"positive cooldowns");
         }
+        for(int n=Paths.CROWN;n<360;n++)check(!creative.paths.buy(creative,n,true),"missing foundation "+n);
+        var courier=new Citizen();
+        courier.hero=JSON.fromJson(JSON.toJson(h),Hero.class);
+        check(courier.hero.paths.buy(courier.hero,Paths.CROWN,true),"advance veteran");
+        check(courier.errandXp(60)==62&&courier.marketXp(false)==15&&courier.marketXp(true)==17,"earned bonus only");
         var last=new Hero();
         last.skills=1;
         check(last.paths.buy(last,0,false)&&!last.paths.buy(last,9,false)&&last.skills==0,"last point once");
@@ -114,7 +162,7 @@ public final class EconomyTest {
         int bonus=c.fateBonus(Paths.Effect.BARGAIN);
         pair.skills++;
         check(t.buy(pair,164,false)&&pair.skills==0&&c.fateBonus(Paths.Effect.BARGAIN)==bonus+1,"D20 capstone");
-        System.out.println("PASS 180 paths, both choices, alliance costs, D20, persistence and migration");
+        System.out.println("PASS 360 paths, both choices, alliance costs, D20, persistence and migration");
     }
 
     static void heroProgress(){

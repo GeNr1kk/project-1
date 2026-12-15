@@ -363,6 +363,7 @@ final class MarketCommands {
         Item item=Marches.item(g.item); String shop=t.merchant(g);
         require(!buying || t.get(g)>=n,"На прилавке мало товара.");
         require(buying || count(p,item)>=n,"Возьмите товар с собой.");
+        boolean discounted=false;
         int total=0,initial=t.get(g);
         // Quote each marginal unit so splitting a stack yields the same price.
         for(int i=0;i<n;i++) { total+=t.quote(g,c.skill,buying,r.hour); t.add(g,buying?-1:1); }
@@ -370,14 +371,14 @@ final class MarketCommands {
         if(buying) {
             int cost=n==1?FateMenu.quote(p,c,t,total):total;
             spend(c,cost);
-            if(cost<total){c.dealPercent=0;c.dealUntil=0;c.dealTown="";}
+            if(cost<total){discounted=true;c.dealPercent=0;c.dealUntil=0;c.dealTown="";}
             total=cost;
             t.wallets.merge(shop,total,Integer::sum); t.add(g,-n); give(p,item,n);
         } else {
             require(t.wallets.get(shop)>=total,"У этого купца закончились деньги.");
             remove(p,item,n); t.add(g,n); t.wallets.merge(shop,-total,Integer::sum); c.coins+=total;
         }
-        HeroProgress.trade(p,c);
+        HeroProgress.trade(p,c,discounted);
         c.skill=Math.min(60,c.skill+1); say(p,(buying?"Куплено":"Продано")+" — "+g.label+" ×"+n+" за "+total+". Баланс "+c.coins+".");
     }
 }
