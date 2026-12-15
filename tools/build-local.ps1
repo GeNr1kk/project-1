@@ -31,10 +31,10 @@ function Compile-Sources($src, $dest, $cp) {
     if ($LASTEXITCODE) { throw 'Java compilation failed' }
 }
 Compile-Sources 'src/main/java' $out $classpath
-& "$Jdk/bin/jar.exe" --create --file build/libs/middle-earth-marches-0.14.0.jar -C $out . -C src/main/resources .
+& "$Jdk/bin/jar.exe" --create --file build/libs/middle-earth-marches-0.14.1.jar -C $out . -C src/main/resources .
 if ($LASTEXITCODE) { throw 'JAR packaging failed' }
 if (!$WithoutAtlas -and (Test-Path 'build/atlas/marches/atlas/manifest.tsv')) {
-    & "$Jdk/bin/jar.exe" --update --file build/libs/middle-earth-marches-0.14.0.jar -C build/atlas marches
+    & "$Jdk/bin/jar.exe" --update --file build/libs/middle-earth-marches-0.14.1.jar -C build/atlas marches
     if ($LASTEXITCODE) { throw 'City snapshot packaging failed' }
 }
 if (Test-Path 'src/test/java/ru/middleearth/marches/EconomyTest.java') {
@@ -43,4 +43,8 @@ if (Test-Path 'src/test/java/ru/middleearth/marches/EconomyTest.java') {
     $gson = (Get-ChildItem -Path "$libraries/com/google/code/gson/gson/*/gson-*.jar" | Select-Object -First 1).FullName
     & "$Jdk/bin/java.exe" -ea -cp "build/tests;$out;$gson;src/main/resources" ru.middleearth.marches.EconomyTest
     if ($LASTEXITCODE) { throw 'Economy regression failed' }
+    $poseArgs = @('-ea','-cp',('"build/tests;' + $out + ';' + $classpath + ';src/main/resources"'),'ru.middleearth.marches.SpiritPoseTest')
+    $poseArgs | ForEach-Object { $_.Replace('\','/').Replace(($project.Replace('\','/')+'/'),'') } | Set-Content -Encoding utf8NoBOM build/pose.args
+    & "$Jdk/bin/java.exe" '@build/pose.args'
+    if ($LASTEXITCODE) { throw 'Spirit pose regression failed' }
 }

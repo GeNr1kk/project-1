@@ -45,6 +45,7 @@ public final class Marches {
         InnDecor.BLOCKS.register(bus);
         ITEMS.register(bus);
         bus.addListener(Spellcraft::network);
+        bus.addListener(SpiritMotion::network);
         NeoForge.EVENT_BUS.addListener(Spellcraft::tick);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST,Wards::touch);
         NeoForge.EVENT_BUS.addListener(Wards::broken);
@@ -53,6 +54,13 @@ public final class Marches {
         NeoForge.EVENT_BUS.addListener(Wards::piston);
         FEATURES.register(bus);
         NeoForge.EVENT_BUS.addListener(CitySnapshot::install);
+        NeoForge.EVENT_BUS.addListener(SpiritHits::before);
+        NeoForge.EVENT_BUS.addListener(SpiritHits::after);
+        NeoForge.EVENT_BUS.addListener(Keeper::prepare);
+        NeoForge.EVENT_BUS.addListener(Keeper::stop);
+        NeoForge.EVENT_BUS.addListener(Echo::discardSaved);
+        NeoForge.EVENT_BUS.addListener(Keeper::hurt);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,Keeper::died);
         NeoForge.EVENT_BUS.addListener(MarketCommands::register);
         NeoForge.EVENT_BUS.addListener(Marches::tick);
         NeoForge.EVENT_BUS.addListener(Moria::walk);
@@ -112,6 +120,7 @@ public final class Marches {
     private static void tick(ServerTickEvent.Post e) {
         MinecraftServer s=e.getServer();
         if(s.getTickCount()%5==0)Watch.tick(s);
+        Keeper.pulse(s);
         if(s.getTickCount()%20!=0) return;
         long begin=LoadProfile.now();
         Ledger d=ledger(s); Realm r=d.realm;

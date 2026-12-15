@@ -15,7 +15,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import static ru.middleearth.marches.Realm.*;
 
 final class MarketCommands {
-    static final List<String> ACTIONS=List.of("rings","council","armistice","roads","mail","coach","vault","wire","guild","inn","book","notes","justice","history","lords","first","hero","districts","settlements","people","jobs","paths","window","start","found","caravans","map","market","buy","sell","journal","news","routes","send","escort","guards","land","claim","open","hire","manage","work","deposit","take","contract","invest","loan","repay","mint","bank","factions","aid","war","beacon","repair","restore","companion","scout","fair","evacuate","treaty");
+    static final List<String> ACTIONS=List.of("moon","bestiary","lair","rings","council","armistice","roads","mail","coach","vault","wire","guild","inn","book","notes","justice","history","lords","first","hero","districts","settlements","people","jobs","paths","window","start","found","caravans","map","market","buy","sell","journal","news","routes","send","escort","guards","land","claim","open","hire","manage","work","deposit","take","contract","invest","loan","repay","mint","bank","factions","aid","war","beacon","repair","restore","companion","scout","fair","evacuate","treaty");
     static void register(RegisterCommandsEvent e) {
         e.getDispatcher().register(Commands.literal("marches")
             .executes(c->run(c.getSource().getPlayerOrException(),""))
@@ -162,6 +162,9 @@ final class MarketCommands {
             case "caravans" -> TownWindow.open(p,TownWindow.Page.TRIPS);
             case "roadside" -> Roadside.help(p,d,a);
             case "map" -> Roads.atlas(p,r,c,a);
+            case "moon" -> BookMenu.post(p,7,null);
+            case "bestiary" -> BookMenu.post(p,6,null);
+            case "lair" -> BookMenu.post(p,5,null);
             case "rings" -> BookMenu.post(p,4,null);
             case "council" -> BookMenu.post(p,3,null);
             case "roads" -> {

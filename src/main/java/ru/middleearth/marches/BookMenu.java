@@ -167,7 +167,7 @@ final class BookMenu extends ChestMenu {
         }
         switch(tab){
             case 0 -> stories();
-            case 1 -> {if(service==1)postOffice();else if(service==2)coaches();else if(service==3)council();else if(service==4)rings();else if(banking)accounts();else board();}
+            case 1 -> {if(service==1)postOffice();else if(service==2)coaches();else if(service==3)council();else if(service==4)rings();else if(service==5)lair();else if(service==6)bestiary();else if(service==7)moon();else if(banking)accounts();else board();}
             case 2 -> projects();
             case 3 -> archive();
         }
@@ -202,6 +202,10 @@ final class BookMenu extends ChestMenu {
         entry("Кольца власти",c.rings.complete()+" / 3",()->{
             page("Древности","В пыли дорог остались три разорванные карты. Каждая хранит имена, которые кто-то хотел забыть.","Начало поисков","Бри · Синие горы · Переправа","/marches rings","Выберите рукопись");
             action(18,"Открыть",()->{service=4;tab=1;index=0;});
+        });
+        entry("Последний звон",c.bell.paid?"Завершено":"Логово",()->{
+            page("Первое логово","У Амон Сул до сих пор слышен звон из-под земли. Найдите пропавший список дозорных.","Северные земли","Амон Сул","/marches lair","Следуйте за звуком");
+            action(18,"К следам",()->{service=5;tab=1;index=0;});
         });
         for(Task task:Task.values()){
             int n=pages.tasks.getOrDefault(task,-1);
@@ -414,6 +418,91 @@ final class BookMenu extends ChestMenu {
             }
         }
         p.displayClientMessage(Component.literal(k.title+"   ·   X "+x+"   Y "+k.y(n)+"   Z "+z+"   ·   "+d+" м"+(d<=6?"   /marches rings":"")),true);
+    }
+    private void moon(){
+        var m=r.moon;
+        int n=m.stage;
+        entry("Ночная пряха",m.fallen?"Тишина":n+" / 3",()->{
+            var b=MoonRite.STONES[Math.min(n,2)];
+            page("Лихолесье · поляна",m.fallen?"Роса на траве хранит узор её крыльев. Снимите оттиск у южной нити.":
+                n==3?"Следите за лунной пылью. Уйдите с линии взмаха, покиньте шёлковый крест и найдите просвет в пыльце.":
+                "Ночью под открытым небом вплетите по одной нити на западе, востоке и юге поляны. Третий знак призовёт Пряху.",
+                m.fallen?"Паутина снята":n==3?"Пряха над поляной":"Нити   "+n+" / 3",
+                "X "+b.getX()+"   Y "+b.getY()+"   Z "+b.getZ(),m.fallen?m.paid.contains(id)?"Получено":"55 серебра":"Подойдите на четыре блока","Один призыв на мир");
+            if(n<3)action(18,"Вплести",()->MoonRite.offer(p,n,m));
+            if(m.fallen&&!m.paid.contains(id))action(18,"Записать",()->MoonRite.claim(p,r));
+            action(20,"Бестиарий",()->{service=6;index=7;});
+        });
+    }
+    private void bestiary(){
+        for(int i=0;i<Bell.LEGENDS.size();i++){
+            int n=i;
+            var a=Bell.LEGENDS.get(i);
+            entry(a.name(),a.land(),()->{
+                field(37,""+(n+1));
+                page(a.land(),a.tale(),"","",Resonance.ARTS.get(3*n).name()+" · "+Resonance.ARTS.get(3*n+1).name(),Resonance.ARTS.get(3*n+2).name()+"   ·   "+(n+1)+" / 10");
+                if(n==7)action(18,"Ритуал",()->{service=7;index=0;});
+                if(n==0)action(18,"К логову",()->{service=5;index=0;});
+                if(c.bell.paid&&Keeper.inside(p))action(19,"Отголосок",()->Echo.begin(p,n));
+            });
+        }
+    }
+    private void lair(){
+        var v=r.bell;
+        var h=c.bell;
+        boolean in=Keeper.inside(p);
+        entry("Последний звон",h.paid?"Записано":v.state==Bell.State.SILENT?"Архив":"Амон Сул",()->{
+            if(v.state==Bell.State.OCCUPIED||v.state==Bell.State.UNSEEN){
+                page("Закрытая земля","Не удалось подтвердить сохранность породы. Строительство остановлено.","Зал закрыт","","","Постройки мира сохранены");
+                return;
+            }
+            if(in)action(20,"Выйти",()->{
+                require(Keeper.inside(p),"Вы уже снаружи.");
+                Keeper.move(p,Keeper.surface(2));p.closeContainer();
+            });
+            if(h.paid){
+                if(in)action(19,"Испытания",()->{service=6;index=0;});
+                else action(19,"Вернуться",()->{Keeper.at(p,Keeper.surface(2));Keeper.move(p,BellVault.pos(0,3,10));p.closeContainer();});
+                page("Летопись Арнора",h.witnessed?"Звонарь отпустил имена павших. Над холмами снова слышен ветер.":"Я прочёл имена на своде. Колокол умолк до моего прихода.",
+                    "День "+(1+v.hour/24)+"   ·   "+v.hour%24+" ч","Хранитель покоится","Награда получена","Легенда завершена");
+                return;
+            }
+            if(!in){
+                int n=h.clues;
+                var b=Keeper.surface(n);
+                page("Склон Амон Сул",switch(n){
+                    case 0->"Среди трав у старой башни лежит межевой камень. На нём осталась одна звезда из семи. Снимите оттиск.";
+                    case 1->"Луч звезды указывает на юг. В траве спрятана бронзовая пластина с именами последней смены.";
+                    default->"На обороте высечено «От заката через полночь к рассвету». В центре круга произнесите имена дозорных.";},
+                    n==2?"Порог под холмом":"След "+(n+1)+" из 2","X "+b.getX()+"   Y "+b.getY()+"   Z "+b.getZ(),
+                    v.state==Bell.State.SILENT?"Экспедиция уже открыла архив":"Третья эпоха   ·   Северное королевство","Подойдите на четыре блока");
+                action(18,n==2?"Спуститься":"Осмотреть",()->{
+                    Keeper.at(p,b);
+                    if(n<2)v.clue(c,n);
+                    else{Keeper.move(p,BellVault.pos(0,3,10));p.closeContainer();}
+                });
+            }else if(v.state==Bell.State.SEALED){
+                int i=v.seals;
+                var b=BellVault.altar(i);
+                page("Три печати","«Там, где гаснет солнце, начинается смена. Затем взгляни на северную звезду. Закончи там, где рождается свет».",
+                    "Печати   "+i+" / 3","X "+b.getX()+"   Y "+b.getY()+"   Z "+b.getZ(),
+                    "За третьим знаком проснётся Звонарь","Подойдите к тёмному камню");
+                action(18,"Зажечь",()->Keeper.ring(p,r,c));
+            }else if(v.state==Bell.State.AWAKE){
+                page("Звонарь","Следите за огнями. Набат накрывает центр, раскол идёт крестом, полночный звон оставляет тихое место внутри кольца.",
+                    "Переживите три перезвона","Звон усиливается вместе с трещинами","Победите хранителя","Выход ведёт на склон");
+            }else{
+                page("Архив под сводом","На полях книги остались имена дозорных. Снимите копию у северной печати, чтобы рассказать об их последней смене.",
+                    "Северная печать","X 24496   Y 19   Z -538",h.witnessed?"90 серебра и 120 опыта":"25 серебра и 40 опыта","Один раз для каждого героя");
+                action(18,"Записать",()->{Keeper.at(p,BellVault.altar(1));v.claim(c);reward(h.witnessed?120:40);});
+            }
+        });
+        entry("Бестиарий","10 преданий",()->{
+            page("Хранители земель","Десять хранителей. Звонарь спит под Амон Сул. Ночную пряху можно призвать на поляне Лихолесья.","От Арнора до Изенгарда","/marches bestiary","","");
+            action(18,"Открыть",()->{service=6;index=0;});
+        });
+        entry("Песнь дозорных","Предание",()->page("Книга у подножия","Когда на холме погас последний огонь, каменный звонарь продолжил отсчитывать часы. С тех пор под землёй не наступает утро.",
+            "Последняя смена","Арнор   ·   холмы к востоку от Бри","К западу от северной звезды","Сначала найдите межевой камень"));
     }
     private void rings(){
         var j=c.rings;

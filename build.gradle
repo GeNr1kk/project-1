@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'ru.middleearth'
-version = '0.14.0'
+version = '0.14.1'
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 repositories {
     maven { url = 'https://cursemaven.com'; content { includeGroup 'curse.maven' } }
@@ -33,3 +33,10 @@ tasks.register('economyTest', JavaExec) {
     mainClass = 'ru.middleearth.marches.EconomyTest'
 }
 check.dependsOn economyTest
+
+tasks.register('spiritPoseTest', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'ru.middleearth.marches.SpiritPoseTest'
+}
+check.dependsOn spiritPoseTest

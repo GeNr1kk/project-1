@@ -133,7 +133,13 @@ public final class BookScreen extends Screen {
         a.line(1200,55,1214,69,2,CREAM);a.line(1200,69,1214,55,2,CREAM);
         if(num(36)>0)seal(a,num(36));
         rule(a,355,174,173);rule(a,355,572,168);
-        rule(a,926,360,184);rule(a,926,442,184);
+        if(num(37)>0){
+            a.panel(926,290,400,290,12,0xff866744,0xff12131a);
+            a.disk(926,290,143,0xff36333a,0xff12131a);
+            a.orbit(926,290,128,128,1,0xff655139);
+            a.orbit(926,290,122,122,1,0xff514432);
+            for(int i=0;i<16;i++)a.star(926+128*(float)cos(i*PI/8),290+128*(float)sin(i*PI/8),i%4==0?6:3,GOLD);
+        }else{rule(a,926,360,184);rule(a,926,442,184);}
         for(int i=0;i<7;i++){
             if(line(4+i).isEmpty())break;
             int y=211+48*i;
@@ -155,7 +161,10 @@ public final class BookScreen extends Screen {
         text(g,line(33),355,551,90,17,INK);
         text(g,line(35).isEmpty()?"Путевые записи":("Осталось   "+line(35)),355,596,323,17,RED);
         text(g,line(25),926,122,365,29,RED);
-        text(g,line(26),926,255,398,20,RED);paragraph(g,line(27));
+        if(num(37)>0){
+            LegendFigures.preview(g,num(37)-1);
+            text(g,line(27),926,454,414,18,INK);
+        }else{text(g,line(26),926,255,398,20,RED);paragraph(g,line(27));}
         text(g,line(28),926,386,410,22,RED);text(g,line(29),926,416,416,19,INK);
         text(g,line(30),926,476,405,19,INK);
         for(int i=0;i<3;i++)text(g,line(18+i),buttonX(i),532,122,17,CREAM);
