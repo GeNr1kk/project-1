@@ -35,7 +35,14 @@ def analyse(trace, log, count, warmup, duration, partial=False):
     rows = [r for r in data if r["tick"]>=start]
     if not rows or rows[0]["tick"]!=start:
         raise ValueError("Missing start tick")
+    stops = re.findall(r"LAB COMPLETE (\d+) (\d+)",messages)
+    # LAB START is printed before the first teleport, the trace timestamp after it.
+    # Align the two clocks at completion, where the driver performs no teleport.
     origin = rows[0]["elapsed_ns"]
+    if len(stops)==1:
+        end_tick,end_ms=map(int,stops[0])
+        finish=next(r for r in rows if r["tick"]==end_tick)
+        origin=finish["elapsed_ns"]-(end_ms-epoch)*1_000_000
     lo = origin+warmup*10**9
     hi = lo+duration*10**9
     run = [r for r in rows if lo<=r["elapsed_ns"]<hi]
@@ -46,7 +53,6 @@ def analyse(trace, log, count, warmup, duration, partial=False):
         raise ValueError("Missing ticks or non-monotone clock")
     if any(r["players"]!=count for r in rows if r["elapsed_ns"]<hi):
         raise ValueError("Unexpected concurrent player count")
-    stops = re.findall(r"LAB COMPLETE (\d+) (\d+)",messages)
     complete = (len(stops)==1 and rows[-1]["elapsed_ns"]>=hi
                 and int(stops[0][0])>=run[-1]["tick"] and int(stops[0][1])>=epoch+(warmup+duration)*1000)
     if not complete and not partial:

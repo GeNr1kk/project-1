@@ -35,14 +35,19 @@ public class CapitalTour {
     }
     private void wave(net.minecraft.server.level.ServerLevel level,int[] at){
         for(int i=0;i<7;i++){
-            var mob=i==0?net.minecraft.world.entity.EntityType.IRON_GOLEM.create(level):
-                    net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
+            var id=net.minecraft.resources.ResourceLocation.parse(i<3?"lotr:gondor_soldier":"lotr:mordor_orc");
+            var mob=(net.minecraft.world.entity.Mob)net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE
+                    .getOptional(id).orElseThrow().create(level);
             if(mob==null)throw new IllegalStateException("Missing mob");
             mob.moveTo(at[0]+(i%3)*1.5,at[1],at[2]+(i/3)*1.5,0,0);
             mob.setPersistenceRequired();
             mob.addTag("marches_lab_wave");
-            if(!level.addFreshEntity(mob))throw new IllegalStateException("Spawn failed");
-            if(i>0)mob.setTarget(cast.get(cast.size()-i));
+            if(!level.addFreshEntity(mob))throw new IllegalStateException("Spawn failed "+id);
+            if(i>=3){
+                var opponent=cast.get(cast.size()-i+i%3);
+                mob.setTarget(opponent);
+                opponent.setTarget(mob);
+            }
             cast.add(mob);
         }
         waves++;
@@ -77,10 +82,10 @@ public class CapitalTour {
             };
             if(step==80&&!SCENARIO.equals("C")&&(!player.serverLevel().equals(level)
                     ||player.distanceToSqr(at[0]+.5,at[1],at[2]+.5)>100))
-                throw new IllegalStateException("Player did not arrive at "+index);
+                throw new IllegalStateException("Player did not arrive at "+java.util.Arrays.toString(at)+" actual "+player.blockPosition());
             if(step==0||SCENARIO.equals("C")){
                 player.closeContainer();
-                player.setGameMode(SCENARIO.equals("C")?GameType.SPECTATOR:GameType.CREATIVE);
+                player.setGameMode((SCENARIO.equals("B")||SCENARIO.equals("C"))?GameType.SPECTATOR:GameType.CREATIVE);
                 int x=at[0],y=at[1],z=at[2];
                 if(SCENARIO.equals("C")){
                     double angle=2*Math.PI*((tick-100)/80%60)/60;
@@ -156,7 +161,7 @@ public class CapitalTour {
             done=true;
             return;
         }
-        for(var mob:cast)if(mob.hurtTime==10)hits++;
+        for(var mob:cast)if(mob.hurtTime==9)hits++;
         int step=(tick-100)%400;
         if(step!=0&&step!=80&&step!=160&&step!=240&&step!=320)return;
         int index=((tick-100)/400)%STOPS.length;

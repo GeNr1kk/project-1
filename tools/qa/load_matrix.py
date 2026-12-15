@@ -4,8 +4,21 @@ from check_repairs import atlas
 from load_report import analyse
 import argparse
 import gzip
+import hashlib
 import json
 import re
+import uuid
+
+
+def names(count):
+    return {"ProfilePilot"}|{"LabGuest"+str(i) for i in range(1,count)}
+
+
+def verify_login(messages,count):
+    joined=set(re.findall(r"\b(ProfilePilot|LabGuest\d+) joined the game",messages))
+    if joined!=names(count) or "All dimensions are saved" not in messages:
+        raise ValueError("Missing connections or unclean shutdown")
+    return len(joined)
 
 
 def state(world):
@@ -24,7 +37,10 @@ def state(world):
 
 def check_restore(before,after,count):
     a,b=state(before),state(after)
-    if len(a)<count or set(a)!=set(b):
+    # The source world also has a pre-existing player. Count alone can hide a missing guest.
+    expected={str(uuid.UUID(bytes=hashlib.md5(("OfflinePlayer:"+s).encode(),usedforsecurity=False).digest(),
+                            version=3)) for s in names(count)}
+    if not expected.issubset(a) or set(a)!=set(b):
         raise ValueError("Player set changed during restore")
     for player in a:
         if a[player]!=b[player]:
@@ -36,12 +52,8 @@ def check_restore(before,after,count):
 def report(run,count,scenario,warmup,duration):
     data=analyse(run/"trace.csv",run/"server.log",count,warmup,duration)
     messages=(run/"server.log").read_bytes().decode("utf8","replace")
-    expected={"ProfilePilot"}|{"LabGuest"+str(i) for i in range(1,count)}
-    joined=set(re.findall(r"\b(ProfilePilot|LabGuest\d+) joined the game",messages))
-    if joined!=expected or data["scenario"]!=scenario:
-        raise ValueError("Missing connections or wrong scenario")
-    if "All dimensions are saved" not in messages:
-        raise ValueError("No clean server shutdown")
+    if data["scenario"]!=scenario:
+        raise ValueError("Wrong scenario")
     time=data["ticks"]
     data["timing_target"]=data["tps"]>=19.99 and time["mean_ms"]<=35 and time["p95_ms"]<=50
     data["full_window"]=warmup==600 and duration==1800
@@ -49,7 +61,7 @@ def report(run,count,scenario,warmup,duration):
          if data["start_ms"]<=int(t)<data["end_ms"]]
     if fps:
         data["rendered_fps"]={"samples":len(fps),"min":min(fps),"mean":sum(fps)/len(fps),"max":max(fps)}
-    data["automated_connections"]=len(joined)
+    data["automated_connections"]=verify_login(messages,count)
     return data
 
 
@@ -63,7 +75,17 @@ if __name__=="__main__":
     args.add_argument("--restore",nargs=2,type=Path)
     a=args.parse_args()
     result=report(a.run,a.count,a.scenario,a.warmup,a.duration)
+    if a.scenario=="E" and not a.restore:
+        args.error("E requires --restore BEFORE AFTER")
     if a.restore:
+        log=a.run.with_name(a.run.name+"_restore")/"server.log"
+        recovery=log.read_bytes().decode("utf8","replace")
+        result["rejoined"]=verify_login(recovery,a.count)
+        starts=re.findall(r"LAB START \d+ (\d+)",recovery)
+        stops=re.findall(r"LAB COMPLETE \d+ (\d+)",recovery)
+        if (len(starts)!=1 or len(stops)!=1 or int(stops[0])-int(starts[0])<25000
+                or "LAB FAILED" in recovery or "LAB INTERRUPTED" in recovery):
+            raise ValueError("Incomplete recovery")
         result["restored"]=check_restore(*a.restore,a.count)
     (a.run/"summary.json").write_text(json.dumps(result,indent=2))
     print(result["scenario"],result["players"],result["ticks"],result["tps"])
