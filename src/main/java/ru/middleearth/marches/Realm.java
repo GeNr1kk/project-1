@@ -88,6 +88,7 @@ final class Realm {
     }
     static class Town extends Stock {
         String id, name, culture, ruler;
+        int civicGuard, publicGrain, lastLevy, levyDay=-1;
         int x,z, guards=8, treasury=600, projects, built, garrisonBonus, tax=1, housing=6;
         int floodUntil, fairUntil, harvest=0, mine, unrest, truceUntil, beaconUntil, localSupport;
         int bannerY=Integer.MIN_VALUE; boolean riverside, external, fixedCity, cityCache; int warehouseX, warehouseY=Integer.MIN_VALUE, warehouseZ; int lastExchange=-1, restoration, fairStock, mounts;
@@ -152,24 +153,34 @@ final class Realm {
         }
     }
     Plot claim(Citizen c,Town t,int x,int y,int z){
-        require(c.plots.stream().noneMatch(v->v.town.equals(t.id)),"У вас уже есть местный участок.");
+        var local=c.plots.stream().filter(v->v.town.equals(t.id)).toList();
+        if(!local.isEmpty()){
+            require(t.external&&!t.fixedCity&&c.founded.equals(t.id),"У вас уже есть местный участок.");
+            require(local.size()<3,"В деревне можно иметь три участка.");
+            require(local.stream().allMatch(q->q.trade!=null),"Сначала откройте дело на свободной земле.");
+        }
         require(t.distance(x,z)>=18 && t.distance(x,z)<=54,"Выберите участок в 18–54 блоках от центра.");
         for(Citizen other:citizens.values()) for(Plot q:other.plots)
             require(Math.abs(q.x-x)>12 || Math.abs(q.z-z)>12,"Участки пересекаются.");
         require(c.coins>=45,"Не хватает серебра."); c.coins-=45; t.treasury+=45;
-        Plot p=new Plot(); p.town=t.id; p.x=x; p.y=y; p.z=z; c.plots.add(p);
+        Plot p=new Plot(); p.town=t.id; p.x=x; p.y=y; p.z=z; c.plots.add(p); c.select(p);
         c.note("Получена земля в "+t.name+" у "+x+", "+z+".");
         return p;
     }
     static class Plot extends Stock {
         String town, worker="";
         int x,y,z; boolean watermill;
+        boolean selected;
+        Trade blueprint;
+        boolean openDoors;
+        Map<String,Domain.Role> grants=new HashMap<>();
         Trade trade;
         boolean manager;
     }
     enum Terms { SUPPLY, PURCHASE, FREIGHT }
     static class Contract {
         int id, quantity, price, next, period, ends, delivered, missed;
+        Place source;
         String town;
         Good good;
         Terms terms;
@@ -190,6 +201,18 @@ final class Realm {
         Map<String,Integer> debts=new HashMap<>();
         Map<String,Integer> trust=new HashMap<>(), standing=new HashMap<>(), investments=new HashMap<>();
         List<Plot> plots=new ArrayList<>();
+        void select(Plot chosen){
+            require(plots.contains(chosen),"Чужой участок.");
+            for(var q:plots)if(q.town.equals(chosen.town))q.selected=q==chosen;
+        }
+        Plot active(String town){
+            Plot first=null;
+            for(var q:plots)if(q.town.equals(town)){
+                if(q.selected)return q;
+                if(first==null)first=q;
+            }
+            return first;
+        }
         List<Contract> contracts=new ArrayList<>();
         List<String> journal=new ArrayList<>();
         void note(String s) { append(journal,s,18); }

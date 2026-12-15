@@ -436,7 +436,71 @@ public final class EconomyTest {
         check(old.coins==17&&FirstSteps.step(old)==FirstSteps.Step.OFFER,"old character");
         System.out.println("PASS first order, reward, allocation, deed, overlap and reload");
     }
+    static void lords(){
+        var r=fresh();
+        var c=r.citizen("lord");
+        var stranger=r.citizen("visitor");
+        var town=new Town("mill_710_600","Test","gondor",710,600,false);
+        town.external=true;
+        r.towns.put(town.id,town);
+        c.founded=town.id;
+        denied(()->Domain.govern(r,stranger,"guard",0));
+        denied(()->Domain.govern(r,c,"tax",5));
+        Domain.govern(r,c,"tax",3);
+        var plot=r.claim(c,town,730,66,600);
+        plot.trade=plot.blueprint=Trade.FORGE;
+        int start=town.treasury;
+        Domain.govern(r,c,"guard",0);
+        Domain.govern(r,c,"grain",0);
+        check(town.treasury==start-90&&town.publicGrain==6&&town.civicGuard==1,"civic spending");
+        int bread=town.get(Good.BREAD);
+        r.hour=24;
+        Domain.levy(r);Domain.levy(r);
+        check(town.treasury==start-87&&c.coins==52&&town.lastLevy==3,"levy once");
+        check(town.publicGrain==3&&town.get(Good.BREAD)==bread+2,"public bread");
+        for(var role:Domain.Role.values()){
+            plot.grants.put("v",role);
+            check(Domain.permits(plot,"v",Domain.Use.DOOR),"entry");
+            check(Domain.permits(plot,"v",Domain.Use.BED)==(role!=Domain.Role.GUEST),"bed");
+            check(Domain.permits(plot,"v",Domain.Use.STORAGE)==(role==Domain.Role.MANAGER),"storage");
+            check(Domain.permits(plot,"v",Domain.Use.BUILD)==(role==Domain.Role.MANAGER),"alterations");
+        }
+        plot.openDoors=true;
+        check(Domain.permits(plot,"any",Domain.Use.DOOR)&&!Domain.permits(plot,"any",Domain.Use.STORAGE),"open hall");
+        var copy=JSON.fromJson(JSON.toJson(r),Realm.class);
+        var saved=copy.citizen("lord").plots.getFirst();
+        check(saved.blueprint==Trade.FORGE&&saved.openDoors&&saved.grants.get("v")==Domain.Role.MANAGER,"rights reload");
+        Domain.levy(copy);
+        check(copy.citizen("lord").coins==52,"levy persisted");
+        c.coins=200;
+        var second=r.claim(c,town,710,66,630);
+        check(c.active(town.id)==second,"selected new plot");
+        denied(()->r.claim(c,town,685,66,600));
+        second.trade=Trade.INN;
+        var third=r.claim(c,town,685,66,600);
+        third.trade=Trade.SHOP;
+        denied(()->r.claim(c,town,710,66,575));
+        denied(()->stranger.select(plot));
+        c.select(second);
+        var restored=JSON.fromJson(JSON.toJson(r),Realm.class);
+        check(restored.citizen("lord").active(town.id).trade==Trade.INN,"selection persisted");
+        r.hour+=24;Domain.levy(r);
+        check(town.lastLevy==9,"three enterprises");
+        Contract order=new Contract();
+        order.town=town.id;order.terms=Terms.PURCHASE;order.good=Good.GRAIN;
+        order.price=1;order.quantity=1;order.period=24;order.ends=96;
+        order.source=new Place(third.x,third.y,third.z);
+        WorldEconomy.settle(r,"lord",c,order);
+        check(third.get(Good.GRAIN)==1&&second.get(Good.GRAIN)==0,"contract follows its own warehouse");
+        order.source=null;
+        WorldEconomy.settle(r,"lord",c,order);
+        check(plot.get(Good.GRAIN)==1,"legacy shipment keeps first warehouse");
+        var legacy=JSON.fromJson("{}",Plot.class);
+        check(legacy.blueprint==null&&legacy.grants.isEmpty(),"no legacy assignment");
+        System.out.println("PASS lords, village budget, daily levy, permissions and reload");
+    }
     public static void main(String[] args) {
+        lords();
         firstSteps();
         cityCrafts();
         westRoad();

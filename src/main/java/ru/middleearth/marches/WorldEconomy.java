@@ -45,6 +45,7 @@ final class WorldEconomy {
                 dispatch(r,a,b,Good.GRAIN,8,Passage.ROAD,"",null);
         }
         if(r.hour%24==0){
+            Domain.levy(r);
             for(Town t:r.towns.values())Lineage.advance(r,t,r.hour/24);
             event(r);
         }
@@ -299,7 +300,9 @@ final class WorldEconomy {
     }
     static void settle(Realm r,String owner,Citizen c,Contract k) {
         Town t=r.towns.get(k.town);
-        Plot p=c.plots.stream().filter(q->q.town.equals(t.id)).findFirst().orElse(null);
+        // Old contracts use the original plot. Changing the current workshop never redirects a shipment.
+        Plot p=c.plots.stream().filter(q->q.town.equals(t.id)&&(k.source==null||
+                k.source.x()==q.x&&k.source.y()==q.y&&k.source.z()==q.z)).findFirst().orElse(null);
         int total=k.quantity*k.price;
         boolean ok=false;
         if(p!=null) switch(k.terms) {

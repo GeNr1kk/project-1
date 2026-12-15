@@ -16,6 +16,7 @@ final class TownWindow extends ChestMenu {
     enum Page {
         CITY_COUNCIL("Зал совета"), CITY_ARCHIVE("Архив цитадели"), CITY_REGISTRY("Палата семей"),
         CITY_SCHOOL("Школа ремёсел"), CITY_SUPPLY("Палата снабжения"),
+        LORDS("Владения"), BUILD("Строительный двор"), RULE("Совет поселения"), RIGHTS("Права на владение"),
         HOME("Путеводитель"), FIRST("Первые шаги"), ORIGIN("Выбор происхождения"), TRADE("Торговые ряды"),
         TRIPS("Караваны"), SHIP("Отправка груза"), FOUND("Основать поселение"),
         PEOPLE("Семьи и знакомства"), WORK("Мастера и ремёсла"), COUNCIL("Совет наместника"), ADDRESSES("Адресная книга"), DISTRICTS("Кварталы Белого города"), COURTS("Ремесленные дворы"), WEST("Шир и Бри · ярмарки"), RIVER("Лесная река · пристани"), NORTH("Дейл и Эребор · торговый путь"), DEPTHS("Кхазад-дум · подъёмник"), GARRISON("Гарнизон Хорнбурга"), HEARTHS("Очаги Эдораса"), TALK("Разговор"), DISCOVERY("Открытые места");
@@ -195,8 +196,10 @@ final class TownWindow extends ChestMenu {
         var citizen=realm.citizen(player.getStringUUID());
         try {
             switch(page) {
+                case LORDS, BUILD, RULE, RIGHTS -> Lords.draw(this,player,realm,citizen,page);
                 case FIRST -> firstSteps(realm,citizen);
                 case HOME -> {
+                    link(24,Page.LORDS,Items.GOLDEN_HELMET);
                     link(20,Page.FIRST,Items.WRITTEN_BOOK);
                     link(10,Page.TRADE,Items.EMERALD);link(12,Page.TRIPS,Items.LEAD);
                     link(14,Page.FOUND,Items.OAK_DOOR);link(16,Page.DISCOVERY,Items.MAP);
@@ -283,6 +286,7 @@ final class TownWindow extends ChestMenu {
                     link(42,Page.TRIPS,Items.LEAD);
                 }
                 case FOUND -> {
+                    link(31,Page.LORDS,Items.GOLDEN_HELMET);
                     if(citizen.founded.isEmpty()) {
                         icon(12,Items.OAK_SIGN,"Оставьте 300 блоков до стен города и 256 до соседней деревни",null);
                         icon(22,Items.BELL,"Основать здесь управляемую норманнскую деревню Millénaire",()->{Origins.found(player);feedback="Деревня основана.";});
@@ -525,7 +529,7 @@ final class TownWindow extends ChestMenu {
         icon(col+27,Items.PAPER,(job==Profession.BAKER?"Выпечка":"Заказ на день")+" · "+job.recipe(),null);
     }
     private boolean reviewOnly;
-    private int pageStart(int size,int step) {
+    int pageStart(int size,int step) {
         offset=Math.min(offset,Math.max(0,(size-1)/step*step));
         if(offset>0)icon(45,Items.ARROW,"Назад",()->offset-=step);
         if(offset+step<size)icon(51,Items.ARROW,"Далее",()->offset+=step);

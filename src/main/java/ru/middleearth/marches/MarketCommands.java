@@ -15,7 +15,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import static ru.middleearth.marches.Realm.*;
 
 final class MarketCommands {
-    static final List<String> ACTIONS=List.of("first","hero","districts","settlements","people","jobs","paths","window","start","found","caravans","map","market","buy","sell","journal","news","routes","send","escort","guards","land","claim","open","hire","manage","work","deposit","take","contract","invest","loan","repay","mint","bank","factions","aid","war","beacon","repair","restore","companion","scout","fair","evacuate","treaty");
+    static final List<String> ACTIONS=List.of("lords","first","hero","districts","settlements","people","jobs","paths","window","start","found","caravans","map","market","buy","sell","journal","news","routes","send","escort","guards","land","claim","open","hire","manage","work","deposit","take","contract","invest","loan","repay","mint","bank","factions","aid","war","beacon","repair","restore","companion","scout","fair","evacuate","treaty");
     static void register(RegisterCommandsEvent e) {
         e.getDispatcher().register(Commands.literal("marches")
             .executes(c->run(c.getSource().getPlayerOrException(),""))
@@ -50,6 +50,7 @@ final class MarketCommands {
     }
     static void menu(ServerPlayer p,Realm r) {
         Citizen c=r.citizen(p.getStringUUID());
+        link(p,"Владения · стройка и совет","/marches lords");
         link(p,"Первые шаги · от родины до своего участка","/marches first");
         link(p,"Книга героя · характеристики и навыки","/marches hero");
         link(p,"Открыть окно поселения и караванов","/marches window");
@@ -91,7 +92,9 @@ final class MarketCommands {
         require(i<a.length && r.towns.containsKey(a[i]),"Укажите поселение из /marches map."); return r.towns.get(a[i]);
     }
     static Plot plot(Citizen c,Town t) {
-        return c.plots.stream().filter(p->p.town.equals(t.id)).findFirst().orElseThrow(()->new IllegalArgumentException("Сначала приобретите участок у этого поселения."));
+        var lot=c.active(t.id);
+        require(lot!=null,"Сначала приобретите участок у этого поселения.");
+        return lot;
     }
     static void spend(Citizen c,int n) { require(c.coins>=n,"Не хватает серебра."); c.coins-=n; }
 
@@ -145,6 +148,7 @@ final class MarketCommands {
             case "paths" -> LoreMenu.paths(p);
             case "window" -> TownWindow.open(p,TownWindow.Page.HOME);
             case "start" -> {require(c.origin.isEmpty(),"Место старта уже выбрано."); TownWindow.open(p,TownWindow.Page.ORIGIN);}
+            case "lords" -> Lords.action(p,r,c,a);
             case "found" -> TownWindow.open(p,TownWindow.Page.FOUND);
             case "market" -> TownWindow.open(p,TownWindow.Page.TRADE);
             case "caravans" -> TownWindow.open(p,TownWindow.Page.TRIPS);

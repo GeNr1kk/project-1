@@ -744,6 +744,6 @@ final class Scenery {
     }
     static boolean protectedAt(ServerPlayer p,BlockPos pos) {
         Realm r=Marches.ledger(p.server).realm;
-        return p.serverLevel().dimension().location().toString().equals(r.dimension) && claimed(r,pos,p.getStringUUID());
+        return MarketCommands.here(p,r)&&Lords.denied(r,p.getStringUUID(),pos,Domain.Use.BUILD);
     }
 }

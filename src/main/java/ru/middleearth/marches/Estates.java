@@ -16,7 +16,7 @@ final class Estates {
         }
         if(a[0].equals("land")) {
             say(player,t.name+" · земля и предприятия");
-            Plot p=c.plots.stream().filter(v->v.town.equals(t.id)).findFirst().orElse(null);
+            Plot p=c.active(t.id);
             if(p==null) { link(player,"Купить землю здесь за 45 серебра","/marches claim"); return; }
             say(player,"Участок ["+(p.x-6)+", "+(p.z-6)+"] — ["+(p.x+6)+", "+(p.z+6)+"]."); bounds(player,p);
             if(p.trade==null) for(Trade trade:Trade.values()) link(player,"Открыть: "+trade.label+" · поставить "+trade.station,"/marches open "+trade);
@@ -62,7 +62,7 @@ final class Estates {
                     return;
                 }
                 require(c.contracts.size()<8,"Уже заключено восемь договоров.");
-                Contract k=new Contract(); k.terms=kind(Terms.class,a,1); k.good=kind(Good.class,a,2);
+                Contract k=new Contract(); k.source=new Place(p.x,p.y,p.z); k.terms=kind(Terms.class,a,1); k.good=kind(Good.class,a,2);
                 k.quantity=number(a,3,1,32); k.period=number(a,4,6,168);
                 require(k.period%6==0,"Период должен быть кратен шести часам.");
                 int deliveries=number(a,5,1,24);

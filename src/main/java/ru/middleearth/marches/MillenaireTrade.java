@@ -71,13 +71,21 @@ final class MillenaireTrade {
     static void found(ServerPlayer p,Marches.Ledger data) {
         var level=p.serverLevel();
         var manager=VillageSavedData.get(level).getVillageManager();
-        require(manager.findNearestVillageExcludingLoneBuildings(p.blockPosition(),256)==null,"Рядом уже есть деревня Millénaire.");
+        var origin=p.blockPosition();
+        require(level.getBlockState(origin.below()).isFaceSturdy(level,origin.below(),net.minecraft.core.Direction.UP)
+                &&level.getFluidState(origin).isEmpty(),"Встаньте на твёрдую сухую землю.");
+        for(var existing:manager.getAllVillages())if(!existing.isLoneBuilding()){
+            var site=existing.getCenter();
+            require(Math.hypot(site.getX()-origin.getX(),site.getZ()-origin.getZ())>=256,"Рядом уже есть деревня Millénaire.");
+        }
         var type=org.millenaire.culture.ModCultures.getVillageType(ResourceLocation.parse("millenaire:norman/controlled"));
         require(type!=null,"Не загружен план деревни Millénaire.");
         var error=org.millenaire.world.VillageSpawner.spawnVillage(level,p.blockPosition(),type,0,null,null,p);
         if(error!=null) throw new IllegalArgumentException(error.getString());
-        var village=manager.findNearestVillageExcludingLoneBuildings(p.blockPosition(),128);
-        require(village!=null && village.isControlledBy(p.getUUID()),"Не удалось подтвердить владельца деревни.");
+        // The spawner chooses its own elevation and can relocate the player.
+        var village=manager.getAllVillages().stream().filter(v->!v.isLoneBuilding()&&v.isControlledBy(p.getUUID()))
+                .filter(v->Math.hypot(v.getCenter().getX()-origin.getX(),v.getCenter().getZ()-origin.getZ())<=128)
+                .findFirst().orElseThrow(()->new IllegalArgumentException("Не удалось подтвердить владельца деревни."));
         register(level,village,data);
         var center=village.getCenter();
         data.realm.citizen(p.getStringUUID()).founded="mill_"+center.getX()+"_"+center.getZ();
