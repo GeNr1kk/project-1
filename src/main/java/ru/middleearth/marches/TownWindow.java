@@ -199,6 +199,7 @@ final class TownWindow extends ChestMenu {
                 case LORDS, BUILD, RULE, RIGHTS -> Lords.draw(this,player,realm,citizen,page);
                 case FIRST -> firstSteps(realm,citizen);
                 case HOME -> {
+                    icon(29,Items.TRIPWIRE_HOOK,"Печати и правосудие",()->CourtMenu.open(player,null,null));
                     icon(28,Items.FEATHER,"История героя · достижения и титулы",()->HistoryMenu.open(player));
                     link(24,Page.LORDS,Items.GOLDEN_HELMET);
                     link(20,Page.FIRST,Items.WRITTEN_BOOK);

@@ -45,7 +45,11 @@ public final class Marches {
         ITEMS.register(bus);
         bus.addListener(Spellcraft::network);
         NeoForge.EVENT_BUS.addListener(Spellcraft::tick);
-        NeoForge.EVENT_BUS.addListener(FateMenu::touch);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST,Wards::touch);
+        NeoForge.EVENT_BUS.addListener(Wards::broken);
+        NeoForge.EVENT_BUS.addListener(Wards::place);
+        NeoForge.EVENT_BUS.addListener(Wards::blast);
+        NeoForge.EVENT_BUS.addListener(Wards::piston);
         FEATURES.register(bus);
         NeoForge.EVENT_BUS.addListener(CitySnapshot::install);
         NeoForge.EVENT_BUS.addListener(MarketCommands::register);
@@ -108,12 +112,15 @@ public final class Marches {
         long begin=LoadProfile.now();
         Ledger d=ledger(s); Realm r=d.realm;
         long time=s.overworld().getGameTime();
+        if(!r.justice.closing.isEmpty())for(var level:s.getAllLevels())
+            if(level.dimension().location().toString().equals(r.dimension))Wards.closeDoors(level,d,time);
         while(time-r.lastTick>=1000) { long econ=LoadProfile.now(); WorldEconomy.advance(r); LoadProfile.record(LoadProfile.ECONOMY,econ); r.lastTick+=1000; d.setDirty(); }
         long scenery=LoadProfile.now();
         Scenery.update(s,d,(time-r.lastTick)/1000.0);
         LoadProfile.record(LoadProfile.SCENERY,scenery);
         for(var player:s.getPlayerList().getPlayers()){
             var c=r.citizens.get(player.getStringUUID());
+            if(c!=null&&c.law.seconds>0)Court.custody(player,d,c);
             if(c!=null&&c.history.record(c,r.hour))d.setDirty();
         }
         LoadProfile.record(LoadProfile.MARCHES,begin);
@@ -158,6 +165,11 @@ public final class Marches {
         if(!tags.contains("marches_actor")) return;
         e.setCancellationResult(InteractionResult.SUCCESS); e.setCanceled(true);
         var d=ledger(p.server);
+        if(p.isShiftKeyDown()&&p.getMainHandItem().isEmpty()&&MarketCommands.here(p,d.realm)){
+            if(!p.isSpectator()&&p.isAlive()&&p.containerMenu==p.inventoryMenu&&d.realm.citizen(p.getStringUUID()).law.seconds==0)
+                CourtMenu.open(p,null,e.getTarget());
+            return;
+        }
         for(String tag:tags) if(tag.startsWith("marches_trip_")) {
             int id=Integer.parseInt(tag.substring("marches_trip_".length()));
             TownWindow.open(p,TownWindow.Page.TRIPS); return;

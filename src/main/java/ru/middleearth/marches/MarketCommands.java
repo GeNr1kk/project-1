@@ -15,7 +15,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import static ru.middleearth.marches.Realm.*;
 
 final class MarketCommands {
-    static final List<String> ACTIONS=List.of("history","lords","first","hero","districts","settlements","people","jobs","paths","window","start","found","caravans","map","market","buy","sell","journal","news","routes","send","escort","guards","land","claim","open","hire","manage","work","deposit","take","contract","invest","loan","repay","mint","bank","factions","aid","war","beacon","repair","restore","companion","scout","fair","evacuate","treaty");
+    static final List<String> ACTIONS=List.of("justice","history","lords","first","hero","districts","settlements","people","jobs","paths","window","start","found","caravans","map","market","buy","sell","journal","news","routes","send","escort","guards","land","claim","open","hire","manage","work","deposit","take","contract","invest","loan","repay","mint","bank","factions","aid","war","beacon","repair","restore","companion","scout","fair","evacuate","treaty");
     static void register(RegisterCommandsEvent e) {
         e.getDispatcher().register(Commands.literal("marches")
             .executes(c->run(c.getSource().getPlayerOrException(),""))
@@ -107,6 +107,7 @@ final class MarketCommands {
         var d=Marches.ledger(p.server); Realm r=d.realm;
         String uuid=p.getStringUUID(); Citizen c=r.citizen(uuid);
         String[] a=args.trim().toLowerCase(Locale.ROOT).split("\\s+");
+        require(c.law.seconds==0,"Вы отбываете срок · "+c.law.seconds+" с");
         switch(a[0]) {
             case "" -> menu(p,r);
             case "districts" -> {
@@ -145,6 +146,7 @@ final class MarketCommands {
                     link(p,"Следующий шаг","/marches first");
                 }
             }
+            case "justice" -> Wards.command(p,r,c,a);
             case "history" -> HistoryMenu.open(p);
             case "hero" -> HeroMenu.open(p);
             case "paths" -> LoreMenu.paths(p);
@@ -197,6 +199,7 @@ final class MarketCommands {
     }
 
     private static void act(ServerPlayer p,Realm r,Town t,Citizen c,String uuid,String[] a) {
+        require(c.law.seconds==0,"Вы отбываете срок · "+c.law.seconds+" с");
         switch(a[0]) {
             case "market" -> {
                 say(p,t.name+" · склад и прилавки. Малый остаток повышает цену.");

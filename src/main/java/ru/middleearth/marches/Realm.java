@@ -202,6 +202,7 @@ final class Realm {
             };
             return 2+hero.mod(race,ability)+(effect==Paths.Effect.BARGAIN?skill/15:0)+hero.paths.points(effect);
         }
+        Justice.Record law=new Justice.Record();
         int coins=100, skill, sorties;
         Hero hero=new Hero();
         Chronicle history=new Chronicle();
@@ -259,6 +260,7 @@ final class Realm {
         double progress(double hour) { return Math.clamp((hour-start)/(end-start),0,1); }
     }
 
+    Justice justice=new Justice();
     Set<Long> cleaned=new HashSet<>();
     int hour, serial, schema=1;
     long lastTick;
@@ -270,7 +272,7 @@ final class Realm {
     Map<String,Integer> diplomacy=new HashMap<>();
     List<String> news=new ArrayList<>();
     static void require(boolean condition,String message) { if(!condition) throw new IllegalArgumentException(message); }
-    static void append(List<String> list,String s,int limit) {
+    static <T> void append(List<T> list,T s,int limit) {
         if(list.size()>=limit) list.removeFirst();
         list.add(s);
     }

@@ -21,7 +21,7 @@ public final class FateScreen extends Screen {
     private static Spellcraft.Cast cast;
     private static long castTime;
     private final ChestMenu menu;
-    private final boolean lock,rumor;
+    private final boolean rumor;
     private Button roll,back;
     private int left,right,w;
     private long began;
@@ -46,12 +46,12 @@ public final class FateScreen extends Screen {
     }
     @SubscribeEvent public static void open(ScreenEvent.Opening event){
         if(event.getNewScreen() instanceof ContainerScreen screen && screen.getTitle().getContents() instanceof TranslatableContents t
-                && (t.getKey().equals("marches.lock")||t.getKey().equals("marches.haggle")||t.getKey().equals("marches.rumor")))
+                && (t.getKey().equals("marches.haggle")||t.getKey().equals("marches.rumor")))
             event.setNewScreen(new FateScreen(screen.getMenu(),t.getKey()));
     }
     FateScreen(ChestMenu menu,String key){
-        super(Component.literal(key.equals("marches.lock")?"Тайник":key.equals("marches.rumor")?"Слухи":"Торг"));
-        this.menu=menu;lock=key.equals("marches.lock");rumor=key.equals("marches.rumor");
+        super(Component.literal(key.equals("marches.rumor")?"Слухи":"Торг"));
+        this.menu=menu;rumor=key.equals("marches.rumor");
     }
     private void click(int slot){
         if(minecraft.gameMode!=null&&minecraft.player!=null&&minecraft.player.containerMenu==menu)
@@ -60,7 +60,7 @@ public final class FateScreen extends Screen {
     @Override protected void init(){
         left=Math.round(width*.32f);right=width-left;w=Math.round(width*.254f);
         roll=addRenderableWidget(new Choice(left,"Бросить D20",10));
-        back=addRenderableWidget(new Choice(right,lock||rumor?"Закрыть":"К торговцу",11));
+        back=addRenderableWidget(new Choice(right,rumor?"Закрыть":"К торговцу",11));
     }
     private String line(int slot){
         var stack=menu.getSlot(slot).getItem();return stack.isEmpty()?"":stack.getHoverName().getString();
@@ -79,12 +79,11 @@ public final class FateScreen extends Screen {
         float t=face==0?0:Math.min(1,(System.nanoTime()-began)/650000000f);
         roll.active=face==0&&!line(0).isEmpty();
         back.active=face==0||t==1;
-        if(lock&&t==1&&!line(5).isEmpty())back.setMessage(Component.literal("Открыть"));
         label(g,title.getString(),left,.18f,.007f,0xff762814);
         label(g,line(1),left,.32f,.0047f,0xff372012);
         label(g,line(0),left,.43f,.0045f,0xff762814);
-        label(g,lock?"Ловкость":rumor?"Проницательность":"Красноречие",right,.18f,.006f,0xff762814);
-        label(g,lock?"Повтор через 5 с":rumor?"Повтор через 20 с":"Скидка 15%  ·  на 20 — 25%",left,.56f,.0037f,0xff604326);
+        label(g,rumor?"Проницательность":"Красноречие",right,.18f,.006f,0xff762814);
+        label(g,rumor?"Повтор через 20 с":"Скидка 15%  ·  на 20 — 25%",left,.56f,.0037f,0xff604326);
         boolean ok=!line(5).isEmpty();
         if(t==1&&rumor)label(g,line(6),left,.64f,.004f,0xff762814);
         Icosahedron.draw(g,right,Math.round(height*.395f),Math.min(w/3,height/8),t,face==0?19:face,ok);
