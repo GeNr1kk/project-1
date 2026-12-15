@@ -188,6 +188,7 @@ final class Realm {
     static class Citizen {
         int coins=100, skill, sorties;
         Hero hero=new Hero();
+        Chronicle history=new Chronicle();
         String dealTown="";
         Set<String> lore=new LinkedHashSet<>();
         String preparedArt="";
@@ -217,7 +218,7 @@ final class Realm {
         List<String> journal=new ArrayList<>();
         void note(String s) { append(journal,s,18); }
         void credit(Town t,int v) {
-            trust.merge(t.id,v,(a,b)->Math.clamp(a+b,-100,100));
+            trust.merge(t.id,history.trust(this,t,v),(a,b)->Math.clamp(a+b,-100,100));
             standing.merge(t.ruler,v,(a,b)->Math.clamp(a+b,-100,100));
         }
     }

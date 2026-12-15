@@ -15,7 +15,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import static ru.middleearth.marches.Realm.*;
 
 final class MarketCommands {
-    static final List<String> ACTIONS=List.of("lords","first","hero","districts","settlements","people","jobs","paths","window","start","found","caravans","map","market","buy","sell","journal","news","routes","send","escort","guards","land","claim","open","hire","manage","work","deposit","take","contract","invest","loan","repay","mint","bank","factions","aid","war","beacon","repair","restore","companion","scout","fair","evacuate","treaty");
+    static final List<String> ACTIONS=List.of("history","lords","first","hero","districts","settlements","people","jobs","paths","window","start","found","caravans","map","market","buy","sell","journal","news","routes","send","escort","guards","land","claim","open","hire","manage","work","deposit","take","contract","invest","loan","repay","mint","bank","factions","aid","war","beacon","repair","restore","companion","scout","fair","evacuate","treaty");
     static void register(RegisterCommandsEvent e) {
         e.getDispatcher().register(Commands.literal("marches")
             .executes(c->run(c.getSource().getPlayerOrException(),""))
@@ -52,6 +52,7 @@ final class MarketCommands {
         Citizen c=r.citizen(p.getStringUUID());
         link(p,"Владения · стройка и совет","/marches lords");
         link(p,"Первые шаги · от родины до своего участка","/marches first");
+        link(p,"История героя · прошлое и титулы","/marches history");
         link(p,"Книга героя · характеристики и навыки","/marches hero");
         link(p,"Открыть окно поселения и караванов","/marches window");
         say(p,"ТРАКТЫ СРЕДИЗЕМЬЯ  ·  день "+(r.hour/24+1)+"  ·  "+c.coins+" серебра");
@@ -135,7 +136,7 @@ final class MarketCommands {
                             require(!p.isSpectator()&&!p.isCreative(),"Сдайте зерно в режиме выживания или приключений.");
                             FirstSteps.deliver(c,town,()->remove(p,Items.WHEAT,FirstSteps.WHEAT));
                             d.setDirty();
-                            HeroProgress.award(p,FirstSteps.XP);
+                            HeroProgress.reward(p,Chronicle.Source.ERRAND,FirstSteps.XP);
                         }
                         default -> throw new IllegalArgumentException("Откройте /marches first.");
                     }
@@ -144,6 +145,7 @@ final class MarketCommands {
                     link(p,"Следующий шаг","/marches first");
                 }
             }
+            case "history" -> HistoryMenu.open(p);
             case "hero" -> HeroMenu.open(p);
             case "paths" -> LoreMenu.paths(p);
             case "window" -> TownWindow.open(p,TownWindow.Page.HOME);

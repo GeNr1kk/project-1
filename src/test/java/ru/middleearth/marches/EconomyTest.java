@@ -499,7 +499,47 @@ public final class EconomyTest {
         check(legacy.blueprint==null&&legacy.grants.isEmpty(),"no legacy assignment");
         System.out.println("PASS lords, village budget, daily levy, permissions and reload");
     }
+    static void chronicle(){
+        var old=JSON.fromJson("{\"origin\":\"bree\",\"coins\":17}",Citizen.class);
+        check(old.history.past==null&&old.history.dates.isEmpty()&&old.coins==17,"legacy history");
+        var pairs=new java.util.HashSet<String>();
+        for(var past:Chronicle.Past.values()){
+            var c=new Citizen();var h=c.history;
+            denied(()->h.choose(c,past));c.origin="bree";h.choose(c,past);
+            check(past.plus!=past.minus&&pairs.add(past.plus+"/"+past.minus),"distinct strengths");
+            check(h.xp(past.plus,100)==125&&h.xp(past.minus,100)==80,"traits");
+            var town=fresh().towns.get("bree");int stock=town.get(past.due),skills=c.hero.skills;
+            denied(()->h.fulfill(c,town,()->{throw new IllegalArgumentException("missing");}));
+            check(!h.fulfilled&&town.get(past.due)==stock&&c.hero.skills==skills,"failure atomic");
+            h.fulfill(c,town,()->{});
+            check(h.record(c,72)&&!h.record(c,96)&&h.dates.get(Chronicle.Deed.WORD)==4,"first recorded day");
+            check(c.hero.skills==skills+1&&town.get(past.due)==stock+past.need,"obligation");
+            var saved=JSON.fromJson(JSON.toJson(c),Citizen.class);
+            denied(()->saved.history.choose(saved,past));
+            denied(()->saved.history.fulfill(saved,town,()->{throw new AssertionError("paid twice");}));
+            check(saved.history.past==past&&saved.history.fulfilled,"persistent choice");
+        }
+        var c=new Citizen();var h=c.history;
+        for(var title:Chronicle.Title.values())denied(()->h.equip(title));
+        c.origin="bree";h.fulfilled=c.firstPaid=true;c.hero.level=2;c.founded="bree";c.skill=30;
+        for(int i=0;i<20;i++)c.discovered.add("location"+i);
+        for(int i=0;i<3;i++){c.lore.add("lore"+i);var p=new Plot();p.trade=Trade.INN;c.plots.add(p);}
+        h.record(c,24);check(h.dates.size()==12,"all deeds");
+        var town=fresh().towns.get("bree");
+        for(var title:Chronicle.Title.values()){
+            h.equip(title);
+            int expected=switch(title){case FRIEND->10;case EXPLORER->8;case BROKER->5;case LORD->5;case SCHOLAR->4;default->0;};
+            int total=0;
+            for(var source:Chronicle.Source.values())total+=h.xp(source,100)-100;
+            check(total==expected&&h.trust(c,town,-2)==-2,"one active title");
+            check(h.trust(c,town,2)==(title==Chronicle.Title.LORD||title==Chronicle.Title.KEEPER?3:2),"trust");
+            check(JSON.fromJson(JSON.toJson(c),Citizen.class).history.title==title,"saved title");
+        }
+        h.equip(null);check(h.trust(c,town,2)==2,"title removed");
+        System.out.println("PASS eight backgrounds, promises, twelve deeds, six titles and legacy saves");
+    }
     public static void main(String[] args) {
+        chronicle();
         lords();
         firstSteps();
         cityCrafts();

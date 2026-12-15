@@ -14,6 +14,10 @@ import static net.minecraft.world.entity.ai.attributes.AttributeModifier.Operati
 
 final class HeroProgress {
     private static final ResourceLocation KEY=ResourceLocation.parse("marches:hero");
+    static void reward(ServerPlayer p,Chronicle.Source source,int base){
+        var c=Marches.ledger(p.server).realm.citizen(p.getStringUUID());
+        award(p,c.history.xp(source,base));
+    }
     static void award(ServerPlayer p,int xp){
         if(p.isSpectator()||p.isCreative())return;
         var d=Marches.ledger(p.server);
@@ -32,13 +36,13 @@ final class HeroProgress {
             &&StaticMap.middleEarth(p.level())&&!e.getEntity().getTags().contains("marches_actor")
             &&!p.isAlliedTo(e.getEntity())){
             var c=Marches.ledger(p.server).realm.citizen(p.getStringUUID());
-            award(p,Math.clamp(Math.round(e.getEntity().getMaxHealth()/2),5,60)+c.hero.paths.points(KILL));
+            reward(p,Chronicle.Source.HUNT,Math.clamp(Math.round(e.getEntity().getMaxHealth()/2),5,60)+c.hero.paths.points(KILL));
         }
     }
     static void trade(ServerPlayer p,Realm.Citizen c){
         long time=p.server.overworld().getGameTime();
         if(time>=c.hero.nextTrade&&!p.isCreative()&&!p.isSpectator()){
-            c.hero.nextTrade=time+1200;award(p,10+c.hero.paths.points(TRADE));
+            c.hero.nextTrade=time+1200;reward(p,Chronicle.Source.MARKET,10+c.hero.paths.points(TRADE));
         }
     }
     static void respawn(PlayerEvent.PlayerRespawnEvent e){

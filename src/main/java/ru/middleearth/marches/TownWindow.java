@@ -154,7 +154,7 @@ final class TownWindow extends ChestMenu {
             case ORIGIN -> link(22,Page.ORIGIN,Items.COMPASS);
             case OFFER -> {
                 icon(11,Items.BREAD,"Хлеб для путников · принести "+FirstSteps.WHEAT+" пшеницы",null);
-                icon(15,Items.EXPERIENCE_BOTTLE,"Награда · "+FirstSteps.SILVER+" серебра и "+FirstSteps.XP+" опыта до предела уровня",null);
+                icon(15,Items.EXPERIENCE_BOTTLE,"Награда · "+FirstSteps.SILVER+" серебра и "+c.history.xp(Chronicle.Source.ERRAND,FirstSteps.XP)+" опыта до предела уровня",null);
                 var town=MarketCommands.local(player,r);
                 icon(22,Items.PAPER,"Взять поручение · "+town.name,()->command("first accept"));
             }
@@ -199,6 +199,7 @@ final class TownWindow extends ChestMenu {
                 case LORDS, BUILD, RULE, RIGHTS -> Lords.draw(this,player,realm,citizen,page);
                 case FIRST -> firstSteps(realm,citizen);
                 case HOME -> {
+                    icon(28,Items.FEATHER,"История героя · достижения и титулы",()->HistoryMenu.open(player));
                     link(24,Page.LORDS,Items.GOLDEN_HELMET);
                     link(20,Page.FIRST,Items.WRITTEN_BOOK);
                     link(10,Page.TRADE,Items.EMERALD);link(12,Page.TRIPS,Items.LEAD);

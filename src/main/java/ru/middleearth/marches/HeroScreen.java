@@ -21,7 +21,7 @@ public final class HeroScreen extends Screen {
     private final ChestMenu menu;
     private final Hero.Stat[] stats=Hero.Stat.values();
     private final Choice[] plus=new Choice[7],minus=new Choice[7];
-    private Choice save,undo,tree,paths;
+    private Choice save,undo,tree,paths,history;
     private int left,right,span,selected;
     @SubscribeEvent public static void open(ScreenEvent.Opening e){
         if(e.getNewScreen() instanceof ContainerScreen s&&s.getTitle().getContents() instanceof TranslatableContents t
@@ -52,6 +52,7 @@ public final class HeroScreen extends Screen {
         }
         undo=addRenderableWidget(new Choice(right-span/2,y(.641f),span*2/5,y(.067f),"Сбросить",()->click(15),-1));
         save=addRenderableWidget(new Choice(right-span/2+span*2/5+2,y(.641f),span*3/5-2,y(.067f),"Подтвердить",()->click(14),-1));
+        history=addRenderableWidget(new Choice(left-span/2,y(.875f),span,y(.052f),"История героя",()->click(18),-1));
         tree=addRenderableWidget(new Choice(right-span/2,y(.789f),span/2-1,y(.07f),"Магия",()->click(16),-1));
         paths=addRenderableWidget(new Choice(right+1,y(.789f),span/2-1,y(.07f),"Пути",()->click(17),-1));
     }
@@ -106,7 +107,7 @@ public final class HeroScreen extends Screen {
         ink(g,actual,right,y(.534f),span,.0042f,GREEN);
         rule(g,right,.578f);
         ink(g,"Очки навыков · "+line(23),right,y(.727f),span,.00365f,INK);
-        save.active=undo.active=used>0;tree.active=paths.active=used==0;
+        save.active=undo.active=used>0;tree.active=paths.active=history.active=used==0;
         super.render(g,mx,my,delta);
     }
     @Override public void renderBackground(GuiGraphics g,int x,int y,float delta){}

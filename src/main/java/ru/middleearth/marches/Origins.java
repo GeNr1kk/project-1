@@ -43,6 +43,7 @@ final class Origins {
             MarketCommands.link(player,"Первое поручение · Хлеб для путников","/marches first");
             citizen.note("Родина · "+choice.label); data.setDirty();
             SettlementAtlas.visit(player,data);
+            HistoryMenu.open(player);
             return;
         }
         throw new IllegalArgumentException("Рядом с меткой нет безопасного места. Выберите другой старт.");

@@ -112,6 +112,10 @@ public final class Marches {
         long scenery=LoadProfile.now();
         Scenery.update(s,d,(time-r.lastTick)/1000.0);
         LoadProfile.record(LoadProfile.SCENERY,scenery);
+        for(var player:s.getPlayerList().getPlayers()){
+            var c=r.citizens.get(player.getStringUUID());
+            if(c!=null&&c.history.record(c,r.hour))d.setDirty();
+        }
         LoadProfile.record(LoadProfile.MARCHES,begin);
     }
     static Item item(String id) { return BuiltInRegistries.ITEM.get(ResourceLocation.parse(id)); }
@@ -124,6 +128,8 @@ public final class Marches {
             }
             var citizen=d.realm.citizen(p.getStringUUID());
             HeroProgress.apply(p,citizen);
+            if(!citizen.origin.isEmpty()&&citizen.history.past==null)
+                MarketCommands.link(p,"Выбрать прошлое героя · прогресс сохранится","/marches history");
             if(!citizen.origin.isEmpty() && !citizen.originFactionSynced) {
                 Origins.restoreFaction(p,citizen);
                 if(citizen.originFactionSynced) d.setDirty();
