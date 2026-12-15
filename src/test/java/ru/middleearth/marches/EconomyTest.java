@@ -638,6 +638,7 @@ public final class EconomyTest {
         RedBookTest.run();
         MerchantsTest.run();
         ExchangeTest.run();
+        PostTest.run();
         chronicle();
         lords();
         firstSteps();

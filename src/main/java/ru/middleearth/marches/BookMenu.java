@@ -162,11 +162,11 @@ final class BookMenu extends ChestMenu {
         try{local=market();}catch(IllegalArgumentException ex){local=null;}
         String[] names={"Истории","Заказы","Община","Летопись"};
         for(int i=0;i<4;i++){
-            int n=i;action(i,names[i],()->{tab=n;index=0;banking=false;recipient=null;});
+            int n=i;action(i,names[i],()->{tab=n;index=0;banking=false;recipient=null;service=0;draft=null;});
         }
         switch(tab){
             case 0 -> stories();
-            case 1 -> {if(banking)accounts();else board();}
+            case 1 -> {if(service==1)postOffice();else if(service==2)coaches();else if(banking)accounts();else board();}
             case 2 -> projects();
             case 3 -> archive();
         }
@@ -342,6 +342,91 @@ final class BookMenu extends ChestMenu {
             action(19,"Покинуть",()->{guild.leave(c);quitting=false;});
         }else action(19,"Выйти",()->quitting=true);
     }
+    private int service;
+    private Post.Draft draft;
+
+    static void post(ServerPlayer who,int service,Post.Draft draft){
+        open(who);
+        if(who.containerMenu instanceof BookMenu m){
+            m.service=service;m.draft=draft;m.index=0;m.tab=1;
+            m.draw();m.sendAllDataToRemote();
+        }
+    }
+    private void postOffice(){
+        var box=c.post;
+        if(draft!=null){
+            var pending=draft;
+            entry(pending.kind().label,"К отправке",()->{
+                page("Почтовая контора",pending.text(),"Кому   "+pending.address(),
+                    "От кого   "+box.address,"Пересылка бесплатно","Проверьте адрес и содержимое");
+                action(20,"Отправить",()->{
+                    PostOffice.send(p,r,pending);draft=null;index=0;message="Принято на почте";
+                });
+                action(18,"Отмена",()->{draft=null;index=0;});
+            });
+            return;
+        }
+        entry("Почтовая сумка","Входящих "+box.inbox.size(),()->{
+            page("Королевская почта","Получайте отправления у любого рынка. Для отправки используйте команду из нужного раздела. Можно отправить и себе.",
+                "Ваш адрес   "+box.address,"Мест занято   "+box.inbox.size()+" / 32","Письма остаются в архиве","Адресат должен хотя бы раз войти в мир");
+            action(18,"Извозчик",()->{service=2;index=0;});
+        });
+        for(var item:List.copyOf(box.inbox)){
+            var body=item.body();
+            entry("№"+item.number()+" · "+body.kind().label,item.name(),()->{
+                page("Почтовая контора",body.text(),"Отправитель   "+item.name(),
+                    "Принято   "+Exchange.stamp(item.hour()),"Квитанция №"+item.number(),
+                    body.kind()==Post.Kind.PARCEL?"Освободите ячейку в инвентаре":"Вручение только адресату");
+                action(18,"Получить",()->{
+                    PostOffice.receive(p,r,item);index=0;message="Получено №"+item.number();
+                });
+            });
+        }
+        entry("Как отправить","Справка",()->page("Бланки","Начните команду с /marches mail и допишите вид отправления, имя героя и при необходимости текст или сумму.",
+            "letter имя текст","parcel имя   ·   предмет в руке","silver имя сумма","Перед отправкой появится бланк"));
+        for(String s:box.letters){
+            int split=s.indexOf('\n');
+            entry("Письмо",s.substring(0,split),()->page("Архив",s.substring(split+1),s.substring(0,split),"","","Хранятся последние 32 письма"));
+        }
+        for(String s:box.receipts)entry("Квитанция",s.split(" · ")[0],()->page("Книга квитанций",s,"","","","Хранятся последние 32 записи"));
+    }
+    private void coaches(){
+        var ticket=c.post.ride;
+        if(ticket!=null){
+            var route=ticket.route();
+            entry("Билет","Оплачен",()->{
+                var dest=r.towns.get(route.to());
+                page("Почтовая карета","Оставайтесь у рынка до отправления. При выходе из мира или отмене рейса плата возвращается.",
+                    dest==null?"Рейс недоступен":dest.name,"Расстояние   "+route.distance()+" блоков",
+                    "Уплачено   "+route.price(),"Дождитесь прибытия или отмените билет");
+                action(19,"Отменить",()->{Post.finish(c,ticket,false);index=0;message="Плата возвращена";});
+            });
+            return;
+        }
+        var routes=new ArrayList<Post.Route>();
+        if(local!=null)for(String key:c.discovered){
+            var offer=Post.quote(c,local,r.towns.get(key));
+            if(offer!=null)routes.add(offer);
+        }
+        routes.sort(Comparator.comparingInt(Post.Route::distance).thenComparing(Post.Route::to));
+        entry("Почтовый двор","Рейсов "+routes.size(),()->{
+            page("Извозчики","Кареты ходят между открытыми городами с известной площадкой прибытия. На странице маршрута указаны стоимость и время.",
+                local==null?"Подойдите к рынку":local.name,"Доступно рейсов   "+routes.size(),
+                "Оплата из кошелька","Откройте другие города, чтобы расширить список");
+            action(18,"Почта",()->{service=1;index=0;});
+        });
+        for(var route:routes){
+            Town target=r.towns.get(route.to());
+            entry(target.name,route.price()+" серебра",()->{
+                page("Почтовая карета","До отправления оставайтесь у рынка. При срыве рейса билет возвращается. Ездок должен спешиться.",
+                    "Откуда   "+local.name,"Куда   "+target.name,
+                    route.distance()+" блоков   ·   "+route.seconds()+" с","Стоимость   "+route.price()+" серебра");
+                action(18,"Оплатить",()->{
+                    PostOffice.book(p,r,c,route);index=0;message="Билет оплачен";
+                });
+            });
+        }
+    }
     private boolean banking;
     private int amount=50,withdrawal,ask=30;
     private ServerPlayer recipient;
@@ -490,6 +575,12 @@ final class BookMenu extends ChestMenu {
             page("Рыночная доска","Смотритель вывешивает заказ, когда запас падает ниже двенадцати. После поставки тот же товар ждут снова через сутки.",
                 local==null?"Посетите рынок":local.name,next.isPresent()?"Проверить снова через "+clock(next.getAsLong()-now):"Новые заказы появятся при нехватке товара.",
                 "Плата зависит от груза","Можно взять один заказ одновременно");
+        });
+        entry("Почта и извозчики","Входящих "+c.post.inbox.size(),()->{
+            page("Почтовый двор","Здесь выдают письма, вещи и серебро. Извозчики отвезут в уже знакомые города.",
+                "Почта   /marches mail","Кареты   /marches coach","Обслуживание у рынка","Выберите услугу");
+            action(18,"Почта",()->{service=1;index=0;});
+            action(19,"Извозчик",()->{service=2;index=0;});
         });
     }
     private void order(Order o,boolean accepted){
