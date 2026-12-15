@@ -227,14 +227,14 @@ final class TownWindow extends ChestMenu {
                     for(Good good:Good.values()) {
                         if(good.specialty())continue;
                         int i=good.ordinal(); Item item=Marches.item(good.item);
-                        icon(i,item,"Купить "+good.label+" · "+FateMenu.quote(player,citizen,town,town.quote(good,citizen.skill,true,realm.hour))+" серебра · в наличии "+town.get(good),
+                        icon(i,item,"Купить "+good.label+" · "+FateMenu.quote(player,citizen,town,town.retail(good,citizen,realm.hour))+" серебра · в наличии "+town.get(good),
                             ()->transact(realm,good,true));
                         icon(i+18,item,"Продать "+good.label+" · "+town.quote(good,citizen.skill,false,realm.hour)+" серебра",
                             ()->transact(realm,good,false));
                     }
                     if(NorthTrade.DALE.equals(town.id)){
                         var fish=Good.FISH;
-                        icon(10,Items.COD,"Купить рыбу · "+FateMenu.quote(player,citizen,town,town.quote(fish,citizen.skill,true,realm.hour))+" · запас "+town.get(fish),()->transact(realm,fish,true));
+                        icon(10,Items.COD,"Купить рыбу · "+FateMenu.quote(player,citizen,town,town.retail(fish,citizen,realm.hour))+" · запас "+town.get(fish),()->transact(realm,fish,true));
                         icon(16,Items.COD,"Продать рыбу · "+town.quote(fish,citizen.skill,false,realm.hour),()->transact(realm,fish,false));
                     }
                     if(WestRoad.town(town.id))link(37,Page.WEST,Items.BARREL);

@@ -636,6 +636,7 @@ public final class EconomyTest {
     }
     public static void main(String[] args) {
         RedBookTest.run();
+        MerchantsTest.run();
         chronicle();
         lords();
         firstSteps();

@@ -229,6 +229,7 @@ final class RedBook {
         t.add(o.good,o.count);
         restock.put(t.id+"/"+o.good,now+DAY);
         c.coins=coins;c.credit(t,1);c.pages.deliveries++;c.pages.order=null;
+        if(c.guild.member)c.guild.reputation++;
         if(c.pages.pin.equals("order"))c.pages.pin="";
         c.pages.log(c,t.name+" · "+o.good.label+" × "+o.count+" доставлено. Получено "+o.pay()+" серебра.");
     }

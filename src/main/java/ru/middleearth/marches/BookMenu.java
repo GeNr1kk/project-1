@@ -40,10 +40,10 @@ final class BookMenu extends ChestMenu {
         long end=a.rent.values().stream().mapToLong(Long::longValue).max().orElse(0);
         boolean mine=a.rent.getOrDefault(id,0L)>now;
         String state=end<=now?"Свободно":mine?"Моя комната":"Занято";
-        entry(WaysideInn.NAME,state,()->{
-            page("Бран   ·   хозяин трактира","«Купец разыскивает обоз. Посмотри вторую запись в книге. А если устал, за дальней дверью есть постель и сундук».",
+        entry(inn.name,state,()->{
+            page(inn.keeper+"   ·   хозяин трактира","«Купец разыскивает обоз. Посмотри вторую запись в книге. А если устал, за дальней дверью есть постель и сундук».",
                 state+(end>now?"   ·   "+clock(end-now):""),"Доска у правой стены   ·   "+net.minecraft.core.BlockPos.of(inn.board).toShortString(),
-                a.price()+" серебра   ·   20 минут   ·   возрождение","После выезда заберите вещи у Брана");
+                a.price()+" серебра   ·   20 минут   ·   возрождение","После выезда заберите вещи у хозяина");
             if(end<=now)action(18,"Снять номер",()->{WaysideInn.book(inn,p,r,c);message="Комната оплачена";});
             action(19,"Слухи",()->index=1);
             if(!mine&&c.guest.parcels.containsKey(inn.room))
@@ -301,7 +301,53 @@ final class BookMenu extends ChestMenu {
         require(MarketCommands.here(p,r),"Вернитесь в Средиземье.");
         book.inspect(r,j,id,stage,time(p),p.getX(),p.getY(),p.getZ(),special);
     }
+    private boolean quitting;
+    static void guild(ServerPlayer p){
+        open(p);
+        if(p.containerMenu instanceof BookMenu m){
+            m.tab=1;m.index=0;m.draw();m.sendAllDataToRemote();
+        }
+    }
+    private void guildPage(){
+        var guild=c.guild;
+        if(!guild.member){
+            boolean trial=!guild.trial.isEmpty();
+            var t=trial?r.towns.get(guild.trial):local;
+            page("Торговый дом","«За долгую зиму наши книги растрепались. Принеси четыре кожи для переплётов. Тогда и твоё имя впишем в реестр».",
+                trial?supplyLine(p,Good.LEATHER,4):"Вступительное поручение",address(t),
+                "Членство   ·   скидки на рынке","Ранг зависит от поставок и репутации");
+            if(trial){
+                action(18,"Вступить",()->guild.enter(c,at(t),()->take(Good.LEATHER,4)));
+                action(19,"Отказаться",()->guild.trial="");
+            }else action(18,"Взять заказ",()->guild.apply(c,market()));
+            return;
+        }
+        page("Гильдия торговцев","Обычная поставка даёт одно очко репутации, зерновая — два. Для ранга купца нужны три очка, для старшины — шесть.",
+            guild.title()+"   ·   репутация "+guild.reputation,
+            local==null?"Посетите рынок":"Доверие "+c.trust.getOrDefault(local.id,0)+"   ·   скидка до "+guild.discount(c,local)+" серебра",
+            "Дефицит зерна   ·   до двух партий в день",
+            quitting?"После выхода скидки исчезнут":"При отрицательном доверии льготы не действуют");
+        if(quitting){
+            action(18,"Остаться",()->quitting=false);
+            action(19,"Покинуть",()->{guild.leave(c);quitting=false;});
+        }else action(19,"Выйти",()->quitting=true);
+    }
     private void board(){
+        entry("Гильдия торговцев",c.guild.title(),this::guildPage);
+        var place=local;
+        if(place!=null&&c.guild.member){
+            var q=c.guild.offer(c,place,r.hour);
+            if(q!=null)entry("Зерновой резерв",q.pay()+" серебра",()->{
+                page(place.harvest<0?"Последствия неурожая":"Помощь мельнице",
+                    "«Осталось зерна на несколько помолов. Заполни закрома, пока пекарям есть чем топить печи».",
+                    supplyLine(p,Good.GRAIN,q.amount()),place.name+"   ·   партия "+(q.number()+1)+" из 2",
+                    q.pay()+" серебра   ·   "+xp(45),"Репутация +2   ·   вторая партия от 2 доверия");
+                action(18,"Поставить",()->{
+                    c.guild.deliver(c,at(place),r.hour,q,()->take(Good.GRAIN,q.amount()));
+                    reward(45);index=0;
+                });
+            });
+        }
         if(pages.order!=null)order(pages.order,true);
         if(local!=null)for(var g:SUPPLIES){
             Order o=book.offer(local,g,time(p));
@@ -327,7 +373,7 @@ final class BookMenu extends ChestMenu {
                 if(valid)action(18,"Сдать груз",()->{book.supply(c,at(t),o,time(p),()->take(o.good(),o.count()));reward(35);index=0;});
                 action(19,"Отказаться",()->{pages.order=null;if(pages.pin.equals("order"))pages.pin="";index=0;});
                 pin("order");
-            }else if(pages.order==null)action(18,"Взять заказ",()->{book.accept(c,at(t),o,time(p));index=0;});
+            }else if(pages.order==null)action(18,"Взять заказ",()->{book.accept(c,at(t),o,time(p));index=1+(c.guild.offer(c,t,r.hour)!=null?1:0);});
         });
     }
     private void projects(){
@@ -397,7 +443,7 @@ final class BookMenu extends ChestMenu {
                 require(!c.origin.isEmpty(),"Сначала выберите родину.");
                 require(!p.isCreative(),"Для поручений перейдите в режим выживания.");
             }
-            if(n<18)choice=-1;
+            if(n<18){choice=-1;quitting=false;}
             actions[n].run();
         }catch(IllegalArgumentException ex){message=ex.getMessage();}
         Marches.ledger(p.server).setDirty();

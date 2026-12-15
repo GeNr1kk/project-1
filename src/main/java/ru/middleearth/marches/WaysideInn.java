@@ -21,7 +21,7 @@ final class WaysideInn {
     static final String NAME="Под чёрной луной";
     static final class Site {
         long room,board,desk;
-        String host="";
+        String host="",name=NAME,keeper="Бран";
     }
     static final class Stay {
         long room,until,bed;
@@ -74,7 +74,7 @@ final class WaysideInn {
         a.lease(c,p.getStringUUID(),r.towns.get(a.town),time(p));
         c.guest.stay=stay;
         p.setRespawnPosition(l.dimension(),head,0,false,false);
-        c.note(NAME+" · Ночлег оплачен. Дверь комнаты у дальней стены.");
+        c.note(inn.name+" · Ночлег оплачен. Дверь комнаты у дальней стены.");
     }
     static void luggage(ServerPlayer p,Citizen c,Justice.Room a,boolean reclaim){
         var ledger=Marches.ledger(p.server);
@@ -112,7 +112,7 @@ final class WaysideInn {
         }
         var inn=r.inns.values().stream().min(Comparator.comparingDouble(i->BlockPos.of(i.desk).distToCenterSqr(p.position()))).orElse(null);
         require(inn!=null,"Пока нет открытых трактиров.");
-        say(p,NAME+" · стойка "+BlockPos.of(inn.desk).toShortString()+" · доска "+BlockPos.of(inn.board).toShortString());
+        say(p,inn.name+" · стойка "+BlockPos.of(inn.desk).toShortString()+" · доска "+BlockPos.of(inn.board).toShortString());
         if(here(p,r)&&BlockPos.of(inn.desk).distToCenterSqr(p.position())<=36)BookMenu.inn(p,inn);
     }
     private static void install(ServerPlayer p,Realm r){
@@ -174,6 +174,6 @@ final class WaysideInn {
         l.setBlock(chest,Blocks.CHEST.defaultBlockState(),2);
         Wards.bind(p,r,a,door);Wards.bind(p,r,a,bed);Wards.bind(p,r,a,chest);
         inn.room=a.id;r.inns.put(a.id,inn);
-        say(p,NAME+" · Вход "+o.toShortString());
+        say(p,inn.name+" · Вход "+o.toShortString());
     }
 }

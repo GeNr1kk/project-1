@@ -15,7 +15,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import static ru.middleearth.marches.Realm.*;
 
 final class MarketCommands {
-    static final List<String> ACTIONS=List.of("inn","book","notes","justice","history","lords","first","hero","districts","settlements","people","jobs","paths","window","start","found","caravans","map","market","buy","sell","journal","news","routes","send","escort","guards","land","claim","open","hire","manage","work","deposit","take","contract","invest","loan","repay","mint","bank","factions","aid","war","beacon","repair","restore","companion","scout","fair","evacuate","treaty");
+    static final List<String> ACTIONS=List.of("guild","inn","book","notes","justice","history","lords","first","hero","districts","settlements","people","jobs","paths","window","start","found","caravans","map","market","buy","sell","journal","news","routes","send","escort","guards","land","claim","open","hire","manage","work","deposit","take","contract","invest","loan","repay","mint","bank","factions","aid","war","beacon","repair","restore","companion","scout","fair","evacuate","treaty");
     static void register(RegisterCommandsEvent e) {
         e.getDispatcher().register(Commands.literal("marches")
             .executes(c->run(c.getSource().getPlayerOrException(),""))
@@ -65,6 +65,8 @@ final class MarketCommands {
     static boolean here(ServerPlayer p,Realm r) { return p.serverLevel().dimension().location().toString().equals(r.dimension); }
     static Town local(ServerPlayer p,Realm r) {
         require(here(p,r),"Действие доступно в "+r.dimension+".");
+        for(var inn:r.inns.values())if(net.minecraft.core.BlockPos.of(inn.desk).distToCenterSqr(p.position())<144)
+            return r.towns.get(r.justice.rooms.get(inn.room).town);
         for(var id:List.of(RiverTrade.LAKE,RiverTrade.FOREST))
             if(r.towns.containsKey(id)&&RiverPorts.near(p,id))return r.towns.get(id);
         if(DeepHalls.inside(p)&&r.towns.containsKey(Delving.CITY))return r.towns.get(Delving.CITY);
@@ -160,6 +162,7 @@ final class MarketCommands {
                 say(p,"Торговые дворы · "+r.dimension+" · координаты X, Z");
                 for(Town v:r.towns.values()) say(p,v.name+" ("+v.id+") — "+v.x+", "+v.z+" · "+v.ruler+(v.riverside?" · пристань":""));
             }
+            case "guild" -> BookMenu.guild(p);
             case "inn" -> WaysideInn.command(p,r,a);
             case "journal","book" -> {
                 if(a.length==3&&a[1].equals("invite"))BookMenu.invite(p,a[2]);
@@ -209,7 +212,7 @@ final class MarketCommands {
             case "market" -> {
                 say(p,t.name+" · склад и прилавки. Малый остаток повышает цену.");
                 for(Good g:Good.values())if(RiverTrade.market(t,g)) row(p,g.label+" · "+t.get(g),
-                        "купить "+t.quote(g,c.skill,true,r.hour),"buy "+g+" 1","продать "+t.quote(g,c.skill,false,r.hour),"sell "+g+" 1");
+                        "купить "+t.retail(g,c,r.hour),"buy "+g+" 1","продать "+t.quote(g,c.skill,false,r.hour),"sell "+g+" 1");
                 say(p,"Кошельки: мельник "+t.wallets.get("miller")+", кузнец "+t.wallets.get("smith")+", трактирщик "+t.wallets.get("innkeeper")+".");
                 row(p,"Лавка","Вложить 30 серебра","invest","Кредит","loan","Вернуть долг","repay","Внести монету","bank 1","Забрать монету","mint 1");
                 if(t.fairUntil>r.hour) link(p,"Ярмарочный мастер · купить за 12 серебра","/marches fair");
@@ -374,7 +377,7 @@ final class MarketCommands {
         boolean discounted=false;
         int total=0,initial=t.get(g);
         // Quote each marginal unit so splitting a stack yields the same price.
-        for(int i=0;i<n;i++) { total+=t.quote(g,c.skill,buying,r.hour); t.add(g,buying?-1:1); }
+        for(int i=0;i<n;i++) { total+=buying?t.retail(g,c,r.hour):t.quote(g,c.skill,false,r.hour); t.add(g,buying?-1:1); }
         t.goods.put(g,initial);
         if(buying) {
             int cost=n==1?FateMenu.quote(p,c,t,total):total;

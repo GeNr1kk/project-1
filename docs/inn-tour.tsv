@@ -1,0 +1,111 @@
+town	style	plan	fixedCity	desk_x	desk_y	desk_z	inn	world
+ain_al_harad	HARAD	CITY	1	58309	69	128946	Янтарный караван	Trade
+aldburg	ROHAN	CITY	1	52930	68	57419	Гнедой жеребец	Trade
+amon_angren	SHADOW	FORT	1	109257	63	65971	Копоть и пепел	Roads
+amon_din	GONDOR	FORT	1	77638	67	64205	Серебряная башня	Roads
+anduin_mouth	GONDOR	PORT	1	59319	63	81843	Серебряная башня	Roads
+annuminas	NORTH	NATIVE	1	581	80	-8759	Последняя свеча	Roads
+archet	NORTH	NATIVE	0	15157	71	-185	Последняя свеча	Roads
+balcaras	EAST	CITY	1	181957	73	42034	Медное солнце	Roads
+barad_dur	SHADOW	GATE	1	97713	87	59705	Копоть и пепел	Roads
+baraz_dum	DWARVEN	NATIVE	1	194104	78	9012	Медный свод	Roads
+bazylan	EAST	CITY	1	142239	63	20407	Медное солнце	Roads
+belegost	DWARVEN	NATIVE	1	-23988	79	-16558	Медный свод	Roads
+beorn	NORTH	VILLAGE	0	63048	65	-6344	Последняя свеча	Roads
+bree	NORTH	NATIVE	1	13493	66	583	Последняя свеча	Trade
+brockenborings	SHIRE	VILLAGE	0	3005	85	-2484	Плющ и кружка	Roads
+bucklebury	SHIRE	VILLAGE	0	6067	86	584	Плющ и кружка	Roads
+bywater	SHIRE	VILLAGE	0	1343	88	51	Плющ и кружка	Roads
+cair_andros	GONDOR	NATIVE	1	79032	65	61108	Серебряная башня	Roads
+carach_angren	SHADOW	FORT	1	87473	75	55879	Копоть и пепел	Roads
+caras_galadhon	ELVEN	NATIVE	1	55353	112	22091	Лунная роща	Roads
+carn_dum	SHADOW	CITY	1	25655	184	-29005	Копоть и пепел	Trade
+cirith_ungol	SHADOW	GATE	1	85702	220	63437	Копоть и пепел	Roads
+coast_city	HARAD	CITY	1	45509	72	129567	Янтарный караван	Roads
+coast_fortress	HARAD	FORT	1	55735	76	109107	Янтарный караван	Roads
+coast_river_town	HARAD	PORT	1	34609	64	141753	Янтарный караван	Roads
+combe	NORTH	NATIVE	0	15045	67	201	Последняя свеча	Roads
+dale_city	NORTH	NATIVE	1	83769	89	-14628	Последняя свеча	Trade
+dale_crossroads	NORTH	VILLAGE	0	96968	68	-6344	Последняя свеча	Roads
+dale_port	NORTH	PORT	1	108465	70	4940	Последняя свеча	Roads
+deephallow	SHIRE	VILLAGE	0	5191	68	2484	Плющ и кружка	Roads
+dimrill_dale	DWARVEN	NATIVE	1	47029	81	17223	Медный свод	Roads
+dol_amroth	GONDOR	NATIVE	1	44607	64	77235	Серебряная башня	Roads
+dol_guldur	SHADOW	FORT	1	67782	117	21069	Копоть и пепел	Roads
+dorwinion_court	ELVEN	CITY	1	121399	67	26803	Лунная роща	Roads
+dorwinion_port	ELVEN	PORT	1	124719	68	17074	Лунная роща	Roads
+dunharrow	ROHAN	FORT	1	46794	84	54335	Гнедой жеребец	Roads
+durthang	SHADOW	FORT	1	83781	173	54962	Копоть и пепел	Roads
+eastern_guard	SHADOW	FORT	1	131889	69	52167	Копоть и пепел	Roads
+edoras	ROHAN	NATIVE	1	48712	70	53560	Гнедой жеребец	Roads
+erebor	DWARVEN	NATIVE	1	83653	68	-15415	Медный свод	Roads
+fertile_valley	HARAD	CITY	1	46022	74	139725	Янтарный караван	Roads
+forlond	ELVEN	PORT	1	-36303	70	-1465	Лунная роща	Roads
+fornost	NORTH	NATIVE	1	11198	68	-9886	Последняя свеча	Trade
+forsaken_inn	NORTH	VILLAGE	0	17976	68	1716	Последняя свеча	Roads
+freca_hold	ROHAN	FORT	1	37051	67	53067	Гнедой жеребец	Roads
+gate_fuinur	HARAD	FORT	1	52293	77	115378	Янтарный караван	Roads
+gate_herumor	HARAD	FORT	1	36785	64	126905	Янтарный караван	Roads
+goblin_town	SHADOW	HALL	1	52529	85	-4281	Копоть и пепел	Roads
+greenholm	SHIRE	VILLAGE	0	-6088	63	1972	Плющ и кружка	Roads
+gulf_city	HARAD	CITY	1	106289	68	152666	Янтарный караван	Roads
+gulf_east_port	HARAD	PORT	1	132805	83	168882	Янтарный караван	Roads
+gulf_north_town	HARAD	CITY	1	104503	65	146509	Янтарный караван	Roads
+harlond	ELVEN	PORT	1	-26185	68	6835	Лунная роща	Roads
+harnen_black_town	HARAD	VILLAGE	0	96818	69	96309	Янтарный караван	Roads
+harnen_road_town	HARAD	VILLAGE	0	90696	69	106680	Янтарный караван	Roads
+harnen_sea_town	HARAD	PORT	1	68273	65	106425	Янтарный караван	Roads
+haysend	SHIRE	VILLAGE	0	6215	70	2249	Плющ и кружка	Roads
+helms_deep	ROHAN	NATIVE	1	40866	150	49155	Гнедой жеребец	Roads
+henneth_annun	GONDOR	FORT	1	81080	63	59186	Серебряная башня	Roads
+hobbiton	SHIRE	NATIVE	0	693	73	-313	Плющ и кружка	Trade
+imloth_melui	GONDOR	VILLAGE	0	75208	68	67128	Серебряная башня	Roads
+isengard	SHADOW	NATIVE	1	37450	71	42495	Копоть и пепел	Roads
+jungle_city_capital	JUNGLE	CITY	1	73034	93	272859	Дым над рекой	Roads
+jungle_city_caves	JUNGLE	HALL	1	57323	73	297544	Дым над рекой	Roads
+jungle_city_east	JUNGLE	FORT	1	100407	89	260685	Дым над рекой	Roads
+jungle_city_north	JUNGLE	FORT	1	77981	72	239950	Дым над рекой	Roads
+jungle_city_stone	JUNGLE	CITY	1	54611	78	263342	Дым над рекой	Trade
+jungle_city_watch	JUNGLE	FORT	1	99933	85	282957	Дым над рекой	Roads
+khamul_tower	EAST	FORT	1	138033	74	19034	Медное солнце	Roads
+khazad_dum	DWARVEN	HALL	1	43519	88	18028	Медный свод	Trade
+linhir	GONDOR	PORT	1	61765	73	78386	Серебряная башня	Roads
+long_lake	NORTH	PORT	1	83377	70	-12487	Последняя свеча	Roads
+michel_delving	SHIRE	CITY	1	-1729	88	1203	Плющ и кружка	Roads
+minas_morgul	SHADOW	NATIVE	1	83403	70	65211	Копоть и пепел	Roads
+minas_tirith	GONDOR	NATIVE	1	78007	153	66234	Серебряная башня	Trade
+mithlond_north	ELVEN	PORT	1	-17973	87	-1608	Лунная роща	Roads
+mithlond_south	ELVEN	PORT	1	-16721	63	-57	Лунная роща	Roads
+morannon	SHADOW	GATE	1	84555	68	51384	Копоть и пепел	Roads
+morigost	SHADOW	FORT	1	95793	247	71239	Копоть и пепел	Roads
+mount_gram	SHADOW	HALL	1	37841	244	-18000	Копоть и пепел	Roads
+mount_gundabad	SHADOW	GATE	1	49355	194	-17593	Копоть и пепел	Roads
+nargroth	SHADOW	FORT	1	106309	238	66354	Копоть и пепел	Roads
+nogrod	DWARVEN	NATIVE	1	-23478	66	-11974	Медный свод	Roads
+osgiliath_east	GONDOR	NATIVE	1	80055	73	66121	Серебряная башня	Roads
+osgiliath_west	GONDOR	NATIVE	1	79240	64	66105	Серебряная башня	Roads
+pelargir	GONDOR	PORT	1	74295	66	79155	Серебряная башня	Roads
+rhun_capital	EAST	CITY	1	135373	64	32568	Медное солнце	Trade
+rhun_east_city	EAST	CITY	1	153669	69	29746	Медное солнце	Roads
+rhun_north_city	EAST	PORT	1	139959	64	23603	Медное солнце	Roads
+rhun_sea_city	EAST	CITY	1	131511	66	28979	Медное солнце	Roads
+rivendell	ELVEN	NATIVE	1	46502	68	-1071	Лунная роща	Trade
+river_gate	ELVEN	VILLAGE	0	85064	87	-4281	Лунная роща	Roads
+scary	SHIRE	VILLAGE	0	3913	76	-2103	Плющ и кружка	Roads
+seregost	SHADOW	FORT	1	111665	64	62023	Копоть и пепел	Roads
+shadow_point	SHADOW	CITY	1	146275	70	273098	Копоть и пепел	Roads
+south_desert_town	HARAD	VILLAGE	0	42440	70	159559	Янтарный караван	Roads
+south_forochel	SNOW	VILLAGE	0	1992	350	-34632	Северный огонь	Trade
+staddle	NORTH	NATIVE	0	14666	68	575	Последняя свеча	Roads
+tarnost	GONDOR	CITY	1	55223	81	73011	Серебряная башня	Roads
+tharbad	NORTH	NATIVE	1	21706	65	19011	Последняя свеча	Roads
+thaurband	SHADOW	FORT	1	106679	65	79923	Копоть и пепел	Roads
+thorin_halls	DWARVEN	HALL	1	-21526	183	-7489	Медный свод	Roads
+thrain_halls	DWARVEN	HALL	1	-18001	179	8114	Медный свод	Roads
+thranduil_halls	ELVEN	NATIVE	1	78149	72	-12343	Лунная роща	Roads
+tuckborough	SHIRE	VILLAGE	0	677	70	1480	Плющ и кружка	Roads
+umbar_city	HARAD	PORT	1	51767	63	122803	Янтарный караван	Roads
+west_gate	DWARVEN	NATIVE	1	41534	125	18386	Медный свод	Roads
+west_peak	DWARVEN	HALL	1	99620	195	-15565	Медный свод	Roads
+wold	ROHAN	VILLAGE	0	60874	76	36543	Гнедой жеребец	Roads
+wulfburg	ROHAN	FORT	1	34250	75	47167	Гнедой жеребец	Roads

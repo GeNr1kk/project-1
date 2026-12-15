@@ -145,6 +145,15 @@ final class Realm {
         String merchant(Good g) {
             return switch(g) { case GRAIN,FLOUR -> "miller"; case TOOLS,STONE,ORE -> "smith"; default -> "innkeeper"; };
         }
+        int guildDay=-1,guildCount;
+        int retail(Good g,Citizen c,int hour){
+            int base=quote(g,c.skill,true,hour);
+            int cut=c.guild.discount(c,this);
+            if(cut==0)return base;
+            int scarcity=Math.clamp(36-get(g),-24,36);
+            int resale=Math.max(1,Math.max(2,g.base+g.base*scarcity/48)-2+Math.min(1,c.skill/20));
+            return Math.min(base,Math.max(resale+1,base-cut));
+        }
         int quote(Good g,int skill,boolean buy,int hour) {
             int scarcity=Math.clamp(35-get(g),-24,36);
             int price=Math.max(2,g.base+(g.base*scarcity)/48);
@@ -202,6 +211,7 @@ final class Realm {
             };
             return 2+hero.mod(race,ability)+(effect==Paths.Effect.BARGAIN?skill/15:0)+hero.paths.points(effect);
         }
+        Merchants guild=new Merchants();
         WaysideInn.Guest guest=new WaysideInn.Guest();
         RedBook.Pages pages=new RedBook.Pages();
         Justice.Record law=new Justice.Record();

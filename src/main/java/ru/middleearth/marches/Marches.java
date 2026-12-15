@@ -121,6 +121,7 @@ public final class Marches {
         LoadProfile.record(LoadProfile.SCENERY,scenery);
         for(var player:s.getPlayerList().getPlayers()){
             var c=r.citizens.get(player.getStringUUID());
+            if(c!=null)InnNetwork.tick(player,d);
             if(c!=null&&c.guest.stay!=null)WaysideInn.checkOut(player,c);
             if(c!=null&&c.law.seconds>0)Court.custody(player,d,c);
             if(c!=null&&!c.pages.pin.isEmpty())BookMenu.track(player,r,c,time);
