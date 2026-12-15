@@ -640,6 +640,7 @@ public final class EconomyTest {
         ExchangeTest.run();
         PostTest.run();
         RoadNetTest.run();
+        RoadCycleTest.run();
         chronicle();
         lords();
         firstSteps();

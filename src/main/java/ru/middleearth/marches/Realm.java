@@ -3,6 +3,7 @@ package ru.middleearth.marches;
 import java.util.*;
 
 final class Realm {
+    Map<Long,RoadCycle.Stop> encounters=new HashMap<>();
     Set<String> roadwork=new HashSet<>();
     Map<String,Long> signposts=new HashMap<>();
     enum Good {

@@ -158,6 +158,7 @@ final class MarketCommands {
             case "found" -> TownWindow.open(p,TownWindow.Page.FOUND);
             case "market" -> TownWindow.open(p,TownWindow.Page.TRADE);
             case "caravans" -> TownWindow.open(p,TownWindow.Page.TRIPS);
+            case "roadside" -> Roadside.help(p,d,a);
             case "map" -> Roads.atlas(p,r,c,a);
             case "roads" -> {
                 if(a.length==1)Roads.show(p,r,p.blockPosition());

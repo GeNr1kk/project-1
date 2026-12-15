@@ -113,6 +113,7 @@ public final class Marches {
         long begin=LoadProfile.now();
         Ledger d=ledger(s); Realm r=d.realm;
         long time=s.overworld().getGameTime();
+        if(ModList.get().isLoaded("lotr"))for(var l:s.getAllLevels())if(StaticMap.middleEarth(l))Roadside.expire(l,d);
         if(r.book.expire(r,time))d.setDirty();
         if(!r.justice.closing.isEmpty())for(var level:s.getAllLevels())
             if(level.dimension().location().toString().equals(r.dimension))Wards.closeDoors(level,d,time);
@@ -172,6 +173,10 @@ public final class Marches {
     static void interact(PlayerInteractEvent.EntityInteract e) {
         if(e.getHand()!=InteractionHand.MAIN_HAND || !(e.getEntity() instanceof ServerPlayer p)) return;
         var tags=e.getTarget().getTags();
+        if(tags.contains(Roadside.TAG)){
+            e.setCancellationResult(InteractionResult.SUCCESS);e.setCanceled(true);
+            Roadside.talk(p,e.getTarget());return;
+        }
         if(tags.contains("marches_inn_guest")){
             e.setCancellationResult(InteractionResult.SUCCESS);e.setCanceled(true);
             if(!p.isSpectator()&&p.isAlive()&&p.containerMenu==p.inventoryMenu&&ledger(p.server).realm.citizen(p.getStringUUID()).law.seconds==0)

@@ -7,6 +7,14 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 final class InnDecor {
     static final DeferredRegister.Blocks BLOCKS=DeferredRegister.createBlocks("marches");
+    static final Supplier<Block> DESK=part("trail_desk",0,false),PACKS=part("exile_bundles",0,false);
+    static final Supplier<Block> CART=part("waycart",0,false),BROKEN=part("broken_cart",0,false);
+    record Paving(Supplier<Block> full,Supplier<Block> slab){}
+    static final Paving EARTH=paving("waystone"),KING=paving("kingstone"),DARK=paving("blackstone_road");
+    private static Paving paving(String id){
+        return new Paving(BLOCKS.register(id,()->new Block(BlockBehaviour.Properties.of().strength(1.5f))),
+            BLOCKS.register(id+"_slab",()->new net.minecraft.world.level.block.SlabBlock(BlockBehaviour.Properties.of().strength(1.5f))));
+    }
     static final Supplier<Block> BOARD=part("wayboard",9,false), BOARD_EAST=part("wayboard_east",9,false);
     static final Supplier<Block> WINDOW=part("inn_lattice",14,true);
     static final Supplier<Block> SIGN=part("inn_tankard",6,false);
