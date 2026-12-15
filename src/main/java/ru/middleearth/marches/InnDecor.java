@@ -7,6 +7,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 final class InnDecor {
     static final DeferredRegister.Blocks BLOCKS=DeferredRegister.createBlocks("marches");
+    static final Supplier<Block> BOARD=part("wayboard",9,false), BOARD_EAST=part("wayboard_east",9,false);
     static final Supplier<Block> WINDOW=part("inn_lattice",14,true);
     static final Supplier<Block> SIGN=part("inn_tankard",6,false);
     static final Supplier<Block> HORSE=part("inn_steed",2,false);

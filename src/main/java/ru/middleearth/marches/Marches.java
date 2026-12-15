@@ -122,6 +122,7 @@ public final class Marches {
         LoadProfile.record(LoadProfile.SCENERY,scenery);
         for(var player:s.getPlayerList().getPlayers()){
             var c=r.citizens.get(player.getStringUUID());
+            Roads.tick(player,d);
             if(c!=null)PostOffice.tick(player,d,c,time);
             if(c!=null)InnNetwork.tick(player,d);
             if(c!=null&&c.guest.stay!=null)WaysideInn.checkOut(player,c);
@@ -153,6 +154,7 @@ public final class Marches {
         }
     }
     private static void registerCity(net.neoforged.neoforge.event.server.ServerStartedEvent event) {
+        if(ModList.get().isLoaded("lotr"))Roads.load(event.getServer());
         if(!ModList.get().isLoaded("millenaire") || !ModList.get().isLoaded("lotr")) return;
         var server=event.getServer();
         for(var level:server.getAllLevels()) if(StaticMap.middleEarth(level)) {
@@ -207,7 +209,7 @@ public final class Marches {
     static void fire(PlayerInteractEvent.RightClickBlock e) {
         if(!(e.getEntity() instanceof ServerPlayer p) || e.getHand()!=InteractionHand.MAIN_HAND) return;
         var level=p.serverLevel();
-        if(SevenLevels.open(p,e.getPos())){
+        if(Roads.open(p,e.getPos())||SevenLevels.open(p,e.getPos())){
             e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
             e.setCanceled(true);
             return;

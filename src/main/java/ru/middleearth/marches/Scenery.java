@@ -277,6 +277,10 @@ final class Scenery {
         var a=r.towns.get(j.from); var b=r.towns.get(j.to);
         double f=j.progress(r.hour+fraction);
         if(RiverPorts.crossing(r,j))return RiverPorts.position(j,f);
+        if(j.kind==Passage.ROAD&&RoadNet.active!=null&&"lotr:middle_earth".equals(r.dimension)){
+            var pos=RoadNet.active.position(j.from,j.to,f);
+            if(pos!=null)return new int[]{pos.x(),pos.z()};
+        }
         if(j.kind==Passage.ROAD && j.to.equals(MinasBakery.CITY)) {
             var gate=MinasBakery.GATE;
             if(f>=0.98) return new int[]{gate.getX()+(int)Math.round(64*(1-f)/0.02),gate.getZ()};

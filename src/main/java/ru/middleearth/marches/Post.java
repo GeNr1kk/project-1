@@ -75,7 +75,8 @@ final class Post {
     static Route quote(Citizen c,Town from,Town to){
         if(from==null||to==null||from==to||from.external||to.external||to.meeting==null||
             !c.discovered.contains(from.id)||!c.discovered.contains(to.id))return null;
-        int distance=(int)Math.ceil(Math.hypot((double)from.x-to.x,(double)from.z-to.z));
+        var leg=RoadNet.active==null?null:RoadNet.active.between(from.id,to.id);
+        int distance=leg!=null?leg.distance():(int)Math.ceil(Math.hypot((double)from.x-to.x,(double)from.z-to.z));
         return new Route(from.id,to.id,distance,8+Math.min(92,distance/1500),8+Math.min(22,distance/3500));
     }
     static void depart(Citizen c,Town from,Town to,Route offer,long now){

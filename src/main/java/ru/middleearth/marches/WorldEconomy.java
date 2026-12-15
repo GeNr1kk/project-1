@@ -207,7 +207,10 @@ final class WorldEconomy {
         j.good=g; j.load=n; j.price=price; j.paid=price*n; j.faction=from.ruler;
         j.driver=List.of("Хальфред","Мирта","Орри","Теодор").get(j.id%4);
         int delay=kind==Passage.ROAD && (from.floodUntil>r.hour || to.floodUntil>r.hour)?6:0;
-        j.start=r.hour; j.end=r.hour+Math.max(kind==Passage.RIVER?8:6,(int)Math.ceil(from.distance(to.x,to.z)/180.0))+delay;
+        var path=kind==Passage.ROAD&&RoadNet.active!=null&&"lotr:middle_earth".equals(r.dimension)
+            ?RoadNet.active.between(from.id,to.id):null;
+        double blocks=path==null?from.distance(to.x,to.z):path.distance();
+        j.start=r.hour; j.end=r.hour+Math.max(kind==Passage.RIVER?8:6,(int)Math.ceil(blocks/180.0))+delay;
         stock.add(g,-n); to.treasury-=j.paid;
         if(!owner.isEmpty()) { r.citizen(owner).coins-=toll; from.treasury+=toll; }
         r.trips.add(j);

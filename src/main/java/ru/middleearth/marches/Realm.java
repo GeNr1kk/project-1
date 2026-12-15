@@ -3,6 +3,8 @@ package ru.middleearth.marches;
 import java.util.*;
 
 final class Realm {
+    Set<String> roadwork=new HashSet<>();
+    Map<String,Long> signposts=new HashMap<>();
     enum Good {
         GRAIN("зерно", "minecraft:wheat", 4), FLOUR("мука", "marches:flour", 7),
         BREAD("хлеб", "minecraft:bread", 10), WOOD("брёвна", "minecraft:oak_log", 5),

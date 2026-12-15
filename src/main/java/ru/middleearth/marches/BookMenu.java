@@ -418,7 +418,7 @@ final class BookMenu extends ChestMenu {
         for(var route:routes){
             Town target=r.towns.get(route.to());
             entry(target.name,route.price()+" серебра",()->{
-                page("Почтовая карета","До отправления оставайтесь у рынка. При срыве рейса билет возвращается. Ездок должен спешиться.",
+                page("Почтовая карета",Roads.summary(route)+" Спешьтесь и оставайтесь у рынка. При срыве рейса плата возвращается.",
                     "Откуда   "+local.name,"Куда   "+target.name,
                     route.distance()+" блоков   ·   "+route.seconds()+" с","Стоимость   "+route.price()+" серебра");
                 action(18,"Оплатить",()->{
