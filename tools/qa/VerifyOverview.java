@@ -4,9 +4,11 @@ import javax.imageio.ImageIO;
 
 class VerifyOverview {
     public static void main(String[] args)throws Exception{
-        var atlas=ImageIO.read(Path.of("src/main/resources/assets/marches/textures/gui/destiny/skills_small.png").toFile());
+        boolean magic=args.length>1&&args[1].equals("--magic");
+        String sheet=magic?"magic_small.png":"skills_small.png";
+        var atlas=ImageIO.read(Path.of("src/main/resources/assets/marches/textures/gui/destiny/"+sheet).toFile());
         var frame=ImageIO.read(Path.of(args[0]).toFile());
-        var icons=SkillIcons.load();
+        var icons=SkillIcons.load(magic);
         int passed=0;double worst=0;
         for(int n=0;n<DestinyMap.NODES.length;n++){
             var p=DestinyMap.NODES[n];

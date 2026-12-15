@@ -16,21 +16,25 @@ public final class TreeKeys {
     static final KeyMapping TALENTS=new KeyMapping("key.marches.talents",InputConstants.Type.KEYSYM,'H',CATEGORY);
     static final KeyMapping MAGIC=new KeyMapping("key.marches.magic",InputConstants.Type.KEYSYM,'J',CATEGORY);
 
+    static final KeyMapping SWAP=new KeyMapping("key.marches.swap",InputConstants.Type.KEYSYM,'B',CATEGORY);
     @SubscribeEvent public static void register(RegisterKeyMappingsEvent event){
         event.register(TALENTS);
         event.register(MAGIC);
+        event.register(SWAP);
     }
     static void request(boolean paths){
         PacketDistributor.sendToServer(new Spellcraft.OpenTree(paths));
     }
     @SubscribeEvent public static void tick(ClientTickEvent.Post event){
-        boolean talents=false,magic=false;
+        boolean talents=false,magic=false,swap=false;
         while(TALENTS.consumeClick())talents=true;
         while(MAGIC.consumeClick())magic=true;
-        if(!talents&&!magic)return;
+        while(SWAP.consumeClick())swap=true;
+        if(!talents&&!magic&&!swap)return;
         var game=Minecraft.getInstance();
         if(game.screen!=null||game.getOverlay()!=null||game.player==null||game.player.isSpectator()
                 ||!game.player.isAlive()||game.player.isSleeping()||game.player.containerMenu!=game.player.inventoryMenu)return;
-        request(talents);
+        if(talents||magic)request(talents);
+        else if(Spellcraft.holding(game.player))PacketDistributor.sendToServer(new Spellcraft.Swap());
     }
 }

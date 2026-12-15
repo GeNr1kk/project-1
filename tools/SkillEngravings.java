@@ -156,10 +156,13 @@ class SkillEngravings {
     public static void main(String[] args)throws Exception{
         Path source=Path.of("tools/engravings");
         readArt(source.resolve("motifs.txt"));
-        var recipes=Files.readAllLines(source.resolve("plates.tsv"));
-        var catalog=Files.readAllLines(Path.of("docs/paths-0112.tsv"));
+        boolean magic=args.length>0&&args[0].equals("--magic");
+        int dest=magic?1:0;
+        String file=magic?"magic":"skills";
+        var recipes=Files.readAllLines(source.resolve(magic?"magic.tsv":"plates.tsv"));
+        var catalog=Files.readAllLines(Path.of(magic?"docs/magic-0112.tsv":"docs/paths-0112.tsv"));
         if(recipes.size()!=COLS*ROWS||recipes.size()!=catalog.size()-1)throw new IllegalStateException("Catalog size");
-        if(args.length>0)Files.createDirectories(Path.of(args[0]));
+        if(args.length>dest)Files.createDirectories(Path.of(args[dest]));
         var atlas=new BufferedImage(COLS*SIZE,ROWS*SIZE,BufferedImage.TYPE_INT_RGB);
         var g=atlas.createGraphics();
         var mini=new BufferedImage(COLS*20,ROWS*20,BufferedImage.TYPE_INT_RGB);
@@ -175,14 +178,14 @@ class SkillEngravings {
             ids.add(row[0]);
             m.drawImage(small(icon),i%COLS*20,i/COLS*20,null);
             g.drawImage(icon,i%COLS*SIZE,i/COLS*SIZE,null);
-            if(args.length>0)ImageIO.write(icon,"png",Path.of(args[0],row[0]+".png").toFile());
+            if(args.length>dest)ImageIO.write(icon,"png",Path.of(args[dest],row[0].replace(':','_')+".png").toFile());
         }
         g.dispose();
         m.dispose();
-        Files.writeString(Path.of("src/main/resources/marches/skill-icons.txt"),String.join("\n",ids)+"\n");
-        ImageIO.write(mini,"png",OUTPUT.resolve("skills_small.png").toFile());
-        Files.writeString(OUTPUT.resolve("skills_small.png.mcmeta"),"{\"texture\":{\"blur\":true,\"clamp\":true}}\n");
-        ImageIO.write(atlas,"png",OUTPUT.resolve("skills.png").toFile());
-        Files.writeString(OUTPUT.resolve("skills.png.mcmeta"),"{\"texture\":{\"blur\":true,\"clamp\":true}}\n");
+        Files.writeString(Path.of("src/main/resources/marches/"+(magic?"magic":"skill")+"-icons.txt"),String.join("\n",ids)+"\n");
+        ImageIO.write(mini,"png",OUTPUT.resolve(file+"_small.png").toFile());
+        Files.writeString(OUTPUT.resolve(file+"_small.png.mcmeta"),"{\"texture\":{\"blur\":true,\"clamp\":true}}\n");
+        ImageIO.write(atlas,"png",OUTPUT.resolve(file+".png").toFile());
+        Files.writeString(OUTPUT.resolve(file+".png.mcmeta"),"{\"texture\":{\"blur\":true,\"clamp\":true}}\n");
     }
 }

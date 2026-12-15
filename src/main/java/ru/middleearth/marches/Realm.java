@@ -207,7 +207,7 @@ final class Realm {
         Chronicle history=new Chronicle();
         String dealTown="";
         Set<String> lore=new LinkedHashSet<>();
-        String preparedArt="";
+        String preparedArt="",previousArt="";
         int dealPercent;
         long pickAgain,bargainAgain,dealUntil,rumorAgain;
         String oath="", escort="", companion="", race="", origin="", founded="";

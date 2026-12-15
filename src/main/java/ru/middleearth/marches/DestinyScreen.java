@@ -24,7 +24,13 @@ final class DestinyScreen extends Screen {
     private boolean confirming,pressed,dragging;
     // Coordinates in the UI are relative to a 720-unit-high viewport, independent of GUI scale.
     private float scale,w,zoom=1,panX,panY,downX,downY,mx,my;
-    DestinyScreen(ChestMenu menu){super(Component.literal("Пути судьбы"));this.menu=menu;}
+    private final boolean magic;
+    private final java.util.Set<String> learned=new java.util.HashSet<>();
+    private int prepared=-1,previous=-1;
+    DestinyScreen(ChestMenu menu,boolean magic){
+        super(Component.literal(magic?"Древо магии":"Пути судьбы"));
+        this.menu=menu;this.magic=magic;
+    }
     @Override protected void init(){
         scale=height/720f;w=width/scale;
         pressed=dragging=false;
@@ -43,19 +49,27 @@ final class DestinyScreen extends Screen {
     private void sync(){
         String next=menu.getSlot(0).getItem().getHoverName().getString();
         points=value(1);
-        if(next.length()!=NODES.length||next.equals(snapshot))return;
+        if(next.length()!=NODES.length)return;
+        if(magic){prepared=value(8);previous=value(9);}
+        if(next.equals(snapshot))return;
+        learned.clear();
         snapshot=next;mastered=0;confirming=false;
         for(int i=0;i<NODES.length;i++){
             if(states[i]==OPEN&&next.charAt(i)=='3'){bought=i;boughtAt=time;}
             states[i]=next.charAt(i)-'0';
-            if(states[i]==KNOWN)mastered++;
+            if(states[i]==KNOWN){mastered++;if(magic)learned.add(Lore.id(i));}
         }
     }
     private boolean free(){return minecraft.player!=null&&minecraft.player.isCreative();}
-    private boolean canBuy(){return selected>=0&&states[selected]==OPEN&&(free()||points>=Paths.cost(selected));}
+    private int price(int n){return magic?Lore.cost(n):Paths.cost(n);}
+    private boolean canBuy(){
+        if(selected<0)return false;
+        if(magic&&states[selected]==KNOWN)return prepared!=selected&&Lore.art(selected)!=null;
+        return states[selected]==OPEN&&(free()||points>=price(selected));
+    }
     private void buy(){
         if(!canBuy()||minecraft.gameMode==null||minecraft.player==null||minecraft.player.containerMenu!=menu)return;
-        if(Paths.decision(selected)&&!confirming){confirming=true;return;}
+        if(!magic&&Paths.decision(selected)&&!confirming){confirming=true;return;}
         confirming=false;minecraft.gameMode.handleInventoryButtonClick(menu.containerId,selected);
     }
     private void reset(){zoom=1;panX=panY=0;dismiss();}
@@ -104,9 +118,11 @@ final class DestinyScreen extends Screen {
         if(over(w/2,685,121,40)){reset();return true;}
         if(over(w/2-86,685,42,42)){magnify(w/2,360,.75);return true;}
         if(over(w/2+86,685,42,42)){magnify(w/2,360,1.33);return true;}
+        if(magic&&my>655&&mx>w/2+120&&prepared>=0){focus(prepared);return true;}
         if(inCard()){
             if(over(cardX()+card()/2-23,119,36,36)){dismiss();return true;}
             if(over(cardX(),554,card()-44,46))buy();
+            else if(magic&&over(cardX(),457,card()-44,42))follow();
             else if(confirming&&over(cardX(),598,card()-44,34))confirming=false;
             return true;
         }
@@ -137,11 +153,12 @@ final class DestinyScreen extends Screen {
         else reset();
     }
     @Override public boolean keyPressed(int key,int scan,int mods){
-        if(TreeKeys.TALENTS.matches(key,scan)){onClose();return true;}
-        if(TreeKeys.MAGIC.matches(key,scan)){TreeKeys.request(false);return true;}
+        if(TreeKeys.TALENTS.matches(key,scan)){if(magic)TreeKeys.request(true);else onClose();return true;}
+        if(TreeKeys.MAGIC.matches(key,scan)){if(magic)onClose();else TreeKeys.request(false);return true;}
         switch(key){
             case 256 -> {if(selected>=0)back();else onClose();}
             case 32,268 -> reset();
+            case 82 -> {if(magic&&prepared>=0)focus(prepared);}
             case 80 -> {animate=!animate;bought=-1;}
             case 61,334 -> magnify(w/2,360,1.25);
             case 45,333 -> magnify(w/2,360,.8);
@@ -302,6 +319,10 @@ final class DestinyScreen extends Screen {
         for(int n=0;n<NODES.length;n++)if(visible(n)){
             float radius=NODES[n].r()*z;
             if(n==selected)seal(a,xx[n],yy[n],radius*1.58f,states[n]==KNOWN);
+            if(n==prepared){
+                a.orbit(xx[n],yy[n],radius*1.43f,radius*1.43f,2,IVORY);
+                ember(a,xx[n],yy[n]-radius*1.43f,5,1);
+            }
             reveal(a,n,xx[n],yy[n],radius);
             setting(a,xx[n],yy[n],NODES[n].r()*z,states[n],n==selected||n==hover,
                 n>=Paths.CROWN?NODES[n].r()>9:n>=Paths.HYBRID||n%9==0||n%9==8);
@@ -328,7 +349,7 @@ final class DestinyScreen extends Screen {
         for(int i=0;i<6;i++){
             var p=LABELS[i];float u=x+p.x()*z,v=y+p.y()*z;
             if(u> -82&&u<w+82&&v>47&&v<670)
-                text(g,Paths.ALL.get(i).title(),u,v-1,108*f,17*f,labelHit(i)?IVORY:GOLD);
+                text(g,magic?Lore.SCHOOLS.get(i).title():Paths.ALL.get(i).title(),u,v-1,108*f,17*f,labelHit(i)?IVORY:GOLD);
         }
     }
     private void crown(AstralCanvas a,float x,float y,float half){
@@ -391,11 +412,11 @@ final class DestinyScreen extends Screen {
         a.line(w-48,28,w-34,42,2,GOLD);a.line(w-48,42,w-34,28,2,GOLD);
         a.panel(mid,685,122,38,8,over(mid,685,124,40)?GOLD:BRASS,0xff1b1917);
         a.end();
-        text(g,"Пути судьбы",mid,33,min(w*.3f,255),34,IVORY);
+        text(g,getTitle().getString(),mid,33,min(w*.3f,255),34,IVORY);
         text(g,String.valueOf(points),42,34,37,22,SILVER);
-        text(g,"Очки навыков",139,33,125,17,GOLD);
-        text(g,"Изучено  "+mastered+" / "+Paths.HERO_MAX,w-165,22,165,17,GOLD);
-        text(g,"Всего навыков · "+NODES.length,w-165,46,165,13,FAINT);
+        text(g,magic?"Общие очки":"Очки навыков",139,33,125,17,GOLD);
+        text(g,"Изучено  "+mastered+" / "+(magic?Lore.SIZE:Paths.HERO_MAX),w-165,22,165,17,GOLD);
+        text(g,magic?"90 чар · 270 усилений":"Всего навыков · "+NODES.length,w-165,46,165,13,FAINT);
         text(g,"Обзор",mid,684,98,19,IVORY);
         if(w>1040){
             a.begin();
@@ -404,7 +425,11 @@ final class DestinyScreen extends Screen {
             text(g,"Изучено",93,684,95,16,GOLD);
             text(g,"Доступно",230,684,96,16,SILVER);
             text(g,"Закрыто",366,684,95,16,FAINT);
-            text(g,"Колесо · масштаб     ЛКМ · перетащить",w-208,684,min(w/2-126,375),16,FAINT);
+            if(magic&&prepared>=0){
+                text(g,"R  ·  "+Lore.name(prepared),w-208,674,min(w/2-126,375),17,IVORY);
+                String key=TreeKeys.SWAP.getTranslatedKeyMessage().getString();
+                text(g,previous<0?"Подготовлено":key+"  ·  "+Lore.name(previous),w-208,697,min(w/2-126,375),14,GOLD);
+            }else text(g,"Колесо · масштаб     ЛКМ · перетащить",w-208,684,min(w/2-126,375),16,FAINT);
         }else{
             text(g,"Колесо · масштаб",w/4-45,684,w/2-134,16,FAINT);
             text(g,"ЛКМ · перетащить",w*.75f+45,684,w/2-134,16,FAINT);
@@ -422,8 +447,7 @@ final class DestinyScreen extends Screen {
         return (slot>0?"D20 ":"От путей ")+node.format(sum)+(states[n]==KNOWN?"":"  →  "+node.format(sum+node.amount()));
     }
     private void details(GuiGraphics g,AstralCanvas a){
-        int n=selected,state=states[n],cost=Paths.cost(n);
-        var node=Paths.NODES.get(n);
+        int n=selected,state=states[n],cost=price(n);
         float x=cardX(),b=card(),space=b-44;
         boolean known=state==KNOWN;
         a.begin();
@@ -452,6 +476,8 @@ final class DestinyScreen extends Screen {
             (over(x,554,space,46)?0xff613d26:0xff392418):0xff191718);
         a.end();
         a.beginIcons(false);a.icon(n,x,236,38,0xfffff6e6);a.end();
+        if(magic){magicDetails(g,n,x,space);return;}
+        var node=Paths.NODES.get(n);
         String type=n>=Paths.CONCORD?"Союз":n>=Paths.MASTERY?"Мастерство":n>=Paths.CROWN?"Вершина":
             n>=Paths.HYBRID?"Союз":n<Paths.SPECIAL?"Основа":Paths.ALL.get((n-Paths.SPECIAL)/18).title();
         text(g,type+"  ·  "+DestinyMap.title(n),x,129,space-27,17,GOLD);
@@ -468,15 +494,54 @@ final class DestinyScreen extends Screen {
         text(g,button,x,553,space-14,21,canBuy()?IVORY:known?GOLD:FAINT);
         text(g,confirming?"Отмена":"ПКМ · назад",x,598,space,15,confirming?GOLD:FAINT);
     }
+    private int missing(int n){
+        for(int p:Lore.parents(n))if(states[p]!=KNOWN)return p;
+        return -1;
+    }
+    private void follow(){
+        int p=missing(selected);
+        if(p>=0)focus(p);
+        else if(Lore.art(selected)==null&&Lore.source(selected)!=null)focus(Lore.node(Lore.source(selected)));
+    }
+    private static String seconds(int ticks){
+        int fraction=ticks%20*5;
+        if(fraction==0)return ticks/20+" с";
+        return ticks/20+","+(fraction<10?"0":"")+(fraction%10==0?fraction/10:fraction)+" с";
+    }
+    private String spellInfo(Lore.Art a){
+        boolean low=minecraft.player!=null&&minecraft.player.getHealth()<=minecraft.player.getMaxHealth()/2;
+        int mod=Lore.casting(learned,a,s->value(2+s),low);
+        int duration=Lore.duration(learned,a);
+        return "d20 +"+mod+" / "+a.dc+"  ·  Откат "+seconds(Lore.ticks(learned,a))+
+            (duration==0?"":"  ·  Длит. "+seconds(duration));
+    }
+    private void magicDetails(GuiGraphics g,int n,float x,float space){
+        boolean known=states[n]==KNOWN,active=Lore.art(n)!=null;
+        int p=missing(n),s=Lore.school(n),other=Lore.partner(n);
+        var art=Lore.source(n);
+        String school=Lore.SCHOOLS.get(s).title()+(other<0?"":" + "+Lore.SCHOOLS.get(other).title());
+        text(g,(active?"Чары":"Усиление")+"  ·  "+Lore.title(n),x,129,space-27,17,GOLD);
+        text(g,Lore.name(n),x,325,space,25,IVORY);
+        caption(g,Lore.description(n),x,360,space,15,0xffd2c6b4);
+        text(g,active?spellInfo(art):school,x,400,space,17,SILVER);
+        String req=p>=0?"Нужно › "+Lore.name(p):!active&&art!=null?"К чарам › "+art.title:
+            n==prepared?"Подготовлено  ·  "+school:active?school:known?"Усиление действует":"Доступно для изучения";
+        caption(g,req,x,456,space,16,p>=0||!active&&art!=null?GOLD:IVORY);
+        text(g,known?"Осталось очков · "+points:free()?"Творческий режим":"Цена "+price(n)+" очк.    ·    У вас "+points,x,496,space,17,GOLD);
+        String action=known?(active?(prepared==n?"Подготовлено":"Подготовить"):"Изучено"):
+            states[n]!=OPEN?"Закрыто":!canBuy()?"Не хватает очков":active?"Изучить и подготовить":"Изучить";
+        text(g,action,x,553,space-14,20,canBuy()?IVORY:known?GOLD:FAINT);
+        text(g,known&&active&&Lore.echo(learned,art)?"Эхо · "+art.weave.echo().label+" на 6 с":"ПКМ · назад",x,598,space,15,FAINT);
+    }
     private void tooltip(GuiGraphics g,AstralCanvas a){
         int n=hover;
         float x=clamp(mx+136,128f,w-128),y=clamp(my-55,124f,596f);
         if(x<mx+115||selected>=0&&x+125>w-card()-22)x=mx-136;
         x=max(128,x);
         a.begin();a.panel(x,y,248,108,12,BRASS,0xf9100f0e);a.end();
-        text(g,DestinyMap.title(n),x,y-26,218,14,GOLD);
-        text(g,Paths.NODES.get(n).name(),x,y-3,218,19,IVORY);
-        caption(g,Paths.NODES.get(n).description(),x,y+24,222,13,SILVER);
+        text(g,magic?Lore.title(n):DestinyMap.title(n),x,y-26,218,14,GOLD);
+        text(g,magic?Lore.name(n):Paths.NODES.get(n).name(),x,y-3,218,19,IVORY);
+        caption(g,magic?Lore.description(n):Paths.NODES.get(n).description(),x,y+24,222,13,SILVER);
     }
     @Override public void render(GuiGraphics g,int mouseX,int mouseY,float delta){
 
@@ -484,7 +549,7 @@ final class DestinyScreen extends Screen {
         sync();pos(mouseX,mouseY);hover=dragging?-1:hit();
         g.blit(SKY,0,0,width,height,0,0,1920,1080,1920,1080);
         g.pose().pushPose();g.pose().scale(scale,scale,1);
-        AstralCanvas a=new AstralCanvas(g);
+        AstralCanvas a=new AstralCanvas(g,magic);
         g.enableScissor(0,round(70*scale),width,round(650*scale));
         graph(g,a);
         g.disableScissor();

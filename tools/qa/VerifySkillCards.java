@@ -32,11 +32,12 @@ class VerifySkillCards {
         return best;
     }
     public static void main(String[] args)throws Exception{
-        if(args.length!=1)throw new IllegalArgumentException("Expected frame directory");
+        boolean magic=args.length>1&&args[1].equals("--magic");
         var dir=Path.of(args[0]);
-        var atlas=ImageIO.read(Path.of("src/main/resources/assets/marches/textures/gui/destiny/skills.png").toFile());
-        var keys=Files.readAllLines(Path.of("src/main/resources/marches/skill-icons.txt"));
-        var lines=Files.readAllLines(Path.of("docs/paths-0112.tsv")).stream().skip(1)
+        String sheet=magic?"magic.png":"skills.png";
+        var atlas=ImageIO.read(Path.of("src/main/resources/assets/marches/textures/gui/destiny/"+sheet).toFile());
+        var keys=Files.readAllLines(Path.of("src/main/resources/marches/"+(magic?"magic":"skill")+"-icons.txt"));
+        var lines=Files.readAllLines(Path.of(magic?"docs/magic-0112.tsv":"docs/paths-0112.tsv")).stream().skip(1)
             .map(row->row.split("\\t")[3]).toList();
         if(!new HashSet<>(lines).equals(new HashSet<>(keys)))throw new AssertionError("atlas index");
         var report=new ArrayList<String>();

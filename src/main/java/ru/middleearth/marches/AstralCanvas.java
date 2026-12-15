@@ -16,6 +16,10 @@ final class AstralCanvas {
     private static final SkillIcons ICONS=SkillIcons.load();
     private static final ResourceLocation FULL=ResourceLocation.parse("marches:textures/gui/destiny/skills.png");
     private static final ResourceLocation SMALL=ResourceLocation.parse("marches:textures/gui/destiny/skills_small.png");
+    private static final SkillIcons SPELLS=SkillIcons.load(true);
+    private static final ResourceLocation MAGIC=ResourceLocation.parse("marches:textures/gui/destiny/magic.png");
+    private static final ResourceLocation MINI=ResourceLocation.parse("marches:textures/gui/destiny/magic_small.png");
+    private final boolean magic;
     private float inset;
     private static final int STEPS=32;
     private static final float[] C=new float[STEPS+1],S=new float[STEPS+1];
@@ -24,9 +28,9 @@ final class AstralCanvas {
             C[i]=(float)cos(i*2*PI/STEPS);S[i]=(float)sin(i*2*PI/STEPS);
         }
     }
-    AstralCanvas(GuiGraphics g){this.g=g;matrix=g.pose().last().pose();}
+    AstralCanvas(GuiGraphics g,boolean magic){this.magic=magic;this.g=g;matrix=g.pose().last().pose();}
     void begin(){begin(null);}
-    void beginIcons(boolean small){begin(small?SMALL:FULL);}
+    void beginIcons(boolean small){begin(magic?(small?MINI:MAGIC):(small?SMALL:FULL));}
     private void begin(ResourceLocation texture){
         g.flush();
         RenderSystem.enableBlend();RenderSystem.defaultBlendFunc();RenderSystem.disableCull();
@@ -37,7 +41,7 @@ final class AstralCanvas {
             RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
             RenderSystem.setShaderTexture(0,texture);
             // Inset by half a source pixel to keep bilinear sampling inside each tile.
-            inset=texture==SMALL?.475f:.495f;
+            inset=texture==SMALL||texture==MINI?.475f:.495f;
             out=Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES,DefaultVertexFormat.POSITION_TEX_COLOR);
         }
     }
@@ -90,7 +94,7 @@ final class AstralCanvas {
         }
     }
     void icon(int n,float x,float y,float r,int col){
-        int tile=ICONS.tile(n);
+        int tile=(magic?SPELLS:ICONS).tile(n);
         float u=(tile%SkillIcons.COLS+.5f)/SkillIcons.COLS;
         float v=(tile/SkillIcons.COLS+.5f)/SkillIcons.ROWS;
         for(int i=0;i<STEPS;i++){

@@ -68,6 +68,7 @@ public final class EconomyTest {
     static void paths(){
         destinyMap();
         SkillIconTest.run();
+        MagicTest.run();
         var h=JSON.fromJson("{\"level\":2,\"skills\":8}",Hero.class);
         check(h.paths!=null&&h.paths.available(0)&&!h.paths.available(8),"0.8 migration");
         check(!h.paths.buy(h,-1,true)&&!h.paths.buy(h,360,true),"paths bounds");
@@ -186,7 +187,7 @@ public final class EconomyTest {
         check(h.gain(Integer.MAX_VALUE)==47&&h.gain(100)==0&&h.level==50&&h.xp==0,"level cap");
         check(!h.allocate(old.race,new int[]{0,0,0,0,9,0,0}),"score cap");
         check(h.allocate(old.race,new int[]{0,0,0,0,8,0,0})&&h.score(old.race,Hero.Stat.WISDOM)==20,"score max");
-        check(new Hero().skills+4*(Hero.CAP-1)>=Lore.SCHOOLS.size()*java.util.Arrays.stream(Lore.COST).sum(),"tree reachable");
+        check(new Hero().skills+4*(Hero.CAP-1)>=Lore.SCHOOLS.size()*java.util.Arrays.stream(Lore.COST).sum(),"foundations reachable");
         System.out.println("PASS hero migration, races, allocation, level cap, spell points and saves");
     }
     static boolean handIn(Town t,Resident v,int hour){
