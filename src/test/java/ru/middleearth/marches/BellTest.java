@@ -2,6 +2,43 @@ package ru.middleearth.marches;
 
 final class BellTest {
     static void run(){
+        assert Legends.TALES.size()==10;
+        assert Legends.TALES.stream().map(Legends.Tale::title).distinct().count()==10;
+        var gson=new com.google.gson.Gson();
+        var world=gson.fromJson("{}",Realm.class);
+        var reader=world.citizen("reader");
+        for(int i=0;i<10;i++){
+            int n=i;
+            var key=Bell.SITES.get(n).id();
+            var j=reader.legends;
+            assert !Legends.TALES.get(n).text(2,false).equals(Legends.TALES.get(n).text(2,true));
+            RingsTest.reject(()->j.inspect(key,1));
+            RingsTest.reject(()->j.preserve(key,Legends.Keeping.ROAD,true));
+            j.inspect(key,0);j.inspect(key,1);
+            world.credit(n,"first");
+            RingsTest.reject(()->Legends.read(world,reader,"reader",n));
+            j.inspect(key,2);
+            RingsTest.reject(()->j.inspect(key,2));
+            RingsTest.reject(()->j.preserve(key,Legends.Keeping.ROAD,false));
+            RingsTest.reject(()->Legends.read(world,reader,"reader",n));
+            if(n==0)continue;
+            if(n==7)world.moon.fallen=true;
+            else world.sanctums.computeIfAbsent(key,k->new Sanctum.Record()).fallen=true;
+            var first=world.citizen("first");
+            first.legends.steps.put(key,3);
+            RingsTest.reject(()->Legends.read(world,first,"first",n));
+            int before=reader.coins;
+            Legends.read(world,reader,"reader",n);
+            assert reader.coins-before==EncounterBalance.of(n).silver()/4;
+            RingsTest.reject(()->Legends.read(world,reader,"reader",n));
+            j.preserve(key,n%2==0?Legends.Keeping.ARCHIVE:Legends.Keeping.ROAD,true);
+            RingsTest.reject(()->j.preserve(key,Legends.Keeping.ROAD,true));
+        }
+        var loaded=gson.fromJson(gson.toJson(world),Realm.class);
+        var journal=loaded.citizen("reader").legends;
+        assert journal.readers.size()==9&&journal.bonus(Legends.Keeping.ARCHIVE)==4&&journal.bonus(Legends.Keeping.ROAD)==5;
+        RingsTest.reject(()->Legends.read(loaded,loaded.citizen("reader"),"reader",7));
+        System.out.println("PASS ten investigations, order, participants, archive, bonuses and reload");
         var shapes=new java.util.HashSet<java.util.BitSet>();
         for(int i=0;i<30;i++){
             var shape=Resonance.Cast.aim(i,0,0,3,6);

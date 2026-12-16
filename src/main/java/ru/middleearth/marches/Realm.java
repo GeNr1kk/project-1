@@ -216,13 +216,14 @@ final class Realm {
     static class Citizen {
         Campaign.Writ writ;
         Rings.Journal rings=new Rings.Journal();
+        Legends.Journal legends=new Legends.Journal();
         Bell.Record bell=new Bell.Record();
         int nextWrit;
         int errandXp(int base){
-            return history.xp(Chronicle.Source.ERRAND,base+hero.paths.points(Paths.Effect.ERRAND));
+            return history.xp(Chronicle.Source.ERRAND,base+legends.bonus(Legends.Keeping.ARCHIVE)+hero.paths.points(Paths.Effect.ERRAND));
         }
         int marketXp(boolean discounted){
-            int bonus=hero.paths.points(Paths.Effect.TRADE)+(discounted?hero.paths.points(Paths.Effect.ERRAND):0);
+            int bonus=legends.bonus(Legends.Keeping.ROAD)+hero.paths.points(Paths.Effect.TRADE)+(discounted?hero.paths.points(Paths.Effect.ERRAND):0);
             return history.xp(Chronicle.Source.MARKET,10+bonus);
         }
         int fateBonus(Paths.Effect effect){

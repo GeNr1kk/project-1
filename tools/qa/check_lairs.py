@@ -106,6 +106,33 @@ def verify_world(world):
             if not set(record.get("paid", [])) <= set(players):
                 raise ValueError(f"Non-participant paid for {slot}")
         print("PASS contributors", slot + 1, len(players))
+    keys = [site[0] for site in sites]
+    for hero, citizen in ledger.get("citizens", {}).items():
+        journal = citizen.get("legends", {})
+        steps = journal.get("steps", {})
+        readers = journal.get("readers", [])
+        kept = journal.get("kept", {})
+        if not steps and not readers and not kept:
+            continue
+        if any(key not in keys or step not in (1, 2, 3) for key, step in steps.items()):
+            raise ValueError("Invalid investigation")
+        if len(set(readers)) != len(readers) or set(kept.values()) - {"ROAD", "ARCHIVE"}:
+            raise ValueError("Invalid or repeated archive choice")
+        for key in set(readers) | set(kept):
+            if steps.get(key) != 3:
+                raise ValueError("Missing evidence for " + key)
+            n = keys.index(key)
+            if n == 0:
+                if key in readers or not citizen["bell"]["paid"] or ledger["bell"]["state"] != "SILENT":
+                    raise ValueError("Invalid Bell Keeper ending")
+                continue
+            record = ledger["moon"] if n == 7 else ledger["sanctums"][key]
+            credited = ledger.get("guardians", {}).get(str(n))
+            if not record.get("fallen") or (key in readers) == (hero in record.get("paid", [])):
+                raise ValueError("Missing or overlapping rewards for " + key)
+            if key in readers and (not credited or hero in credited):
+                raise ValueError("Contributor also received late credit")
+        print("PASS journal", len(steps), "investigations,", len(readers), "late,", len(kept), "kept")
     known = {row[0] for n, row in enumerate(sites) if n not in (0, 7)}
     sanctums = ledger.get("sanctums", {})
     if not set(sanctums) <= known:

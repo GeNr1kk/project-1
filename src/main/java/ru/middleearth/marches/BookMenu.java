@@ -92,7 +92,14 @@ final class BookMenu extends ChestMenu {
         if(p.containerMenu!=p.inventoryMenu||c.law.seconds>0||!MarketCommands.here(p,r))return;
         var j=r.book.of(c);
         String text;
-        if(c.pages.pin.equals("story")&&j!=null&&j.active()){
+        if(c.pages.pin.startsWith("legend/")&&c.pages.pin.length()==8){
+            int n=c.pages.pin.charAt(7)-'0';
+            if(n<0||n>=10)return;
+            int step=c.legends.step(Bell.SITES.get(n).id());
+            if(step>=3)return;
+            var point=trace(n,step);
+            text=Legends.TALES.get(n).title()+" · "+point.toShortString()+" · "+(int)Math.sqrt(p.blockPosition().distSqr(point))+" м";
+        }else if(c.pages.pin.equals("story")&&j!=null&&j.active()){
             Site site=j.target();
             if(site==null)text="Обоз · Вернитесь на рынок · "+address(r.towns.get(j.town));
             else{
@@ -167,7 +174,7 @@ final class BookMenu extends ChestMenu {
         }
         switch(tab){
             case 0 -> stories();
-            case 1 -> {if(service==1)postOffice();else if(service==2)coaches();else if(service==3)council();else if(service==4)rings();else if(service==5)lair();else if(service==6)bestiary();else if(service==7)moon();else if(service>=10)sanctum(service-10);else if(banking)accounts();else board();}
+            case 1 -> {if(service==1)postOffice();else if(service==2)coaches();else if(service==3)council();else if(service==4)rings();else if(service==5)lair();else if(service==6)bestiary();else if(service==7)moon();else if(service==8)legends();else if(service>=10)sanctum(service-10);else if(banking)accounts();else board();}
             case 2 -> projects();
             case 3 -> archive();
         }
@@ -218,6 +225,11 @@ final class BookMenu extends ChestMenu {
                 if(!done&&n==task.goal)action(18,"Получить",()->{market();pages.collect(c,task);reward(task.xp);});
             });
         }
+        entry("Десять легенд",c.legends.kept.size()+" / 10",()->{
+            page("Следы экспедиций","В каждом месте отыщите три улики. Если хранитель уже пал, завершите историю по записям первого отряда.",
+                "Летопись "+c.legends.kept.size()+" / 10","Архив +"+c.legends.bonus(Legends.Keeping.ARCHIVE)+" · Купцы +"+c.legends.bonus(Legends.Keeping.ROAD),"Опыт за поручения и торговлю","Выбор хранителя записи окончателен");
+            action(18,"Читать",()->{tab=1;service=8;index=0;});
+        });
     }
     private void bread(){
         var t=c.firstTown.isEmpty()?nearby():r.towns.get(c.firstTown);
@@ -428,11 +440,71 @@ final class BookMenu extends ChestMenu {
                 n==3?"Следите за лунной пылью. Уйдите с линии взмаха, покиньте шёлковый крест и найдите просвет в пыльце.":
                 "Ночью под открытым небом вплетите по одной нити на западе, востоке и юге поляны. Третий знак призовёт Пряху.",
                 m.fallen?"Паутина снята":n==3?"Пряха над поляной":"Нити   "+n+" / 3",
-                "X "+b.getX()+"   Y "+b.getY()+"   Z "+b.getZ(),m.fallen?!r.eligible(7,id)?"Бой пропущен":m.paid.contains(id)?"Получено":EncounterBalance.of(7).silver()+" серебра":"Подойдите на четыре блока","Один призыв на мир");
+                "X "+b.getX()+"   Y "+b.getY()+"   Z "+b.getZ(),m.fallen?!r.eligible(7,id)?"Бестиарий → Следы":m.paid.contains(id)?"Получено":EncounterBalance.of(7).silver()+" серебра":"Подойдите на четыре блока","Один призыв на мир");
             if(n<3)action(18,"Вплести",()->MoonRite.offer(p,n,m));
             if(m.fallen&&r.eligible(7,id)&&!m.paid.contains(id))action(18,"Записать",()->{MoonRite.claim(p,r);reward(EncounterBalance.of(7).experience());});
             action(20,"Бестиарий",()->{service=6;index=7;});
         });
+    }
+    private static BlockPos trace(int n,int step){
+        if(n==0)return step<2?Keeper.surface(step):BellVault.altar(1);
+        if(n==7)return MoonRite.STONES[step];
+        return step==0?Sanctum.rite(n).gate():Sanctum.stone(n,step==1?0:2);
+    }
+    private boolean fallen(int n){
+        return n==0?r.bell.state==Bell.State.SILENT:n==7?r.moon.fallen:Sanctum.progress(r,n).fallen;
+    }
+    private boolean paid(int n){
+        return n==0?c.bell.paid:(n==7?r.moon.paid:Sanctum.progress(r,n).paid).contains(id);
+    }
+    private void keep(int n,String key,Legends.Keeping mode){
+        c.legends.preserve(key,mode,fallen(n)&&(paid(n)||c.legends.readers.contains(key)));
+        c.note(Legends.TALES.get(n).title()+" · "+(mode==Legends.Keeping.ARCHIVE?"Рукопись в архиве":"Копия у купцов"));
+        message="В летописи "+c.legends.kept.size()+" из 10";
+    }
+    private void legends(){
+        var j=c.legends;
+        for(int i=0;i<10;i++){
+            int n=i;
+            var tale=Legends.TALES.get(n);
+            String key=Bell.SITES.get(n).id();
+            int step=j.step(key);
+            var mode=j.kept.get(key);
+            boolean ended=fallen(n);
+            boolean participant=n==0?c.bell.witnessed:r.eligible(n,id);
+            boolean settled=paid(n)||j.readers.contains(key);
+            boolean late=ended&&!participant;
+            boolean choose=step==3&&settled&&mode==null;
+            entry(tale.title(),mode!=null?"В летописи":step<3?"След "+(step+1)+" / 3":ended?"Развязка":"Бой",()->{
+                var point=trace(n,Math.min(step,2));
+                String where=step<3?"XYZ "+point.toShortString():ended?participant?"Участник победы":"По следам отряда":"Откройте страницу ритуала";
+                var balance=EncounterBalance.of(n);
+                int silver=late?(n==0?25:Legends.silver(n)):balance.silver();
+                int exp=late?(n==0?40:Legends.xp(n)):balance.experience();
+                String pay=(settled?"Получено ":"")+silver+" серебра · "+exp+" опыта";
+                String status=step<3?"Улика "+(step+1)+" из 3":!ended?"Хранитель жив":!settled?"Последняя печать":
+                    mode==null?"Кому доверить запись?":mode==Legends.Keeping.ARCHIVE?"Архив · +1 опыта за поручение":"Купцы · +1 опыта за торговлю";
+                page(Bell.LEGENDS.get(n).land()+" · "+(ended?"После битвы":"Поиск"),tale.text(step,ended),status,where,pay,
+                    choose?"Навсегда +1 опыта за поручение или торговлю":step==3?"Летопись "+j.kept.size()+" / 10 · "+Bell.LEGENDS.get(n).name():
+                    n!=7&&step>=(n==0?2:1)?"Вход через ритуал · до 4 блоков":"Подойдите на четыре блока");
+                if(step<3){
+                    action(18,"Осмотреть",()->{
+                        Keeper.at(p,point);
+                        if(n==0&&step<2&&c.bell.clues==step)r.bell.clue(c,step);
+                        j.inspect(key,step);
+                        c.note(tale.title()+" · улика "+(step+1)+" из 3");
+                        if(step==2&&pages.pin.equals("legend/"+n))pages.pin="";
+                    });
+                    pin("legend/"+n);
+                }else if(choose){
+                    action(18,"Архив",()->keep(n,key,Legends.Keeping.ARCHIVE));
+                    action(20,"Купцы",()->keep(n,key,Legends.Keeping.ROAD));
+                }else if(late&&!settled&&n!=0){
+                    action(18,"Записать",()->{Keeper.at(p,point);Legends.read(r,c,id,n);reward(exp);});
+                }else if(mode!=null)action(18,"Бестиарий",()->{service=6;index=n;});
+                action(19,n==0?"К логову":"Ритуал",()->{service=n==0?5:n==7?7:10+n;index=0;});
+            });
+        }
     }
     private void bestiary(){
         for(int i=0;i<Bell.LEGENDS.size();i++){
@@ -440,6 +512,7 @@ final class BookMenu extends ChestMenu {
             var a=Bell.LEGENDS.get(i);
             entry(a.name(),a.land(),()->{
                 field(37,""+(n+1));
+                action(20,"Следы",()->{service=8;index=n;});
                 page(a.land(),a.tale(),"","",Resonance.ARTS.get(3*n).name()+" · "+Resonance.ARTS.get(3*n+1).name(),Resonance.ARTS.get(3*n+2).name()+"   ·   "+(n+1)+" / 10");
                 if(Sanctum.SLOTS.contains(n))action(18,"Ритуал",()->{service=10+n;index=0;});
                 if(n==7)action(18,"Ритуал",()->{service=7;index=0;});
@@ -462,7 +535,7 @@ final class BookMenu extends ChestMenu {
                 "Хранитель преследует вас. Покиньте огни до удара. Для выхода откройте ритуал в книге.";
             page(rite.title(),hint,v.fallen?"Зал освобождён":stage==3?"Хранитель пробудился":"Печати   "+stage+" / 3",
                 "X "+point.getX()+"   Y "+point.getY()+"   Z "+point.getZ(),
-                v.fallen&&!r.eligible(n,id)?"Бой пропущен":v.paid.contains(id)?"Награда получена":sum+" серебра · "+balance.experience()+" опыта",in?"Выход через книгу":"Порог под открытым небом");
+                v.fallen&&!r.eligible(n,id)?"Бестиарий → Следы":v.paid.contains(id)?"Награда получена":sum+" серебра · "+balance.experience()+" опыта",in?"Выход через книгу":"Порог под открытым небом");
             if(!in)action(18,"Спуститься",()->Sanctum.enter(p,n,v));
             else{
                 if(stage<3)action(18,"Поднести",()->Sanctum.offer(p,n,v,stage));
