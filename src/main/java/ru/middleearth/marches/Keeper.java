@@ -55,6 +55,11 @@ final class Keeper {
             Math.abs(p.getBlockZ()-SITE.z())<=14&&p.getBlockY()>=SITE.y()+2&&p.getBlockY()<SITE.y()+14;
     }
     static void hurt(LivingIncomingDamageEvent e){
+        int n=Sanctum.IDS.indexOf(e.getEntity().getUUID());
+        if(n>=0){
+            if(!(e.getSource().getEntity() instanceof ServerPlayer p)||!Sanctum.inside(n,p))e.setCanceled(true);
+            return;
+        }
         if(MoonRite.ID.equals(e.getEntity().getUUID())){
             if(!(e.getSource().getEntity() instanceof ServerPlayer p)||!MoonRite.nearby(p))e.setCanceled(true);
             return;
@@ -65,6 +70,16 @@ final class Keeper {
             ||!inside(player)||r.citizen(player.getStringUUID()).bell.clues!=2)e.setCanceled(true);
     }
     static void died(LivingDeathEvent e){
+        int n=Sanctum.IDS.indexOf(e.getEntity().getUUID());
+        if(n>=0&&e.getEntity().level() instanceof ServerLevel world&&!e.isCanceled()){
+            var data=Marches.ledger(world.getServer());
+            Sanctum.progress(data.realm,n).fallen=true;
+            data.realm.report(Bell.LEGENDS.get(n).name()+" · хранитель повержен.");
+            data.setDirty();
+            for(var player:world.players())if(Sanctum.inside(n,player))
+                player.sendSystemMessage(Component.literal("Вернитесь к последней печати за наградой · /marches bestiary"));
+            return;
+        }
         if(MoonRite.ID.equals(e.getEntity().getUUID())&&e.getEntity().level() instanceof ServerLevel l&&!e.isCanceled()){
             var data=Marches.ledger(l.getServer());
             data.realm.moon.fallen=true;
@@ -114,11 +129,11 @@ final class Keeper {
     private static final ServerBossEvent bar=new ServerBossEvent(Component.literal(NAME),BossEvent.BossBarColor.PURPLE,BossEvent.BossBarOverlay.NOTCHED_10);
     private static int beat,cycle;
     private static Resonance.Cast cast;
-    static void stop(ServerStoppedEvent e){bar.removeAllPlayers();beat=cycle=0;cast=null;Echo.clear();MoonRite.reset();}
+    static void stop(ServerStoppedEvent e){bar.removeAllPlayers();beat=cycle=0;cast=null;Echo.clear();MoonRite.reset();Hunt.reset();}
     static void pulse(net.minecraft.server.MinecraftServer s){
         if(s.getTickCount()%5!=0)return;
         for(var l:s.getAllLevels())if(StaticMap.middleEarth(l)){
-            MoonRite.tick(l);Echo.tick(l);
+            Hunt.tick(l);MoonRite.tick(l);Echo.tick(l);
             var players=l.players().stream().filter(p->inside(p)&&p.isAlive()&&!p.isSpectator()).toList();
             if(players.isEmpty()||!(l.getEntity(ID) instanceof IronGolem mob)||!mob.isAlive()||
                     Marches.ledger(s).realm.bell.state!=State.AWAKE){
@@ -134,6 +149,7 @@ final class Keeper {
             float angle=(float)Math.toDegrees(Math.atan2(nearest.getZ()-mob.getZ(),nearest.getX()-mob.getX()))-90;
             mob.setYRot(angle);mob.setYHeadRot(angle);mob.setYBodyRot(angle);
             int period=phase==1?16:phase==2?14:12;
+            if(cast==null&&beat+1<period-6)Hunt.chase(mob,nearest);
             if(++beat>=period-6){
                 if(cast==null){
                     int id=cycle++%3;

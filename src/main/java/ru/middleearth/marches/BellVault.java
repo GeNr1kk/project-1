@@ -10,12 +10,13 @@ import static ru.middleearth.marches.Bell.*;
 /** All writes are inside the four sections fingerprinted before installation. */
 final class BellVault {
     static BlockPos pos(int x,int y,int z){return new BlockPos(SITE.x()+x,SITE.y()+y,SITE.z()+z);}
-    static String fingerprint(ServerLevel level){
+    static String fingerprint(ServerLevel level){return fingerprint(level,SITE);}
+    static String fingerprint(ServerLevel level,Site site){
         try{
             var digest=java.security.MessageDigest.getInstance("SHA-256");
             for(int i=-16;i<=0;i+=16)for(int j=-16;j<=0;j+=16)
                 for(int y=0;y<16;y++)for(int z=j;z<j+16;z++)for(int x=i;x<i+16;x++){
-                    var p=pos(x,y,z);
+                    var p=new BlockPos(site.x()+x,site.y()+y,site.z()+z);
                     var s=level.getBlockState(p);
                     if(s.hasBlockEntity())return "";
                     String key=net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(s.getBlock()).toString();

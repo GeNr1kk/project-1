@@ -64,17 +64,17 @@ final class MoonRite {
         for(var p:group)bar.addPlayer(p);
         bar.setProgress(m.getHealth()/135f);
         var hero=group.stream().min(Comparator.comparingDouble(p->m.distanceToSqr(p))).orElseThrow();
-        if(++beat==4){
+        if(++beat==6){
             cast=Resonance.Cast.aim(21+turn%3,m.getX(),m.getZ(),hero.getX(),hero.getZ());
             SpiritMotion.begin(m,cast.id(),40);
             m.setYRot((float)-Math.toDegrees(cast.angle()));m.setYBodyRot(m.getYRot());
             bar.setName(Component.literal("Ночная пряха · "+cast.art().name()));
         }
-        if(cast==null)return;
-        if(beat<12){
+        if(cast==null){Hunt.chase(m,hero);return;}
+        if(beat<14){
             for(var p:group)p.displayClientMessage(Component.literal(cast.art().name()+" · покиньте лунную пыль"),true);
             for(int x=-16;x<=16;x++)for(int z=-16;z<=16;z++){
-                if((x+z)%2!=0||!cast.hit(m.getX()+x,m.getZ()+z))continue;
+                if((x+z)%2!=0||!cast.hit(CENTER.getX()+x+.5,CENTER.getZ()+z+.5))continue;
                 var b=Scenery.surface(l,CENTER.getX()+x,CENTER.getZ()+z);
                 if(b!=null&&Math.abs(b.getY()-74)<7)l.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD,
                     b.getX()+.5,b.getY()+.35,b.getZ()+.5,1,.05,.15,.05,.015);

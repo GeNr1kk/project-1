@@ -44,7 +44,7 @@ final class SpiritMesh {
     private static final Map<Integer,SpiritMesh> cache=new java.util.concurrent.ConcurrentHashMap<>();
     static SpiritMesh of(int kind){return cache.computeIfAbsent(kind,SpiritMesh::new);}
     static final float[] SIZE={.184f,.165f,.17f,.24f,.185f,.226f,.17f,.263f,.192f,.194f};
-    static int kind(UUID id){return id.equals(Bell.ID)?0:id.equals(MoonRite.ID)?7:Resonance.MARKS.indexOf(id);}
+    static int kind(UUID id){return id.equals(Bell.ID)?0:id.equals(MoonRite.ID)?7:Math.max(Resonance.MARKS.indexOf(id),Sanctum.IDS.indexOf(id));}
     static final Vec3 UP=new Vec3(0,1,0),Z=new Vec3(0,0,1);
     interface Surface{Vec3 at(double u,double v);}
     static Vec3 p(double x,double y,double z){return new Vec3(x,y,z);}

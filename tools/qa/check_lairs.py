@@ -91,6 +91,27 @@ def verify_atlas():
 def verify_world(world):
     tag = read_nbt(gzip.decompress((world / "data/marches_economy.dat").read_bytes()))
     ledger = json.loads(tag["data"]["ledger"])
+    sites = [line.split() for line in Path("src/main/resources/marches/lairs.tsv").read_text().splitlines()]
+    known = {row[0] for n, row in enumerate(sites) if n not in (0, 7)}
+    sanctums = ledger.get("sanctums", {})
+    if not set(sanctums) <= known:
+        raise ValueError("Unknown sanctuary")
+    for key, x, y, z, _ in sites:
+        if key not in sanctums:
+            continue
+        record = sanctums[key]
+        step = record.get("stage", 0)
+        fallen = record.get("fallen", False)
+        paid = record.get("paid", [])
+        if (step not in range(4) or (step and not record.get("built")) or
+                (fallen and step != 3) or (paid and not fallen) or len(paid) != len(set(paid))):
+            raise ValueError("Invalid ritual: " + key)
+        identity = uuid.UUID(bytes=hashlib.md5(("marches:guardian:" + key).encode()).digest(), version=3)
+        active = sum(1 for m in nearby(world / "dimensions/lotr/middle_earth/entities", int(x), int(z))
+                     if m.get("UUID") == identity.bytes and m.get("Health", 0) > 0)
+        if active != int(step == 3 and not fallen):
+            raise ValueError("Unexpected guardian count: " + key)
+        print("PASS ritual", key, step, fallen, len(paid), active)
     state = ledger["bell"]["state"]
     moon = ledger.get("moon", {})
     stage = moon.get("stage", 0)

@@ -6,6 +6,7 @@ final class Realm {
     Campaign campaign=new Campaign();
     Rings rings=new Rings();
     Bell bell=new Bell();
+    Map<String,Sanctum.Record> sanctums=new HashMap<>();
     Bell.Moon moon=new Bell.Moon();
     Map<Long,RoadCycle.Stop> encounters=new HashMap<>();
     Set<String> roadwork=new HashSet<>();

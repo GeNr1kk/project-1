@@ -61,10 +61,13 @@ final class Echo {
         }
     }
     static void warn(ServerLevel l,Cast c,List<ServerPlayer> group,boolean last){
+        warn(l,c,group,last,SITE);
+    }
+    static void warn(ServerLevel l,Cast c,List<ServerPlayer> group,boolean last,Bell.Site site){
         for(var p:group)p.displayClientMessage(Component.literal(c.art().name()+"   ·   покиньте огни"),true);
         for(int x=-12;x<=12;x++)for(int z=-12;z<=12;z++){
             if(Math.abs(x)+Math.abs(z)>21)continue;
-            double px=SITE.x()+x+.5,pz=SITE.z()+z+.5;
+            double px=site.x()+x+.5,pz=site.z()+z+.5;
             if(!c.hit(px,pz))continue;
             if(!last&&(x+z)%2!=0)continue;
             var spark=last?ParticleTypes.FLAME:switch(c.id()/3){
@@ -73,9 +76,9 @@ final class Echo {
                 case 2,8->ParticleTypes.END_ROD;
                 default->ParticleTypes.SOUL_FIRE_FLAME;
             };
-            l.sendParticles(spark,px,SITE.y()+3.18,pz,1,.12,last?.6:.06,.12,.008);
+            l.sendParticles(spark,px,site.y()+3.18,pz,1,.12,last?.6:.06,.12,.008);
         }
-        if(last)l.playSound(null,BellVault.pos(0,3,0),net.minecraft.sounds.SoundEvents.BELL_BLOCK,
+        if(last)l.playSound(null,new net.minecraft.core.BlockPos(site.x(),site.y()+3,site.z()),net.minecraft.sounds.SoundEvents.BELL_BLOCK,
             net.minecraft.sounds.SoundSource.HOSTILE,2,.55f+c.id()%3*.22f);
     }
     static void impact(ServerPlayer p,Cast c,boolean training){

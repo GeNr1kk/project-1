@@ -167,7 +167,7 @@ final class BookMenu extends ChestMenu {
         }
         switch(tab){
             case 0 -> stories();
-            case 1 -> {if(service==1)postOffice();else if(service==2)coaches();else if(service==3)council();else if(service==4)rings();else if(service==5)lair();else if(service==6)bestiary();else if(service==7)moon();else if(banking)accounts();else board();}
+            case 1 -> {if(service==1)postOffice();else if(service==2)coaches();else if(service==3)council();else if(service==4)rings();else if(service==5)lair();else if(service==6)bestiary();else if(service==7)moon();else if(service>=10)sanctum(service-10);else if(banking)accounts();else board();}
             case 2 -> projects();
             case 3 -> archive();
         }
@@ -441,11 +441,39 @@ final class BookMenu extends ChestMenu {
             entry(a.name(),a.land(),()->{
                 field(37,""+(n+1));
                 page(a.land(),a.tale(),"","",Resonance.ARTS.get(3*n).name()+" · "+Resonance.ARTS.get(3*n+1).name(),Resonance.ARTS.get(3*n+2).name()+"   ·   "+(n+1)+" / 10");
+                if(Sanctum.SLOTS.contains(n))action(18,"Ритуал",()->{service=10+n;index=0;});
                 if(n==7)action(18,"Ритуал",()->{service=7;index=0;});
                 if(n==0)action(18,"К логову",()->{service=5;index=0;});
                 if(c.bell.paid&&Keeper.inside(p))action(19,"Отголосок",()->Echo.begin(p,n));
             });
         }
+    }
+    private void sanctum(int n){
+        var rite=Sanctum.rite(n);
+        var v=Sanctum.progress(r,n);
+        boolean in=Sanctum.inside(n,p);
+        int stage=v.stage;
+        var point=in?Sanctum.stone(n,Math.min(2,stage)):rite.gate();
+        int sum=60+5*n;
+        entry(rite.title(),Bell.LEGENDS.get(n).land(),()->{
+            String hint=!in?"Подойдите к порогу и выберите спуск. Для призыва возьмите три дара · "+rite.cost():
+                v.fallen?"У последней печати запишите победу в летопись.":stage<3?"Подойдите к печати по координатам. Оставьте дар · "+rite.cost():
+                "Хранитель преследует вас. Покиньте огни до удара. Для выхода откройте ритуал в книге.";
+            page(rite.title(),hint,v.fallen?"Зал освобождён":stage==3?"Хранитель пробудился":"Печати   "+stage+" / 3",
+                "X "+point.getX()+"   Y "+point.getY()+"   Z "+point.getZ(),
+                v.paid.contains(id)?"Награда получена":sum+" серебра",in?"Выход через книгу":"Порог под открытым небом");
+            if(!in)action(18,"Спуститься",()->Sanctum.enter(p,n,v));
+            else{
+                if(stage<3)action(18,"Поднести",()->Sanctum.offer(p,n,v,stage));
+                else if(v.fallen&&!v.paid.contains(id))action(18,"Записать",()->{
+                    Keeper.at(p,point);
+                    require(v.paid.add(id),"Награда выдана.");
+                    c.coins+=sum;c.note(rite.title()+" · "+Bell.LEGENDS.get(n).name());reward(90);
+                });
+                action(20,"Выйти",()->{require(Sanctum.inside(n,p),"Вы уже снаружи.");Keeper.move(p,rite.gate());p.closeContainer();});
+            }
+            action(19,"Бестиарий",()->{service=6;index=n;});
+        });
     }
     private void lair(){
         var v=r.bell;
@@ -498,7 +526,7 @@ final class BookMenu extends ChestMenu {
             }
         });
         entry("Бестиарий","10 преданий",()->{
-            page("Хранители земель","Десять хранителей. Звонарь спит под Амон Сул. Ночную пряху можно призвать на поляне Лихолесья.","От Арнора до Изенгарда","/marches bestiary","","");
+            page("Хранители земель","Выберите хранителя и откройте ритуал. Книга покажет порог святилища и нужные дары.","От Арнора до Изенгарда","/marches bestiary","","");
             action(18,"Открыть",()->{service=6;index=0;});
         });
         entry("Песнь дозорных","Предание",()->page("Книга у подножия","Когда на холме погас последний огонь, каменный звонарь продолжил отсчитывать часы. С тех пор под землёй не наступает утро.",

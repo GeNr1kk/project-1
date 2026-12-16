@@ -27,7 +27,11 @@ final class SpiritHits extends AABB {
     private static double radius(int k){return SIZE[k]*switch(k){case 0->27;case 7->30;default->34;};}
     private static double height(int k){return SIZE[k]*switch(k){case 7->44;case 3->38;default->51;};}
     static void before(EntityTickEvent.Pre e){
-        if(e.getEntity().getBoundingBox() instanceof SpiritHits b)b.owner.setBoundingBox(b.original);
+        if(e.getEntity().getBoundingBox() instanceof SpiritHits b){
+            b.owner.setBoundingBox(b.original);
+            if(b.owner instanceof net.minecraft.world.entity.animal.IronGolem m&&m.level() instanceof net.minecraft.server.level.ServerLevel)
+                Hunt.walk(m,b.kind);
+        }
     }
     static void after(EntityTickEvent.Post event){
         var e=event.getEntity();
