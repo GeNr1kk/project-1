@@ -39,9 +39,9 @@ final class MoonRite {
             m.setUUID(ID);m.setPlayerCreated(true);m.setPersistenceRequired();m.setNoGravity(true);m.setNoAi(true);
             m.setCustomName(Component.literal("Ночная пряха"));
             m.getAttribute(Attributes.SCALE).setBaseValue(2.5);
-            m.getAttribute(Attributes.MAX_HEALTH).setBaseValue(135);
+            m.getAttribute(Attributes.MAX_HEALTH).setBaseValue(EncounterBalance.of(7).health());
             m.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
-            m.setHealth(135);
+            m.setHealth(m.getMaxHealth());
             m.moveTo(CENTER.getX()+.5,75,CENTER.getZ()+.5,0,0);
             require(l.addFreshEntity(m),"Призыв не удался.");
         }
@@ -52,7 +52,7 @@ final class MoonRite {
     static void claim(ServerPlayer p,Realm r){
         Keeper.at(p,STONES[2]);
         require(r.moon.fallen&&r.moon.paid.add(p.getStringUUID()),"Награда уже получена.");
-        var c=r.citizen(p.getStringUUID());c.coins+=55;
+        var c=r.citizen(p.getStringUUID());c.coins+=EncounterBalance.of(7).silver();
         c.note("Ночная пряха · над Лихолесьем рассеялась пыльца.");
     }
     static void reset(){bar.removeAllPlayers();turn=beat=0;cast=null;}
@@ -62,7 +62,7 @@ final class MoonRite {
         if(group.isEmpty()){reset();return;}
         for(var p:List.copyOf(bar.getPlayers()))if(!group.contains(p))bar.removePlayer(p);
         for(var p:group)bar.addPlayer(p);
-        bar.setProgress(m.getHealth()/135f);
+        bar.setProgress(m.getHealth()/m.getMaxHealth());
         var hero=group.stream().min(Comparator.comparingDouble(p->m.distanceToSqr(p))).orElseThrow();
         if(++beat==6){
             cast=Resonance.Cast.aim(21+turn%3,m.getX(),m.getZ(),hero.getX(),hero.getZ());
@@ -81,7 +81,7 @@ final class MoonRite {
             }
         }else{
             for(var p:group)if(!p.isCreative()&&cast.hit(p.getX(),p.getZ())){
-                p.hurt(l.damageSources().mobAttack(m),cast.art().strength()+(m.getHealth()<60?2:0));
+                p.hurt(l.damageSources().mobAttack(m),EncounterBalance.of(7).damage(cast.art().strength(),m.getHealth()<m.getMaxHealth()*.45?3:1));
                 Echo.impact(p,cast,false);
             }
             l.broadcastEntityEvent(m,(byte)4);

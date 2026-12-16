@@ -38,7 +38,7 @@ final class Hunt {
         m.setUUID(id);m.setPersistenceRequired();m.setPlayerCreated(true);m.setNoAi(true);
         m.setCustomName(Component.literal(Bell.LEGENDS.get(n).name()));
         m.getAttribute(Attributes.SCALE).setBaseValue(1.85);
-        m.getAttribute(Attributes.MAX_HEALTH).setBaseValue(140+n*6);
+        m.getAttribute(Attributes.MAX_HEALTH).setBaseValue(EncounterBalance.of(n).health());
         m.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
         m.setHealth(m.getMaxHealth());
         m.moveTo(b.getX()+.5,b.getY(),b.getZ()+.5,0,0);
@@ -58,7 +58,8 @@ final class Hunt {
         m.setYRot(yaw);m.setYHeadRot(yaw);m.setYBodyRot(yaw);
         double speed=switch(n){case 1,6,7->.175;case 0,3,4,9->.102;default->.135;};
         if(m.getHealth()<m.getMaxHealth()*.4)speed*=1.25;
-        double steer=distance<2.1?Math.PI:distance<3.6?Math.PI/2:0;
+        double reach=switch(n){case 3->6.0;case 5->5.7;case 6->4.2;case 8->4.3;case 0,2,4,7->3.4;default->2.7;};
+        double steer=distance<reach?Math.PI:distance<reach+.85?Math.PI/2:0;
         int sign=(m.tickCount/90%2==0?1:-1);
         for(double offset:new double[]{0,.5,-.5,1,-1,1.56,-1.56,2,-2}){
             double a=angle+sign*(steer+offset),dx=Math.sin(a)*speed,dz=Math.cos(a)*speed;
@@ -92,7 +93,8 @@ final class Hunt {
         int phase=ratio>.66?1:ratio>.33?2:3;
         bar.setProgress(ratio);
         var target=players.stream().min(Comparator.comparingDouble(m::distanceToSqr)).orElseThrow();
-        if(cast==null&&++beat<13-phase*2){
+        var balance=EncounterBalance.of(kind);
+        if(cast==null&&++beat<balance.pursuit(phase)){
             bar.setName(Component.literal(Bell.LEGENDS.get(kind).name()+"  ·  "+phase+" / 3"));
             chase(m,target);return;
         }
@@ -100,14 +102,14 @@ final class Hunt {
             cast=Resonance.Cast.aim(kind*3+turn%3,m.getX(),m.getZ(),target.getX(),target.getZ());
             beat=0;
             m.setYRot((float)-Math.toDegrees(cast.angle()));m.setYBodyRot(m.getYRot());
-            SpiritMotion.begin(m,cast.id(),30);
+            SpiritMotion.begin(m,cast.id(),balance.windup()*5);
             bar.setName(Component.literal(Bell.LEGENDS.get(kind).name()+" · "+cast.art().name()));
         }else beat++;
-        Echo.warn(l,cast,players,beat==6,Bell.SITES.get(kind));
-        if(beat<6)return;
+        Echo.warn(l,cast,players,beat==balance.windup(),Bell.SITES.get(kind));
+        if(beat<balance.windup())return;
         l.broadcastEntityEvent(m,(byte)4);
         for(var p:players)if(!p.isCreative()&&cast.hit(p.getX(),p.getZ())){
-            p.hurt(l.damageSources().mobAttack(m),cast.art().strength()+phase-1);
+            p.hurt(l.damageSources().mobAttack(m),balance.damage(cast.art().strength(),phase));
             Echo.impact(p,cast,false);
         }
         turn++;beat=0;cast=null;

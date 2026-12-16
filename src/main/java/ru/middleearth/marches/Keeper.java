@@ -39,9 +39,9 @@ final class Keeper {
             mob.addTag(TAG);
             mob.setCustomName(Component.literal(NAME));
             mob.getAttribute(Attributes.SCALE).setBaseValue(2.35);
-            mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(160);
+            mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(EncounterBalance.of(0).health());
             mob.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
-            mob.setHealth(160);
+            mob.setHealth(mob.getMaxHealth());
             mob.moveTo(SITE.x()+.5,SITE.y()+3,SITE.z()-2.5,0,0);
             BellVault.build(level);
             if(!level.addFreshEntity(mob))throw new IllegalStateException("Could not place unique Bell Keeper");
@@ -58,6 +58,7 @@ final class Keeper {
         int n=Sanctum.IDS.indexOf(e.getEntity().getUUID());
         if(n>=0){
             if(!(e.getSource().getEntity() instanceof ServerPlayer p)||!Sanctum.inside(n,p))e.setCanceled(true);
+            else e.setAmount(e.getAmount()*EncounterBalance.of(n).incoming());
             return;
         }
         if(MoonRite.ID.equals(e.getEntity().getUUID())){
@@ -141,7 +142,7 @@ final class Keeper {
             }
             for(var p:java.util.List.copyOf(bar.getPlayers()))if(!players.contains(p))bar.removePlayer(p);
             for(var p:players)bar.addPlayer(p);
-            int phase=mob.getHealth()>105?1:mob.getHealth()>50?2:3;
+            int phase=mob.getHealth()>mob.getMaxHealth()*.66?1:mob.getHealth()>mob.getMaxHealth()*.33?2:3;
             bar.setProgress(mob.getHealth()/mob.getMaxHealth());
             bar.setName(Component.literal(NAME+"   ·   "+switch(phase){case 1->"Гул";case 2->"Раскол";default->"Последний звон";}));
             var nearest=players.stream().min(java.util.Comparator.comparingDouble(p->mob.distanceToSqr(p))).orElseThrow();
@@ -161,7 +162,7 @@ final class Keeper {
             if(beat>=period){
                 l.broadcastEntityEvent(mob,(byte)4);
                 for(var p:players)if(!p.isCreative()&&cast.hit(p.getX(),p.getZ())){
-                    p.hurt(l.damageSources().mobAttack(mob),cast.art().strength()+phase-1);
+                    p.hurt(l.damageSources().mobAttack(mob),EncounterBalance.of(0).damage(cast.art().strength(),phase));
                     Echo.impact(p,cast,false);
                 }
                 beat=0;cast=null;

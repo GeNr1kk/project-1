@@ -63,25 +63,76 @@ final class SpiritMesh {
             }
         }
     }
+    // Local boxes use half extents. Stepped corners keep large armour readable at a distance.
+    void plate(Tile material,double x,double y,double z,double w,double h,double d,double tilt){
+        double c=cos(tilt),s=sin(tilt);
+        Vec3[] v=new Vec3[8];
+        for(int i=0;i<8;i++){
+            double a=(i&1)==0?-w:w,b=(i&2)==0?-h:h;
+            v[i]=p(x+c*a-s*b,y+s*a+c*b,z+((i&4)==0?-d:d));
+        }
+        shell(material,v);
+    }
+    void panel(Tile t,Vec3 a,Vec3 b,Vec3 c,Vec3 d){
+        var aa=a.yRot(heading);var bb=b.yRot(heading);var cc=c.yRot(heading);var dd=d.yRot(heading);
+        faces.add(new Face(new Point(aa,0,1),new Point(bb,1,1),new Point(cc,1,0),new Point(dd,0,0),
+            bb.subtract(aa).cross(dd.subtract(aa)).normalize(),t,bone));
+    }
+    void shell(Tile t,Vec3[] v){
+        panel(t,v[4],v[5],v[7],v[6]);panel(t,v[1],v[0],v[2],v[3]);
+        panel(t,v[5],v[1],v[3],v[7]);panel(t,v[0],v[4],v[6],v[2]);
+        panel(t,v[6],v[7],v[3],v[2]);panel(t,v[0],v[1],v[5],v[4]);
+    }
     void oval(Tile t,double x,double y,double z,double w,double h,double d){
-        grid(t,12,7,(u,v)->{
-            double r=sin(PI*v),a=2*PI*u-PI;
-            return p(x+w*r*sin(a),y+h*cos(PI*v),z+d*r*cos(a));
-        });
+        if(min(w,min(h,d))<1.4){plate(t,x,y,z,w,h,d,0);return;}
+        plate(t,x,y,z,w,h*.76,d,0);
+        for(int s:new int[]{-1,1})plate(t,x,y+s*h*.88,z,w*.82,h*.12,d*.82,0);
     }
     void rod(Tile t,double x,double y,double z,double r,double X,double Y,double Z1,double R){
         Vec3 a=p(x,y,z),delta=p(X,Y,Z1).subtract(a);
-        Vec3 e=delta.cross(abs(delta.normalize().z)>.92?UP:Z).normalize(),f=delta.normalize().cross(e);
-        grid(t,max(r,R)>1?9:5,1,(u,v)->{
-            double angle=2*PI*u,w=r+(R-r)*v;
-            return a.add(delta.scale(v)).add(e.scale(w*cos(angle))).add(f.scale(w*sin(angle)));
-        });
+        var axis=delta.normalize();
+        Vec3 e=delta.cross(abs(axis.z)>.92?UP:Z).normalize(),f=axis.cross(e);
+        Vec3[] points=new Vec3[8];
+        for(int i=0;i<8;i++){
+            double size=(i<4?r:R)*.88;
+            points[i]=(i<4?a:a.add(delta)).add(e.scale((i&1)==0?-size:size)).add(f.scale((i&2)==0?-size:size));
+        }
+        shell(t,points);
+    }
+    void seal(Tile metal,Tile light,double x,double y,double z,double r){
+        plate(metal,x,y,z,r,r,.48,PI/4);
+        plate(CHITIN,x,y,z+.49,r*.76,r*.76,.21,PI/4);
+        plate(light,x,y,z+.74,r*.51,r*.51,.1,PI/4);
+        plate(metal,x,y,z+.9,r*.2,r*.2,.07,PI/4);
+    }
+    void halo(Tile rim,Tile glow,double y,double z,double r,int spokes){
+        for(int i=0;i<spokes;i++){
+            double a=2*PI*i/spokes;
+            plate(rim,r*sin(a),y+r*cos(a),z,r*tan(PI/spokes)+.09,.38,.44,-a);
+            if(i%2==0)plate(glow,r*sin(a),y+r*cos(a),z+.5,.34,i%4==0?1.45:.72,.16,-a);
+        }
+    }
+    void helm(Tile metal,Tile edge,Tile eyes,double y,double z,double w){
+        plate(CHITIN,0,y,z,w*.86,w*.84,w*.55,0);
+        plate(metal,0,y+w*.65,z,w,w*.37,w*.72,0);
+        for(int s:new int[]{-1,1}){
+            plate(edge,s*w*.48,y+w*.31,z+w*.76,w*.55,w*.12,.36,s*.29);
+            plate(eyes,s*w*.46,y+w*.05,z+w*.61,w*.24,w*.071,.2,s*.22);
+            plate(metal,s*w*.83,y-w*.38,z+w*.48,w*.22,w*.57,w*.29,s*.18);
+        }
+        plate(edge,0,y-w*.08,z+w*.8,w*.12,w*.69,.27,0);
+    }
+    void horn(Tile root,Tile tip,int s,double x,double y,double z,double len){
+        plate(root,x*s,y,z,len*.22,len*.26,len*.25,s*.27);
+        plate(root,(x+len*.38)*s,y+len*.17,z,len*.34,len*.17,len*.18,s*.36);
+        plate(tip,(x+len*.7)*s,y+len*.56,z,len*.13,len*.4,len*.14,-s*.21);
+        plate(tip,(x+len*.76)*s,y+len,z,len*.075,len*.18,len*.08,-s*.12);
     }
     void path(Tile t,double... a){
         for(int i=4;i<a.length;i+=4)rod(t,a[i-4],a[i-3],a[i-2],a[i-1],a[i],a[i+1],a[i+2],a[i+3]);
     }
     void arch(Tile t,double x,double y,double z,double r,double w){
-        grid(t,16,6,(u,v)->p(x+(r+w*cos(v*2*PI))*cos(u*PI),y+(r+w*cos(v*2*PI))*sin(u*PI),z+w*sin(v*2*PI)));
+        grid(t,8,4,(u,v)->p(x+(r+w*cos(v*2*PI))*cos(u*PI),y+(r+w*cos(v*2*PI))*sin(u*PI),z+w*sin(v*2*PI)));
     }
     void stack(double x,double y,double z,double h){
         rod(TREE_CHIMNEY,x,y,z,1.8,x,y+h,z,1.1);
@@ -103,12 +154,136 @@ final class SpiritMesh {
         }
     }
     SpiritMesh(int k){
-        heading=(float)toRadians(switch(k){case 3->-55;case 5->-38;case 6->-40;case 8->-12;default->0;});
+        heading=(float)toRadians(switch(k){case 3->-16;case 5->-22;case 6->-26;case 8->-12;default->0;});
         switch(k){
             case 0->bell();case 1->herald();case 2->water();case 3->bridge();case 4->forge();
             case 5->newt();case 6->horse();case 7->moth();case 8->crab();case 9->tree();
             default->throw new IllegalArgumentException();
         }
+        regalia(k);
+    }
+    void regalia(int kind){
+        bone=0;
+        switch(kind){
+            case 0->{
+                helm(KEEPER_MAIL,KEEPER_TRIM,AMBER,35,4,4.3);
+                seal(BRONZE,AMBER,0,26,7.6,2.05);
+                for(int s:new int[]{-1,1}){
+                    horn(IRON,KEEPER_BRONZE,s,4,37,4,6);
+                    bone=s*10;
+                    for(int i=0;i<3;i++)plate(i==1?KEEPER_TRIM:KEEPER_GAUNTLET,s*(12+i),29-i*2,1,4.5-i*.36,1.65,4,s*.27);
+                    plate(KEEPER_MAIL,s*13,17,4,3.8,6,1.5,-s*.3);
+                    seal(KEEPER_TRIM,AMBER,s*13,17,6,1.6);
+                }
+            }
+            case 1->{
+                halo(GOLD,AMBER,34,1,10,24);
+                helm(HERALD_VELVET,GOLD,AMBER,34,9,3.6);
+                for(int s:new int[]{-1,1}){
+                    for(int i=0;i<4;i++)plate(i==0?GOLD:HERALD_VELVET,s*(5+i),29-1.6*i,9-i,2.8,1.2,1.6,s*.48);
+                    horn(HERALD_STUDS,GOLD,s,3,36,9,4);
+                }
+                seal(GOLD,AMBER,0,27,12,1.8);
+            }
+            case 2->{
+                halo(WIDOW_PETALS,WIDOW_WATER,32,-2,9,16);
+                seal(WIDOW_CUFF,CRYSTAL,0,25,5.7,2.1);
+                for(int s:new int[]{-1,1}){
+                    plate(WIDOW_CUFF,s*2,34,4,2.15,.36,.38,s*.27);
+                    plate(CRYSTAL,s*1.45,32.8,4.15,.62,.21,.2,s*.15);
+                    for(int i=0;i<4;i++)plate(i%2==0?WIDOW_LILY:WIDOW_PETALS,s*(3+i*1.45),35+i*.65,1,1,3.8-i*.5,1,-s*(.4+.22*i));
+                    bone=s*10;plate(WIDOW_CUFF,7*s,22,2,1.55,1.7,1.4,-s*.6);bone=0;
+                }
+            }
+            case 3->{
+                // Jaw, double brow, tusks and four independent armoured bridge piers.
+                plate(BRIDGE_WALL,0,21,17,8,3.4,4,0);
+                plate(CHITIN,0,15,17,6.6,3.1,2.7,0);
+                plate(BRIDGE_BLOCK,0,10,18,7,1.8,3.6,0);
+                seal(BRIDGE_SPIRAL,AMBER,0,21,22.3,1.7);
+                for(int s:new int[]{-1,1}){
+                    horn(BRIDGE_CRACK,BRIDGE_MOSS,s,6,23,16,7);
+                    plate(AMBER,s*4.8,20,21.4,1.45,.36,.44,s*.17);
+                    plate(BRIDGE_ARCH,s*4.8,21.5,21.7,3.6,.8,.6,s*.28);
+                    plate(BONE,s*6,15.6,20.5,.7,2.9,.9,-s*.16);
+                    for(int i=0;i<3;i++)plate(BONE,s*(1+i*1.5),17.2,20.1,.48,.9+i*.16,.7,0);
+                    for(int t:new int[]{-1,1}){
+                        bone=s*(t<0?20:22);
+                        plate(BRIDGE_ARCH,10*s,8,t*8,3.5,4,3.7,-s*.16);
+                        plate(BRIDGE_CRACK,10*s,3,t*8+1,3.7,2.4,4,0);
+                        seal(BRIDGE_SPIRAL,AMBER,10*s,8,t*8+4,1.5);
+                    }
+                    bone=0;
+                }
+            }
+            case 4->{
+                helm(FORGE_OXIDE,IRON,FORGE_FIRE,32,6,4.5);
+                for(int s:new int[]{-1,1}){
+                    horn(FORGE_BRICK,FORGE_OXIDE,s,4,34,6,5);
+                    for(int i=0;i<2;i++){
+                        bone=s*(10+i);
+                        plate(FORGE_OXIDE,s*(10+9*i),8+11*i,11-12*i,4,2,4,s*.2);
+                        seal(IRON,FORGE_FIRE,s*(10+9*i),8+11*i,15-12*i,1.65);
+                    }
+                    bone=0;
+                }
+                for(int i=-2;i<=2;i++)plate(IRON,i*1.9,22.5,7.8,.4,4.8,.4,0);
+            }
+            case 5->{
+                plate(BEAST_PLATES,0,14,18,6.5,1.5,5,0);
+                seal(BEAST_SAPPHIRE,CRYSTAL,0,14,23.4,1.7);
+                for(int s:new int[]{-1,1}){
+                    plate(BEAST_EYE,4*s,12.1,23.2,1,.5,.3,s*.2);
+                    for(int i=0;i<5;i++){
+                        plate(i%2==0?BEAST_RUBY:BEAST_EMERALD,s*(6+i*1.55),13+i,14-i,1.1,3.1,.7,-s*(.38+.22*i));
+                        plate(BEAST_HORN,s*(1+i),9,22,.34,.9,.6,0);
+                    }
+                }
+            }
+            case 6->{
+                plate(MARE_BRIDLE,0,32,17,2.85,3,.83,0);
+                seal(MARE_MEDAL,AMBER,0,33,18,1.2);
+                for(int s:new int[]{-1,1}){
+                    plate(MARE_BONE,3*s,36,10,1,3.25,1.4,-s*.25);
+                    plate(AMBER,2.35*s,32,18,.63,.25,.35,s*.4);
+                    for(int i=0;i<4;i++)plate(i%2==0?MARE_CLOTH:MARE_BRIDLE,5.1*s,23-i*.35,7-4*i,.65,4+i*.55,1.95,s*.09);
+                    plate(MARE_SADDLE,4*s,27,-1,1.4,1.6,5,s*.18);
+                }
+            }
+            case 7->{
+                halo(MOTH_PLUME,MOTH_MOON,27,-3,7.7,20);
+                seal(MOTH_PLATE,MOTH_MOON,0,22,3,1.35);
+                for(int s:new int[]{-1,1}){
+                    plate(MOTH_PLATE,s*1.65,28,3.2,1.7,.45,.65,s*.3);
+                    plate(MOTH_EYE,s*1.34,27,3.8,.63,.27,.23,s*.3);
+                    for(int i=0;i<4;i++)plate(MOTH_FUR,s*(2+i*.44),24-i,2,1.1,1.75,.8,-s*.55);
+                }
+            }
+            case 8->{
+                seal(REEF_PEARL,CRYSTAL,0,16,12.6,2.5);
+                for(int s:new int[]{-1,1}){
+                    plate(REEF_ARMOR,7*s,19,9,3.3,3,2,s*.4);
+                    plate(CRYSTAL,3*s,19.2,14.35,.72,.21,.2,0);
+                    for(int i=0;i<3;i++)plate(REEF_FIN,s*(9+i),21+i*2,4-i,1.25,3,1.6,-s*.42);
+                    bone=10*s;
+                    for(int j=0;j<3;j++)plate(REEF_PEARL,8*s,11+j,17,1.9,.33,.5,s*.18);
+                    bone=0;
+                }
+            }
+            case 9->{
+                helm(TREE_COAL,TREE_BARK,TREE_FIRE,32,5,4.8);
+                seal(TREE_COAL,TREE_FIRE,0,22,7,3.3);
+                for(int s:new int[]{-1,1}){
+                    horn(TREE_ROOT,TREE_COAL,s,4,34,5,8);
+                    for(int i=0;i<3;i++)plate(TREE_BARK,s*(5.3+i*.55),26-i*2,4,2.8,.85,2.4,s*.52);
+                    bone=s*10;
+                    for(int i=0;i<4;i++)plate(i==1?TREE_EMBER:TREE_COAL,s*(8+i*1.4),30-i*1.65,-1,4.2-i*.22,1.55,4.4,s*.4);
+                    plate(TREE_BARK,14*s,18,1,2.7,5.7,2.7,-s*.26);
+                    seal(TREE_COAL,TREE_FIRE,14*s,18,4.2,1.55);
+                }
+            }
+        }
+        bone=0;
     }
     void bell(){
         arch(BRIDGE_WALL,0,27,-1,11,3.3);
@@ -128,7 +303,7 @@ final class SpiritMesh {
             arch(BRIDGE_BLOCK,n*3,y,-1,1.5,.48);
             rod(BRIDGE_WALL,n*3+1.5,y,-1,.58,n*3+1.5,y-6,-1,.68);
         }
-        grid(KEEPER_BRONZE,36,16,(u,v)->{
+        grid(KEEPER_BRONZE,12,8,(u,v)->{
             double a=2*PI*u-PI,r=4.9+3.9*pow(v,4)+.6*cos(8*PI*v)*pow(v,4);
             return p(r*sin(a),34-v*14+1.6*cos(a),1+r*cos(a));
         });

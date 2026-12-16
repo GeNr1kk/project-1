@@ -428,9 +428,9 @@ final class BookMenu extends ChestMenu {
                 n==3?"Следите за лунной пылью. Уйдите с линии взмаха, покиньте шёлковый крест и найдите просвет в пыльце.":
                 "Ночью под открытым небом вплетите по одной нити на западе, востоке и юге поляны. Третий знак призовёт Пряху.",
                 m.fallen?"Паутина снята":n==3?"Пряха над поляной":"Нити   "+n+" / 3",
-                "X "+b.getX()+"   Y "+b.getY()+"   Z "+b.getZ(),m.fallen?m.paid.contains(id)?"Получено":"55 серебра":"Подойдите на четыре блока","Один призыв на мир");
+                "X "+b.getX()+"   Y "+b.getY()+"   Z "+b.getZ(),m.fallen?m.paid.contains(id)?"Получено":EncounterBalance.of(7).silver()+" серебра":"Подойдите на четыре блока","Один призыв на мир");
             if(n<3)action(18,"Вплести",()->MoonRite.offer(p,n,m));
-            if(m.fallen&&!m.paid.contains(id))action(18,"Записать",()->MoonRite.claim(p,r));
+            if(m.fallen&&!m.paid.contains(id))action(18,"Записать",()->{MoonRite.claim(p,r);reward(EncounterBalance.of(7).experience());});
             action(20,"Бестиарий",()->{service=6;index=7;});
         });
     }
@@ -454,21 +454,22 @@ final class BookMenu extends ChestMenu {
         boolean in=Sanctum.inside(n,p);
         int stage=v.stage;
         var point=in?Sanctum.stone(n,Math.min(2,stage)):rite.gate();
-        int sum=60+5*n;
+        var balance=EncounterBalance.of(n);
+        int sum=balance.silver();
         entry(rite.title(),Bell.LEGENDS.get(n).land(),()->{
-            String hint=!in?"Подойдите к порогу и выберите спуск. Для призыва возьмите три дара · "+rite.cost():
+            String hint=!in?(balance.late()?"Поздняя игра. Нужны лучшие доспехи и зелья. ":"Подойдите к порогу и выберите спуск. ")+"Три дара · "+rite.cost():
                 v.fallen?"У последней печати запишите победу в летопись.":stage<3?"Подойдите к печати по координатам. Оставьте дар · "+rite.cost():
                 "Хранитель преследует вас. Покиньте огни до удара. Для выхода откройте ритуал в книге.";
             page(rite.title(),hint,v.fallen?"Зал освобождён":stage==3?"Хранитель пробудился":"Печати   "+stage+" / 3",
                 "X "+point.getX()+"   Y "+point.getY()+"   Z "+point.getZ(),
-                v.paid.contains(id)?"Награда получена":sum+" серебра",in?"Выход через книгу":"Порог под открытым небом");
+                v.paid.contains(id)?"Награда получена":sum+" серебра · "+balance.experience()+" опыта",in?"Выход через книгу":"Порог под открытым небом");
             if(!in)action(18,"Спуститься",()->Sanctum.enter(p,n,v));
             else{
                 if(stage<3)action(18,"Поднести",()->Sanctum.offer(p,n,v,stage));
                 else if(v.fallen&&!v.paid.contains(id))action(18,"Записать",()->{
                     Keeper.at(p,point);
                     require(v.paid.add(id),"Награда выдана.");
-                    c.coins+=sum;c.note(rite.title()+" · "+Bell.LEGENDS.get(n).name());reward(90);
+                    c.coins+=sum;c.note(rite.title()+" · "+Bell.LEGENDS.get(n).name());reward(balance.experience());
                 });
                 action(20,"Выйти",()->{require(Sanctum.inside(n,p),"Вы уже снаружи.");Keeper.move(p,rite.gate());p.closeContainer();});
             }
@@ -521,8 +522,8 @@ final class BookMenu extends ChestMenu {
                     "Переживите три перезвона","Звон усиливается вместе с трещинами","Победите хранителя","Выход ведёт на склон");
             }else{
                 page("Архив под сводом","На полях книги остались имена дозорных. Снимите копию у северной печати, чтобы рассказать об их последней смене.",
-                    "Северная печать","X 24496   Y 19   Z -538",h.witnessed?"90 серебра и 120 опыта":"25 серебра и 40 опыта","Один раз для каждого героя");
-                action(18,"Записать",()->{Keeper.at(p,BellVault.altar(1));v.claim(c);reward(h.witnessed?120:40);});
+                    "Северная печать","X 24496   Y 19   Z -538",h.witnessed?"105 серебра и 140 опыта":"25 серебра и 40 опыта","Один раз для каждого героя");
+                action(18,"Записать",()->{Keeper.at(p,BellVault.altar(1));v.claim(c);reward(h.witnessed?EncounterBalance.of(0).experience():40);});
             }
         });
         entry("Бестиарий","10 преданий",()->{

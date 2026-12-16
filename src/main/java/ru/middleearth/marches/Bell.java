@@ -70,7 +70,7 @@ final class Bell {
     int claim(Citizen c){
         require(state==State.SILENT&&c.bell.clues==2&&!c.bell.paid,"Запись недоступна или уже получена.");
         c.bell.paid=true;
-        int silver=c.bell.witnessed?90:25;
+        int silver=c.bell.witnessed?EncounterBalance.of(0).silver():25;
         c.coins+=silver;
         c.note(c.bell.witnessed?"Звонарь Амон Сул · я вернул дозору его имена.":"Амон Сул · со следов экспедиции снята копия имён.");
         return silver;
