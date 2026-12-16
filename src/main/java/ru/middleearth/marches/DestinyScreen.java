@@ -508,12 +508,29 @@ final class DestinyScreen extends Screen {
         if(fraction==0)return ticks/20+" с";
         return ticks/20+","+(fraction<10?"0":"")+(fraction%10==0?fraction/10:fraction)+" с";
     }
-    private String spellInfo(Lore.Art a){
+    private Council.Plan prediction(Lore.Art a){
         boolean low=minecraft.player!=null&&minecraft.player.getHealth()<=minecraft.player.getMaxHealth()/2;
-        int mod=Lore.casting(learned,a,s->value(2+s),low);
-        int duration=Lore.duration(learned,a);
-        return "d20 +"+mod+" / "+a.dc+"  ·  Откат "+seconds(Lore.ticks(learned,a))+
-            (duration==0?"":"  ·  Длит. "+seconds(duration));
+        return Council.plan(learned,a,s->value(2+s),low,value(35));
+    }
+    private static String signed(int n){return n<0?""+n:"+"+n;}
+    private String spellInfo(Lore.Art a){
+        var v=prediction(a);
+        return "D20 "+signed(v.bonus())+" / "+a.dc+" · "+v.chance()+"% · Откат "+seconds(v.cooldown())+
+            (v.duration()==0?"":" · "+seconds(v.duration()));
+    }
+    private String breakdown(Lore.Art a){
+        var v=prediction(a);int s=v.school();
+        int taint=value(2+s)-value(10+s)-value(16+s)-value(22+s)-value(28+s);
+        return "Основа "+value(10+s)+" · Черта "+signed(value(16+s))+" · Путь "+signed(value(22+s))+
+            " · Предмет "+signed(value(28+s))+" · Порча "+signed(taint)+" · Руны "+signed(v.bonus()-value(2+s));
+    }
+    private String reserve(Lore.Art a){
+        var v=prediction(a);
+        var times=menu.getSlot(36).getItem().getHoverName().getString().split(",");
+        int wait=0;
+        if(a.ordinal()<times.length)try{wait=Integer.parseInt(times[a.ordinal()]);}catch(NumberFormatException ignored){}
+        return "Средоточие "+value(34)+"/100 · Расход "+v.cost()+
+            (wait>0?" · Ждать "+seconds(wait):value(34)<v.cost()?" · Не хватает":a.targeted?" · Цель до 24 м":"");
     }
     private void magicDetails(GuiGraphics g,int n,float x,float space){
         boolean known=states[n]==KNOWN,active=Lore.art(n)!=null;
@@ -524,14 +541,18 @@ final class DestinyScreen extends Screen {
         text(g,Lore.name(n),x,325,space,25,IVORY);
         caption(g,Lore.description(n),x,360,space,15,0xffd2c6b4);
         text(g,active?spellInfo(art):school,x,400,space,17,SILVER);
+        if(active){
+            text(g,breakdown(art),x,416,space,14,IVORY);
+            text(g,reserve(art),x,433,space,15,value(34)<prediction(art).cost()?0xffff9675:GOLD);
+        }
         String req=p>=0?"Нужно › "+Lore.name(p):!active&&art!=null?"К чарам › "+art.title:
             n==prepared?"Подготовлено  ·  "+school:active?school:known?"Усиление действует":"Доступно для изучения";
-        caption(g,req,x,456,space,16,p>=0||!active&&art!=null?GOLD:IVORY);
+        caption(g,req,x,active?464:456,space,16,p>=0||!active&&art!=null?GOLD:IVORY);
         text(g,known?"Осталось очков · "+points:free()?"Творческий режим":"Цена "+price(n)+" очк.    ·    У вас "+points,x,496,space,17,GOLD);
         String action=known?(active?(prepared==n?"Подготовлено":"Подготовить"):"Изучено"):
             states[n]!=OPEN?"Закрыто":!canBuy()?"Не хватает очков":active?"Изучить и подготовить":"Изучить";
         text(g,action,x,553,space-14,20,canBuy()?IVORY:known?GOLD:FAINT);
-        text(g,known&&active&&Lore.echo(learned,art)?"Эхо · "+art.weave.echo().label+" на 6 с":"ПКМ · назад",x,598,space,15,FAINT);
+        text(g,known&&active&&Lore.echo(learned,art)?"Эхо · "+art.weave.echo().label+" на 6 с":active?"Левая рука · "+Council.FOCUS[prediction(art).school()]:"ПКМ · назад",x,598,space,15,FAINT);
     }
     private void tooltip(GuiGraphics g,AstralCanvas a){
         int n=hover;

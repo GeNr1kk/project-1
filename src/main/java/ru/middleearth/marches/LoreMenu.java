@@ -25,6 +25,8 @@ final class LoreMenu extends ChestMenu {
         sync(Marches.ledger(player.server).realm.citizen(player.getStringUUID()));
     }
     private void field(int slot,String value){
+        var old=nodes.getItem(slot);
+        if(!old.isEmpty()&&old.getHoverName().getString().equals(value))return;
         var stack=new ItemStack(Items.PAPER);
         stack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,Component.literal(value));
         nodes.setItem(slot,stack);
@@ -49,7 +51,19 @@ final class LoreMenu extends ChestMenu {
             states.append(c.lore.contains(Lore.id(n))?'3':Lore.available(c.lore,n)?'2':'1');
         field(0,states.toString());
         field(1,String.valueOf(lastPoints));
-        for(int school=0;school<6;school++)field(2+school,Integer.toString(c.hero.magic(c.race,school)));
+        refresh(c);
+    }
+    private void refresh(Realm.Citizen c){
+        for(int s=0;s<6;s++){
+            var v=Spellcraft.profile(owner,c,s);
+            field(2+s,""+v.total());
+            field(10+s,""+v.base());field(16+s,""+v.past());field(22+s,""+v.path());field(28+s,""+v.gear());
+        }
+        long time=owner.server.overworld().getGameTime();
+        field(34,""+c.reserve.available(time));field(35,""+c.rings.corruption);
+        var remaining=new StringBuilder();
+        for(var art:Lore.Art.values())remaining.append(c.reserve.waitFor(art,time)).append(',');
+        field(36,remaining.toString());
         var equipped=Lore.prepared(c);
         var previous=Lore.known(c,c.previousArt);
         field(8,Integer.toString(equipped==null?-1:Lore.node(equipped)));
@@ -58,7 +72,7 @@ final class LoreMenu extends ChestMenu {
     @Override public void broadcastChanges(){
         if(owner!=null&&owner.tickCount%10==0){
             var c=Marches.ledger(owner.server).realm.citizen(owner.getStringUUID());
-            if(lastPoints!=c.hero.skills)sync(c);
+            if(lastPoints!=c.hero.skills)sync(c);else if(!paths)refresh(c);
         }
         super.broadcastChanges();
     }

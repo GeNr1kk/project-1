@@ -174,7 +174,7 @@ final class BookMenu extends ChestMenu {
         }
         switch(tab){
             case 0 -> stories();
-            case 1 -> {if(service==1)postOffice();else if(service==2)coaches();else if(service==3)council();else if(service==4)rings();else if(service==5)lair();else if(service==6)bestiary();else if(service==7)moon();else if(service==8)legends();else if(service>=10)sanctum(service-10);else if(banking)accounts();else board();}
+            case 1 -> {if(service==1)postOffice();else if(service==2)coaches();else if(service==3)council();else if(service==4)rings();else if(service==5)lair();else if(service==6)bestiary();else if(service==7)moon();else if(service==8)legends();else if(service==9)councilMagic();else if(service>=10)sanctum(service-10);else if(banking)accounts();else board();}
             case 2 -> projects();
             case 3 -> archive();
         }
@@ -225,6 +225,12 @@ final class BookMenu extends ChestMenu {
                 if(!done&&n==task.goal)action(18,"Получить",()->{market();pages.collect(c,task);reward(task.xp);});
             });
         }
+        entry("Белый Совет","Шесть школ",()->{
+            page("Книга искусств","Средоточие возвращается по 2 в секунду. Неудачный бросок расходует силу. Без подходящей цели расхода нет. Предмет школы держите в левой руке.",
+                "Средоточие "+c.reserve.available(p.server.overworld().getGameTime())+" / 100","Порча "+c.rings.corruption+" / 100","Гибрид берёт лучший результат","Бонусы пересчитываются при смене вещей");
+            action(18,"Школы",()->{tab=1;service=9;index=0;});
+            action(19,"Древо",()->LoreMenu.open(p));
+        });
         entry("Десять легенд",c.legends.kept.size()+" / 10",()->{
             page("Следы экспедиций","В каждом месте отыщите три улики. Если хранитель уже пал, завершите историю по записям первого отряда.",
                 "Летопись "+c.legends.kept.size()+" / 10","Архив +"+c.legends.bonus(Legends.Keeping.ARCHIVE)+" · Купцы +"+c.legends.bonus(Legends.Keeping.ROAD),"Опыт за поручения и торговлю","Выбор хранителя записи окончателен");
@@ -445,6 +451,30 @@ final class BookMenu extends ChestMenu {
             if(m.fallen&&r.eligible(7,id)&&!m.paid.contains(id))action(18,"Записать",()->{MoonRite.claim(p,r);reward(EncounterBalance.of(7).experience());});
             action(20,"Бестиарий",()->{service=6;index=7;});
         });
+    }
+    private void councilMagic(){
+        for(int s=0;s<6;s++){
+            int i=s;
+            var school=Lore.SCHOOLS.get(i);
+            var v=Spellcraft.profile(p,c,i);
+            int mastery=Lore.mastery(c.lore,i);
+            int score=v.total()+mastery;
+            entry(school.title(),"D20 "+(score<0?"":"+")+score,()->{
+                String tip=switch(i){
+                    case 0->"Подсветите уже раненого хранителя, пока на нём нет метки.";
+                    case 1->"Верните союзнику в бою с хранителем хотя бы 2 здоровья за одно исцеление.";
+                    case 2->"Руны дают стойкость и помогают пройти через огонь.";
+                    case 3->"Корни задерживают обычных врагов. Хранители могут продолжить погоню.";
+                    case 4->"Ветер смягчает падение и помогает выйти из опасной области.";
+                    default->"При порче 35 и 75 растут сила Ангмара и расход средоточия.";
+                };
+                page(school.subtitle(),tip+" Путь · "+Council.TALENTS[i]+". Левая рука · "+Council.FOCUS[i]+".",
+                    "Основа "+v.base()+" · Мастерство "+mastery,"Черта "+v.past()+" · Путь "+v.path()+" · Предмет "+v.gear(),
+                    "Порча "+v.taint()+" · Итого "+score,"Итог до рун конкретных чар");
+                action(18,"Древо",()->LoreMenu.open(p));
+                action(19,"Истории",()->{service=0;tab=0;index=0;});
+            });
+        }
     }
     private static BlockPos trace(int n,int step){
         if(n==0)return step<2?Keeper.surface(step):BellVault.altar(1);

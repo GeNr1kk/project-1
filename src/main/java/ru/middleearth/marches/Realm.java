@@ -216,6 +216,7 @@ final class Realm {
     static class Citizen {
         Campaign.Writ writ;
         Rings.Journal rings=new Rings.Journal();
+        Council.Reserve reserve=new Council.Reserve();
         Legends.Journal legends=new Legends.Journal();
         Bell.Record bell=new Bell.Record();
         int nextWrit;

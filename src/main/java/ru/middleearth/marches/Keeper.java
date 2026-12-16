@@ -54,9 +54,38 @@ final class Keeper {
         return StaticMap.middleEarth(p.level())&&Math.abs(p.getBlockX()-SITE.x())<=14&&
             Math.abs(p.getBlockZ()-SITE.z())<=14&&p.getBlockY()>=SITE.y()+2&&p.getBlockY()<SITE.y()+14;
     }
-    private static int slot(Entity mob){
+    static int slot(Entity mob){
         var id=mob.getUUID();
         return ID.equals(id)?0:MoonRite.ID.equals(id)?7:Sanctum.IDS.indexOf(id);
+    }
+    static boolean engaged(ServerPlayer p,Entity mob){
+        int n=slot(mob);
+        if(n<0||!mob.isAlive()||mob.level()!=p.level())return false;
+        if(n==7)return MoonRite.nearby(p);
+        if(n!=0)return Sanctum.inside(n,p);
+        var r=Marches.ledger(p.server).realm;
+        return inside(p)&&r.bell.state==State.AWAKE&&r.citizen(p.getStringUUID()).bell.clues==2;
+    }
+    // Support requires recent damage by a real combatant in this arena.
+    static void support(ServerPlayer p,LivingEntity mob,ServerPlayer ally){
+        if(p.isCreative()||p.isSpectator()||!engaged(p,mob))return;
+        int n=slot(mob);
+        var d=Marches.ledger(p.server);
+        var team=d.realm.guardians.get(n);
+        if(team==null||team.contains(p.getStringUUID()))return;
+        long cutoff=mob.level().getGameTime()-190;
+        boolean recent=false;
+        for(String id:team){
+            if(ally!=null&&!id.equals(ally.getStringUUID()))continue;
+            String key="marches_hit_"+id;
+            if(!mob.getPersistentData().contains(key)||mob.getPersistentData().getLong(key)<cutoff)continue;
+            recent=true;
+            break;
+        }
+        if(recent&&d.realm.credit(n,p.getStringUUID())){
+            d.setDirty();
+            p.sendSystemMessage(Component.literal("Помощь в бою зачтена · "+Bell.LEGENDS.get(n).name()));
+        }
     }
     static void credit(LivingDamageEvent.Post e){
         if(!(e.getNewDamage()>0)||!(e.getSource().getEntity() instanceof ServerPlayer p))return;

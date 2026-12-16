@@ -18,6 +18,29 @@ import net.neoforged.neoforge.client.event.*;
 public final class FateScreen extends Screen {
     private static final ResourceLocation PAGES=ResourceLocation.parse("marches:textures/gui/origin.png");
     private static final ResourceLocation BOOK=ResourceLocation.parse("marches:book");
+    static void pattern(Spellcraft.Pattern event){
+        var l=Minecraft.getInstance().level;
+        if(l==null)return;
+        var p=l.getEntity(event.source());var target=l.getEntity(event.target());
+        if(p==null||target==null)return;
+        var particle=switch(event.school()){
+            case 0->net.minecraft.core.particles.ParticleTypes.END_ROD;
+            case 1->net.minecraft.core.particles.ParticleTypes.HEART;
+            case 2->net.minecraft.core.particles.ParticleTypes.FLAME;
+            case 3->net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER;
+            case 4->net.minecraft.core.particles.ParticleTypes.CLOUD;
+            default->net.minecraft.core.particles.ParticleTypes.SOUL;
+        };
+        var origin=p.getEyePosition();
+        var delta=target.getBoundingBox().getCenter().subtract(origin);
+        int count=event.radius()>0?32:24;
+        for(int i=0;i<count;i++){
+            double angle=i*2*Math.PI/count;
+            var v=event.radius()>0?p.position().add(event.radius()*Math.cos(angle),.45,event.radius()*Math.sin(angle)):
+                origin.add(delta.scale((i+1.0)/count));
+            l.addParticle(particle,v.x,v.y,v.z,0,.01,0);
+        }
+    }
     private static Spellcraft.Cast cast;
     private static long castTime;
     private final ChestMenu menu;

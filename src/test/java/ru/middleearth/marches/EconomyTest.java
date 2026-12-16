@@ -8,7 +8,44 @@ public final class EconomyTest {
     static Realm fresh() { Realm r=new Realm(); r.found(false,0,0); return r; }
     static void check(boolean ok,String what) { if(!ok) throw new AssertionError(what); }
 
+    static void council(){
+        var c=JSON.fromJson("{}",Citizen.class);
+        int hybrids=0;
+        for(int n=0;n<Lore.SIZE;n++)c.lore.add(Lore.id(n));
+        for(int shadow:new int[]{0,34,35,74,75,100})for(var past:Chronicle.Past.values()){
+            c.history.past=past;c.rings.corruption=shadow;
+            for(int s=0;s<6;s++){
+                var base=Council.profile(c,s,false);var gear=Council.profile(c,s,true);
+                assert gear.total()==base.total()+1;
+                assert base.taint()==(shadow<35?0:shadow<75?1:2)*(s<2?-1:s==5?1:0);
+            }
+            for(var a:Lore.Art.values()){
+                int n=Lore.node(a),other=Lore.partner(n);
+                if(other>=0)hybrids++;
+                int[] stats={1,2,3,4,5,6};
+                var q=Council.plan(c.lore,a,i->stats[i],true,shadow);
+                assert q.school()==Math.max(Lore.school(n),other);
+                assert q.bonus()==Lore.casting(c.lore,a,i->stats[i],true);
+                assert q.cost()>0&&q.cost()<=Council.CAP&&q.cooldown()==Lore.ticks(c.lore,a);
+                int pass=0;for(int i=1;i<=20;i++)if(new Check(i,q.bonus(),a.dc).passed())pass++;
+                assert q.chance()==pass*5;
+                var pool=new Council.Reserve();
+                assert pool.spend(a,q,100)&&!pool.spend(a,q,101);
+                assert pool.available(109)==100-q.cost()&&pool.available(110)==101-q.cost();
+                assert pool.waitFor(a,100+q.cooldown())==0;
+                pool.focus=0;pool.stamp=2000;
+                assert !pool.spend(a,q,2000)&&pool.available(3000)==100;
+            }
+        }
+        assert hybrids>0;
+        var a=Lore.Art.ESTEL;var q=Council.plan(c.lore,a,i->1,false,0);
+        assert c.reserve.spend(a,q,10);
+        var restored=JSON.fromJson(JSON.toJson(c),Citizen.class);
+        assert restored.reserve.focus==100-q.cost()&&restored.reserve.waitFor(a,11)==q.cooldown()-1;
+        System.out.println("PASS White Council "+Lore.Art.values().length+" spells, all pasts, six corruption levels, hybrid D20, cost, recovery and reload");
+    }
     static void lore(){
+        council();
         var c=JSON.fromJson("{}",Citizen.class);
         check(c.lore.isEmpty()&&Lore.prepared(c)==null,"old character migration");
         var ids=new java.util.HashSet<String>();
