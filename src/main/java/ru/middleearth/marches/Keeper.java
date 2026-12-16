@@ -54,7 +54,29 @@ final class Keeper {
         return StaticMap.middleEarth(p.level())&&Math.abs(p.getBlockX()-SITE.x())<=14&&
             Math.abs(p.getBlockZ()-SITE.z())<=14&&p.getBlockY()>=SITE.y()+2&&p.getBlockY()<SITE.y()+14;
     }
+    private static int slot(Entity mob){
+        var id=mob.getUUID();
+        return ID.equals(id)?0:MoonRite.ID.equals(id)?7:Sanctum.IDS.indexOf(id);
+    }
+    static void credit(LivingDamageEvent.Post e){
+        if(!(e.getNewDamage()>0)||!(e.getSource().getEntity() instanceof ServerPlayer p))return;
+        var mob=e.getEntity();
+        int n=slot(mob);
+        if(n<0)return;
+        mob.getPersistentData().putLong("marches_hit_"+p.getStringUUID(),mob.level().getGameTime()+10);
+        var data=Marches.ledger(p.server);
+        if(data.realm.credit(n,p.getStringUUID()))data.setDirty();
+    }
     static void hurt(LivingIncomingDamageEvent e){
+        var mob=e.getEntity();
+        if(slot(mob)<0)return;
+        // Keep the ten-tick damage interval per attacker, including their arrows.
+        if(e.getSource().getEntity() instanceof ServerPlayer attacker){
+            if(mob.getPersistentData().getLong("marches_hit_"+attacker.getStringUUID())>mob.level().getGameTime()){
+                e.setCanceled(true);return;
+            }
+            e.setInvulnerabilityTicks(10);
+        }
         int n=Sanctum.IDS.indexOf(e.getEntity().getUUID());
         if(n>=0){
             if(!(e.getSource().getEntity() instanceof ServerPlayer p)||!Sanctum.inside(n,p))e.setCanceled(true);
@@ -77,7 +99,7 @@ final class Keeper {
             Sanctum.progress(data.realm,n).fallen=true;
             data.realm.report(Bell.LEGENDS.get(n).name()+" · хранитель повержен.");
             data.setDirty();
-            for(var player:world.players())if(Sanctum.inside(n,player))
+            for(var player:world.players())if(Sanctum.inside(n,player)&&data.realm.eligible(n,player.getStringUUID()))
                 player.sendSystemMessage(Component.literal("Вернитесь к последней печати за наградой · /marches bestiary"));
             return;
         }
@@ -90,9 +112,9 @@ final class Keeper {
         if(!ID.equals(e.getEntity().getUUID())||!(e.getEntity().level() instanceof ServerLevel level)||e.isCanceled())return;
         var d=Marches.ledger(level.getServer());
         if(d.realm.bell.finish(d.realm)){
+            for(var id:d.realm.guardians.getOrDefault(0,java.util.Set.of()))
+                d.realm.citizen(id).bell.witnessed=true;
             for(var p:level.players())if(inside(p)){
-                var c=d.realm.citizen(p.getStringUUID());
-                if(c.bell.clues==2)c.bell.witnessed=true;
                 p.sendSystemMessage(Component.literal("Последний звон стих. Читайте архив у северной печати · /marches lair"));
             }
             d.setDirty();
@@ -145,16 +167,16 @@ final class Keeper {
             int phase=mob.getHealth()>mob.getMaxHealth()*.66?1:mob.getHealth()>mob.getMaxHealth()*.33?2:3;
             bar.setProgress(mob.getHealth()/mob.getMaxHealth());
             bar.setName(Component.literal(NAME+"   ·   "+switch(phase){case 1->"Гул";case 2->"Раскол";default->"Последний звон";}));
-            var nearest=players.stream().min(java.util.Comparator.comparingDouble(p->mob.distanceToSqr(p))).orElseThrow();
+            var target=Hunt.focus(mob,players,cast==null?cycle:cycle-1);
             if(!inside(mob)||mob.getY()<SITE.y()+3)mob.teleportTo(SITE.x()+.5,SITE.y()+3,SITE.z()-2.5);
-            float angle=(float)Math.toDegrees(Math.atan2(nearest.getZ()-mob.getZ(),nearest.getX()-mob.getX()))-90;
+            float angle=(float)Math.toDegrees(Math.atan2(target.getZ()-mob.getZ(),target.getX()-mob.getX()))-90;
             mob.setYRot(angle);mob.setYHeadRot(angle);mob.setYBodyRot(angle);
             int period=phase==1?16:phase==2?14:12;
-            if(cast==null&&beat+1<period-6)Hunt.chase(mob,nearest);
+            if(cast==null&&beat+1<period-6)Hunt.chase(mob,target);
             if(++beat>=period-6){
                 if(cast==null){
                     int id=cycle++%3;
-                    cast=Resonance.Cast.aim(id,mob.getX(),mob.getZ(),nearest.getX(),nearest.getZ());
+                    cast=Resonance.Cast.aim(id,mob.getX(),mob.getZ(),target.getX(),target.getZ());
                     SpiritMotion.begin(mob,cast.id(),30);
                 }
                 Echo.warn(l,cast,players,beat>=period);

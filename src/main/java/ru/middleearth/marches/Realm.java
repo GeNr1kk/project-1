@@ -5,6 +5,15 @@ import java.util.*;
 final class Realm {
     Campaign campaign=new Campaign();
     Rings rings=new Rings();
+    // Missing entries are victories from saves predating participation tracking.
+    Map<Integer,Set<String>> guardians=new HashMap<>();
+    boolean eligible(int slot,String id){
+        var team=guardians.get(slot);
+        return team==null||team.contains(id);
+    }
+    boolean credit(int slot,String id){
+        return guardians.computeIfAbsent(slot,k->new HashSet<>()).add(id);
+    }
     Bell bell=new Bell();
     Map<String,Sanctum.Record> sanctums=new HashMap<>();
     Bell.Moon moon=new Bell.Moon();

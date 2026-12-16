@@ -61,6 +61,7 @@ public final class Marches {
         NeoForge.EVENT_BUS.addListener(Keeper::stop);
         NeoForge.EVENT_BUS.addListener(Echo::discardSaved);
         NeoForge.EVENT_BUS.addListener(Keeper::hurt);
+        NeoForge.EVENT_BUS.addListener(Keeper::credit);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,Keeper::died);
         NeoForge.EVENT_BUS.addListener(MarketCommands::register);
         NeoForge.EVENT_BUS.addListener(Marches::tick);

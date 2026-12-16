@@ -51,7 +51,7 @@ final class MoonRite {
     }
     static void claim(ServerPlayer p,Realm r){
         Keeper.at(p,STONES[2]);
-        require(r.moon.fallen&&r.moon.paid.add(p.getStringUUID()),"Награда уже получена.");
+        require(r.moon.fallen&&r.eligible(7,p.getStringUUID())&&r.moon.paid.add(p.getStringUUID()),"Награда уже получена.");
         var c=r.citizen(p.getStringUUID());c.coins+=EncounterBalance.of(7).silver();
         c.note("Ночная пряха · над Лихолесьем рассеялась пыльца.");
     }
@@ -63,7 +63,7 @@ final class MoonRite {
         for(var p:List.copyOf(bar.getPlayers()))if(!group.contains(p))bar.removePlayer(p);
         for(var p:group)bar.addPlayer(p);
         bar.setProgress(m.getHealth()/m.getMaxHealth());
-        var hero=group.stream().min(Comparator.comparingDouble(p->m.distanceToSqr(p))).orElseThrow();
+        var hero=Hunt.focus(m,group,turn);
         if(++beat==6){
             cast=Resonance.Cast.aim(21+turn%3,m.getX(),m.getZ(),hero.getX(),hero.getZ());
             SpiritMotion.begin(m,cast.id(),40);

@@ -92,6 +92,20 @@ def verify_world(world):
     tag = read_nbt(gzip.decompress((world / "data/marches_economy.dat").read_bytes()))
     ledger = json.loads(tag["data"]["ledger"])
     sites = [line.split() for line in Path("src/main/resources/marches/lairs.tsv").read_text().splitlines()]
+    for key, players in ledger.get("guardians", {}).items():
+        slot = int(key)
+        if slot not in range(10) or not players or len(set(players)) != len(players):
+            raise ValueError(f"Invalid contributors for {slot}")
+        if slot == 0:
+            if ledger["bell"]["state"] == "SILENT":
+                for player in players:
+                    if not ledger["citizens"][player]["bell"]["witnessed"]:
+                        raise ValueError("Missing Bell Keeper credit")
+        else:
+            record = ledger["moon"] if slot == 7 else ledger["sanctums"][sites[slot][0]]
+            if not set(record.get("paid", [])) <= set(players):
+                raise ValueError(f"Non-participant paid for {slot}")
+        print("PASS contributors", slot + 1, len(players))
     known = {row[0] for n, row in enumerate(sites) if n not in (0, 7)}
     sanctums = ledger.get("sanctums", {})
     if not set(sanctums) <= known:

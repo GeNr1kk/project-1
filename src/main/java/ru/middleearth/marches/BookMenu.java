@@ -428,9 +428,9 @@ final class BookMenu extends ChestMenu {
                 n==3?"Следите за лунной пылью. Уйдите с линии взмаха, покиньте шёлковый крест и найдите просвет в пыльце.":
                 "Ночью под открытым небом вплетите по одной нити на западе, востоке и юге поляны. Третий знак призовёт Пряху.",
                 m.fallen?"Паутина снята":n==3?"Пряха над поляной":"Нити   "+n+" / 3",
-                "X "+b.getX()+"   Y "+b.getY()+"   Z "+b.getZ(),m.fallen?m.paid.contains(id)?"Получено":EncounterBalance.of(7).silver()+" серебра":"Подойдите на четыре блока","Один призыв на мир");
+                "X "+b.getX()+"   Y "+b.getY()+"   Z "+b.getZ(),m.fallen?!r.eligible(7,id)?"Бой пропущен":m.paid.contains(id)?"Получено":EncounterBalance.of(7).silver()+" серебра":"Подойдите на четыре блока","Один призыв на мир");
             if(n<3)action(18,"Вплести",()->MoonRite.offer(p,n,m));
-            if(m.fallen&&!m.paid.contains(id))action(18,"Записать",()->{MoonRite.claim(p,r);reward(EncounterBalance.of(7).experience());});
+            if(m.fallen&&r.eligible(7,id)&&!m.paid.contains(id))action(18,"Записать",()->{MoonRite.claim(p,r);reward(EncounterBalance.of(7).experience());});
             action(20,"Бестиарий",()->{service=6;index=7;});
         });
     }
@@ -462,13 +462,13 @@ final class BookMenu extends ChestMenu {
                 "Хранитель преследует вас. Покиньте огни до удара. Для выхода откройте ритуал в книге.";
             page(rite.title(),hint,v.fallen?"Зал освобождён":stage==3?"Хранитель пробудился":"Печати   "+stage+" / 3",
                 "X "+point.getX()+"   Y "+point.getY()+"   Z "+point.getZ(),
-                v.paid.contains(id)?"Награда получена":sum+" серебра · "+balance.experience()+" опыта",in?"Выход через книгу":"Порог под открытым небом");
+                v.fallen&&!r.eligible(n,id)?"Бой пропущен":v.paid.contains(id)?"Награда получена":sum+" серебра · "+balance.experience()+" опыта",in?"Выход через книгу":"Порог под открытым небом");
             if(!in)action(18,"Спуститься",()->Sanctum.enter(p,n,v));
             else{
                 if(stage<3)action(18,"Поднести",()->Sanctum.offer(p,n,v,stage));
-                else if(v.fallen&&!v.paid.contains(id))action(18,"Записать",()->{
+                else if(v.fallen&&r.eligible(n,id)&&!v.paid.contains(id))action(18,"Записать",()->{
                     Keeper.at(p,point);
-                    require(v.paid.add(id),"Награда выдана.");
+                    require(r.eligible(n,id)&&v.paid.add(id),"Награда выдана.");
                     c.coins+=sum;c.note(rite.title()+" · "+Bell.LEGENDS.get(n).name());reward(balance.experience());
                 });
                 action(20,"Выйти",()->{require(Sanctum.inside(n,p),"Вы уже снаружи.");Keeper.move(p,rite.gate());p.closeContainer();});

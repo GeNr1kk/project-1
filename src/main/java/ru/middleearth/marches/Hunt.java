@@ -44,6 +44,14 @@ final class Hunt {
         m.moveTo(b.getX()+.5,b.getY(),b.getZ()+.5,0,0);
         require(l.addFreshEntity(m),"Не удалось призвать хранителя.");
     }
+    // Open on the closest hero, then rotate through the living party between casts.
+    static ServerPlayer focus(IronGolem mob,List<ServerPlayer> group,int turn){
+        if(group.size()==1)return group.getFirst();
+        var heroes=group.stream().filter(p->!p.isCreative()).sorted(Comparator.comparing(ServerPlayer::getUUID)).toList();
+        if(heroes.isEmpty())return group.getFirst();
+        if(turn==0)return heroes.stream().min(Comparator.comparingDouble(mob::distanceToSqr)).orElseThrow();
+        return heroes.get(Math.floorMod(turn-1,heroes.size()));
+    }
     static void chase(IronGolem m,ServerPlayer p){
         if(p==null)targets.remove(m);else targets.put(m,p);
     }
@@ -92,7 +100,7 @@ final class Hunt {
         float ratio=m.getHealth()/m.getMaxHealth();
         int phase=ratio>.66?1:ratio>.33?2:3;
         bar.setProgress(ratio);
-        var target=players.stream().min(Comparator.comparingDouble(m::distanceToSqr)).orElseThrow();
+        var target=focus(m,players,turn);
         var balance=EncounterBalance.of(kind);
         if(cast==null&&++beat<balance.pursuit(phase)){
             bar.setName(Component.literal(Bell.LEGENDS.get(kind).name()+"  ·  "+phase+" / 3"));
