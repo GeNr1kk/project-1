@@ -4,6 +4,7 @@
   "package": "ru.middleearth.marches.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "GuardianMaximum",
     "SpiritSections",
     "HopperSeal",
     "DoorSeal",

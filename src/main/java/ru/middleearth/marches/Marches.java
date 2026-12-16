@@ -56,6 +56,7 @@ public final class Marches {
         NeoForge.EVENT_BUS.addListener(CitySnapshot::install);
         NeoForge.EVENT_BUS.addListener(SpiritHits::before);
         NeoForge.EVENT_BUS.addListener(SpiritHits::after);
+        NeoForge.EVENT_BUS.addListener(GuardianHealth::join);
         NeoForge.EVENT_BUS.addListener(Keeper::prepare);
         NeoForge.EVENT_BUS.addListener(Keeper::stop);
         NeoForge.EVENT_BUS.addListener(Echo::discardSaved);

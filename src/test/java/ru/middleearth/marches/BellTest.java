@@ -9,9 +9,10 @@ final class BellTest {
             for(int x=-12;x<=12;x++)for(int z=-12;z<=12;z++)if(shape.hit(x,z))bits.set((x+12)*25+z+12);
             assert bits.cardinality()>0&&bits.cardinality()<625&&shapes.add(bits):i;
         }
+        int[] previous={180,195,210,720,300,265,245,215,320,860};
         for(int n=0;n<10;n++){
             var spec=EncounterBalance.of(n);
-            assert spec.health()>0&&spec.health()<=1024;
+            assert spec.health()==4*previous[n];
             assert spec.incoming()>0&&spec.incoming()<=1;
             assert spec.late()==(n==3||n==9);
             assert spec.pursuit(3)<spec.pursuit(1)&&spec.windup()>=5;
