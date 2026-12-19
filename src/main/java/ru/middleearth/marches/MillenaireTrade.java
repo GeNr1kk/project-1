@@ -12,6 +12,13 @@ import static ru.middleearth.marches.Realm.*;
 
 /** Loaded only when Millénaire is present. Stock moves across the two ledgers once per settlement hour. */
 final class MillenaireTrade {
+    static Village local(ServerLevel level,Town town){
+        for(var v:VillageSavedData.get(level).getVillageManager().getAllVillages()){
+            var pos=v.getCenter();
+            if(!v.isLoneBuilding()&&pos.getX()==town.x&&pos.getZ()==town.z)return v;
+        }
+        return null;
+    }
     static void discoverAll(ServerLevel level,Marches.Ledger data){
         for(var v:VillageSavedData.get(level).getVillageManager().getAllVillages()){
             if(AtlasVillages.managed(v.getId())||v.isLoneBuilding()||v.getTownhall()==null)continue;
@@ -38,6 +45,7 @@ final class MillenaireTrade {
         if(t.visitors.removeIf(a->!records.containsKey(java.util.UUID.fromString(a.id))))d.setDirty();
         var known=new java.util.HashMap<String,Resident>();
         for(var person:t.visitors)known.put(person.id,person);
+        int mouths=0;
         for(var rec:records.values()){
             String id=rec.getUuid().toString();
             var resident=known.get(id);
@@ -45,6 +53,11 @@ final class MillenaireTrade {
                 resident=new Resident(id,"","local",t.visitors.size());
                 t.visitors.add(resident);d.setDirty();
             }
+            boolean local=!rec.isKilled()&&!rec.isAwayRaiding()&&!rec.isRaidingVillage()
+                &&!rec.isAwayHired()&&rec.getVisitorNbNights()==0;
+            if(local)mouths++;
+            boolean adult=local&&rec.getChildSize()<0;
+            if(resident.councilAdult!=adult){resident.councilAdult=adult;d.setDirty();}
             String name=rec.getFirstName(),family=rec.getFamilyName();
             if(name!=null&&!name.isBlank()&&!resident.name.equals(name)){resident.name=name;d.setDirty();}
             if(resident.name.isEmpty())resident.name="Житель";
@@ -52,6 +65,7 @@ final class MillenaireTrade {
                 resident.familyId=key+"/"+family;resident.surname=family;d.setDirty();
             }else if(resident.familyId.isEmpty()){resident.familyId=id;resident.surname="Род неизвестен";}
         }
+        if(t.estate.mouths!=mouths){t.estate.mouths=mouths;d.setDirty();}
         if(Society.seed(t))d.setDirty();
         int hour=Routine.clock(r.hour,level.getDayTime());
         if(loaded&&hour%24>=18&&t.socialDay<hour/24){
@@ -124,6 +138,7 @@ final class MillenaireTrade {
                 held-=drawn;
             }
             int reserve=forBuilding;
+            if(t.external&&g==Good.BREAD&&!t.estate.built.isEmpty())reserve=Math.max(reserve,4);
             if(!t.external&&g==Good.BREAD)reserve=Math.max(reserve,t.residents.size());
             int surplus=t.get(g)-reserve;
             // Only couriers stock the new lines. Keep enough on the market for the next shift.

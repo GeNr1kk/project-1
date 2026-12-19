@@ -1,0 +1,110 @@
+ACTIVE 0 hp=720.0 SURVIVAL god=false scale=2.35
+CAST 0 0 P eta=29
+DEF 0 true
+AFTER 0 20.0 energy=86 counter=false
+CAST 0 1 H eta=29
+AFTER 1 20.0 energy=89 counter=false
+CAST 0 2 A eta=29
+DEF 2 true
+AFTER 2 20.0 energy=64 counter=false
+CAST 0 0 P eta=29
+SUMMARY 0 casts=4 hits=6 boss=720.0->668.48 heroMin=20.0 energy=100
+ACTIVE 1 hp=780.0 SURVIVAL god=false scale=1.85
+CAST 1 3 P eta=29
+DEF 3 true
+AFTER 3 20.0 energy=86 counter=false
+CAST 1 4 A eta=29
+DEF 4 true
+AFTER 4 18.6 energy=64 counter=false
+CAST 1 5 P eta=29
+DEF 5 true
+AFTER 5 20.0 energy=82 counter=false
+SUMMARY 1 casts=3 hits=6 boss=780.0->730.24 heroMin=18.6 energy=95
+ACTIVE 2 hp=840.0 SURVIVAL god=false scale=1.85
+CAST 2 6 A eta=29
+DEF 6 true
+AFTER 6 18.751999 energy=64 counter=false
+CAST 2 7 P eta=29
+DEF 7 true
+AFTER 7 20.0 energy=86 counter=false
+CAST 2 8 H eta=29
+AFTER 8 20.0 energy=90 counter=false
+SUMMARY 2 casts=3 hits=7 boss=840.0->770.52 heroMin=18.751999 energy=100
+ACTIVE 3 hp=2880.0 SURVIVAL god=false scale=1.85
+CAST 3 9 H eta=24
+AFTER 9 20.0 energy=78 counter=true
+CAST 3 10 P eta=24
+DEF 10 true
+AFTER 10 20.0 energy=82 counter=false
+CAST 3 11 A eta=24
+DEF 11 true
+AFTER 11 20.0 energy=74 counter=false
+CAST 3 9 H eta=24
+AFTER 9 20.0 energy=79 counter=true
+SUMMARY 3 casts=4 hits=1 boss=2880.0->2868.98 heroMin=20.0 energy=87
+ACTIVE 4 hp=1200.0 SURVIVAL god=false scale=1.85
+CAST 4 12 H eta=29
+AFTER 12 20.0 energy=87 counter=false
+CAST 4 13 A eta=29
+DEF 13 true
+AFTER 13 20.0 energy=64 counter=false
+CAST 4 14 P eta=29
+DEF 14 true
+AFTER 14 20.0 energy=82 counter=false
+SUMMARY 4 casts=3 hits=6 boss=1200.0->1158.015 heroMin=20.0 energy=95
+ACTIVE 5 hp=1060.0 SURVIVAL god=false scale=1.85
+CAST 5 15 A eta=29
+DEF 15 true
+AFTER 15 18.488 energy=74 counter=false
+CAST 5 16 P eta=29
+DEF 16 true
+AFTER 16 20.0 energy=82 counter=true
+CAST 5 17 H eta=29
+AFTER 17 20.0 energy=85 counter=true
+SUMMARY 5 casts=3 hits=1 boss=1060.0->1052.4 heroMin=18.488 energy=100
+ACTIVE 6 hp=974.0 SURVIVAL god=false scale=1.85
+CAST 6 18 P eta=29
+DEF 18 true
+AFTER 18 20.0 energy=82 counter=true
+CAST 6 19 H eta=29
+AFTER 19 20.0 energy=100 counter=false
+CAST 6 20 P eta=29
+DEF 20 true
+AFTER 20 20.0 energy=82 counter=false
+SUMMARY 6 casts=3 hits=1 boss=974.0->966.0 heroMin=20.0 energy=100
+ACTIVE 7 hp=860.0 SURVIVAL god=false scale=2.5
+CAST 7 21 P eta=39
+DEF 21 true
+AFTER 21 20.0 energy=82 counter=false
+CAST 7 22 H eta=39
+AFTER 22 20.0 energy=86 counter=true
+CAST 7 23 A eta=39
+DEF 23 false
+AFTER 23 20.0 energy=100 counter=false
+CAST 7 21 P eta=39
+DEF 21 true
+AFTER 21 20.0 energy=82 counter=false
+SUMMARY 7 casts=4 hits=0 boss=860.0->860.0 heroMin=20.0 energy=94
+ACTIVE 8 hp=1274.6 SURVIVAL god=false scale=1.85
+CAST 8 24 P eta=29
+DEF 24 true
+AFTER 24 20.0 energy=82 counter=true
+CAST 8 25 A eta=29
+DEF 25 true
+AFTER 25 20.0 energy=74 counter=false
+CAST 8 26 H eta=29
+AFTER 26 20.0 energy=100 counter=false
+SUMMARY 8 casts=3 hits=1 boss=1274.6->1266.95 heroMin=20.0 energy=100
+ACTIVE 9 hp=3440.0 SURVIVAL god=false scale=1.85
+CAST 9 27 P eta=24
+DEF 27 true
+AFTER 27 20.0 energy=84 counter=false
+CAST 9 28 A eta=24
+DEF 28 true
+AFTER 28 18.030079 energy=64 counter=false
+CAST 9 29 H eta=24
+AFTER 29 20.0 energy=70 counter=false
+CAST 9 27 P eta=24
+DEF 27 true
+AFTER 27 20.0 energy=76 counter=false
+SUMMARY 9 casts=4 hits=8 boss=3440.0->3352.3271 heroMin=18.030079 energy=66

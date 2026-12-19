@@ -40,6 +40,7 @@ final class TownWindow extends ChestMenu {
     String speaker="",speech="",feedback="";
     static void open(ServerPlayer p,Page page) { show(p,page,"",""); }
     private Entity guide;
+    private int talkingTo=-1;
     private Town speakerTown;
     private Resident worker;
     static void talk(ServerPlayer p,Entity npc) {
@@ -50,7 +51,7 @@ final class TownWindow extends ChestMenu {
         if(npc.getTags().stream().anyMatch(tag->tag.startsWith("mar_guide_"))){
             show(p,Page.TALK,npc.getName().getString(),"Проведу вас через гору. Решайте, когда идти.");
             if(p.containerMenu instanceof TownWindow window){
-                window.guide=npc;window.draw();window.sendAllDataToRemote();
+                window.talkingTo=npc.getId();window.guide=npc;window.draw();window.sendAllDataToRemote();
             }
             return;
         }
@@ -84,7 +85,7 @@ final class TownWindow extends ChestMenu {
         }
         show(p,Page.TALK,name,pool.get(p.getRandom().nextInt(pool.size())));
         if(p.containerMenu instanceof TownWindow menu){
-            menu.lines=pool;menu.speakerTown=speakerTown;menu.worker=worker;menu.draw();
+            menu.talkingTo=npc.getId();menu.lines=pool;menu.speakerTown=speakerTown;menu.worker=worker;menu.draw();
         }
     }
     static List<String> residentLines(Town t,Resident person,int hour,List<String> fallback){
@@ -117,7 +118,7 @@ final class TownWindow extends ChestMenu {
     }
     private static void show(ServerPlayer p,Page page,String speaker,String speech) {
         p.openMenu(new SimpleMenuProvider((id,inventory,viewer)->new TownWindow(id,p,page,new SimpleContainer(54),speaker,speech),
-                page==Page.ORIGIN ? Component.translatableWithFallback("marches.screen.origin",page.title) : Component.literal(page.title)));
+                page==Page.TALK ? Component.translatableWithFallback("marches.screen.talk",page.title) : page==Page.ORIGIN ? Component.translatableWithFallback("marches.screen.origin",page.title) : Component.literal(page.title)));
     }
     private TownWindow(int id,ServerPlayer p,Page page,SimpleContainer icons,String speaker,String speech) {
         super(MenuType.GENERIC_9x6,id,p.getInventory(),icons,6);
@@ -227,14 +228,14 @@ final class TownWindow extends ChestMenu {
                     for(Good good:Good.values()) {
                         if(good.specialty())continue;
                         int i=good.ordinal(); Item item=Marches.item(good.item);
-                        icon(i,item,"Купить "+good.label+" · "+FateMenu.quote(player,citizen,town,town.retail(good,citizen,realm.hour))+" серебра · в наличии "+town.get(good),
+                        icon(i,item,"Купить "+good.label+" · "+FateMenu.purchase(player,citizen,town,good,realm.hour)+" серебра · в наличии "+town.get(good),
                             ()->transact(realm,good,true));
                         icon(i+18,item,"Продать "+good.label+" · "+town.quote(good,citizen.skill,false,realm.hour)+" серебра",
                             ()->transact(realm,good,false));
                     }
                     if(NorthTrade.DALE.equals(town.id)){
                         var fish=Good.FISH;
-                        icon(10,Items.COD,"Купить рыбу · "+FateMenu.quote(player,citizen,town,town.retail(fish,citizen,realm.hour))+" · запас "+town.get(fish),()->transact(realm,fish,true));
+                        icon(10,Items.COD,"Купить рыбу · "+FateMenu.purchase(player,citizen,town,fish,realm.hour)+" · запас "+town.get(fish),()->transact(realm,fish,true));
                         icon(16,Items.COD,"Продать рыбу · "+town.quote(fish,citizen.skill,false,realm.hour),()->transact(realm,fish,false));
                     }
                     if(WestRoad.town(town.id))link(37,Page.WEST,Items.BARREL);
@@ -314,6 +315,19 @@ final class TownWindow extends ChestMenu {
                     if(worker==null||!people.contains(worker))worker=people.get(first);
                     icon(13,Items.WRITABLE_BOOK,worker.name+" · "+worker.surname+" · "+worker.trait.title,null);
                     icon(22,Items.PAPER,worker.trait.line,null);
+                    if(t.fixedCity&&!t.external){
+                        var custom=CivicDay.custom(t.culture);
+                        icon(10,Items.BELL,custom.meeting()+" · "+custom.gathering()+":00",null);
+                        icon(11,Items.EMERALD,"Рынок · "+custom.fair()+":00–"+(custom.fair()+2)+":00",null);
+                        icon(19,Items.COMPASS,worker.activity==null||player.serverLevel().getGameTime()-worker.activeAt>60?"Вне поля зрения":worker.activity,null);
+                        if(worker.lastCompanion!=null&&!worker.lastCompanion.isEmpty()){
+                            for(var partner:people)if(partner.id.equals(worker.lastCompanion)){
+                                icon(24,Items.SPRUCE_SIGN,"Последняя встреча · "+partner.name+" · "
+                                     +Society.relation(Society.affinity(worker,partner)),()->worker=partner);
+                                break;
+                            }
+                        }
+                    }
                     if(!t.external)icon(15,worker.minor()?Items.OAK_SAPLING:Items.CLOCK,Lineage.stage(worker,realm.hour/24),null);
                     var others=new ArrayList<>(people);others.remove(worker);
                     others.sort(Comparator.comparingInt((Resident v)->Society.kin(worker,v)?200:Society.affinity(worker,v)).reversed());
@@ -439,6 +453,7 @@ final class TownWindow extends ChestMenu {
                 }
                 case TALK -> {
                     icon(4,Items.NAME_TAG,speaker,null);
+                    if(talkingTo>=0)icon(48,Items.PAPER,Integer.toString(talkingTo),null);
                     if(guide!=null){
                         boolean into=guide.getTags().stream().anyMatch(tag->tag.startsWith("mar_guide_in_"));
                         icon(20,Items.PAPER,speech,null);

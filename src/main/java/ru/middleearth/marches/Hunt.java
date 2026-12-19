@@ -57,6 +57,7 @@ final class Hunt {
     }
     // Called while the original entity box is restored. Never use the extended ray box for movement.
     static void walk(IronGolem m,int n){
+        if(Arms.broken(m))return;
         var p=targets.get(m);
         if(p==null||!p.isAlive()||p.isSpectator()||p.level()!=m.level()||m.distanceToSqr(p)>42*42)return;
         var home=n==7?MoonRite.CENTER.above():pos(n,0,3,0);
@@ -67,8 +68,13 @@ final class Hunt {
         double speed=switch(n){case 1,6,7->.175;case 0,3,4,9->.102;default->.135;};
         if(m.getHealth()<m.getMaxHealth()*.4)speed*=1.25;
         double reach=switch(n){case 3->6.0;case 5->5.7;case 6->4.2;case 8->4.3;case 0,2,4,7->3.4;default->2.7;};
+        // Close on an archer, circle a braced shield and keep a long weapon at its reach.
+        if(p.getUseItem().getUseAnimation()==net.minecraft.world.item.UseAnim.BOW){speed*=1.24;reach*=.66;}
+        else if(p.isBlocking())reach+=.5;
+        else if(ru.middleearth.marches.steel.Steel.style(p)==ru.middleearth.marches.steel.Steel.Style.REACH)reach*=.79;
         double steer=distance<reach?Math.PI:distance<reach+.85?Math.PI/2:0;
-        int sign=(m.tickCount/90%2==0?1:-1);
+        int sign=((m.tickCount/(p.isBlocking()?42:90)+n)%2==0?1:-1);
+        if(p.isBlocking()&&distance>reach&&distance<reach+3)steer=1.13;
         for(double offset:new double[]{0,.5,-.5,1,-1,1.56,-1.56,2,-2}){
             double a=angle+sign*(steer+offset),dx=Math.sin(a)*speed,dz=Math.cos(a)*speed;
             double nx=m.getX()+dx,nz=m.getZ()+dz;
@@ -117,8 +123,7 @@ final class Hunt {
         if(beat<balance.windup())return;
         l.broadcastEntityEvent(m,(byte)4);
         for(var p:players)if(!p.isCreative()&&cast.hit(p.getX(),p.getZ())){
-            p.hurt(l.damageSources().mobAttack(m),balance.damage(cast.art().strength(),phase));
-            Echo.impact(p,cast,false);
+            Duel.impact(p,m,cast,phase);
         }
         turn++;beat=0;cast=null;
     }

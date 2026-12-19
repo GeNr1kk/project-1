@@ -167,7 +167,7 @@ final class Roadside {
         }else if(s.kind()==Kind.REFUGEES)MarketCommands.remove(p,Items.BREAD,2);
         else Roads.show(p,data.realm,p.blockPosition());
         hero.coins+=silver;
-        entry.setValue(s.finish(now));data.setDirty();
+        entry.setValue(s.finish(now));Adventure.advance(p,Tales.Kind.AID);data.setDirty();
         String text=switch(s.kind()){case CART->"Повозка починена";case REFUGEES->"Беженцы получили хлеб";case TRAVELLER->"Карты сверены";};
         hero.journal.add(text+" · +"+silver+" серебра");
         MarketCommands.say(p,hero.journal.getLast());

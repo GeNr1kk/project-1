@@ -1,5 +1,10 @@
 package ru.middleearth.marches;
 
+import ru.middleearth.marches.steel.Steel;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.server.level.ServerPlayer;
+
 import com.google.gson.Gson;
 import com.mojang.logging.LogUtils;
 import java.nio.charset.StandardCharsets;
@@ -30,6 +35,7 @@ public final class Marches {
             DeferredRegister.create(net.minecraft.core.registries.Registries.FEATURE,"marches");
     static {
         FEATURES.register("atlas_settlement",AtlasFeature::new);
+        for(var drink:Cellar.Drink.values())ITEMS.register(drink.id(),()->new Vintage(drink));
         ITEMS.register("flour",()->new Item(new Item.Properties()));
         ITEMS.register("ledger",()->new Item(new Item.Properties().stacksTo(1)) {
             @Override public net.minecraft.world.InteractionResultHolder<net.minecraft.world.item.ItemStack> use(
@@ -42,10 +48,17 @@ public final class Marches {
     public Marches(IEventBus bus) {
         LoadProfile.register();
         Spellcraft.register();
+        AshWildlife.register(bus);
+        NeoForge.EVENT_BUS.addListener(WildServer::tick);
+        NeoForge.EVENT_BUS.addListener(WildServer::death);
+        NeoForge.EVENT_BUS.addListener(Adventure::hunt);
+        NeoForge.EVENT_BUS.addListener(Range::horses);
         InnDecor.BLOCKS.register(bus);
         ITEMS.register(bus);
         bus.addListener(Spellcraft::network);
         bus.addListener(SpiritMotion::network);
+        bus.addListener(Duel::network);Duel.install();
+        bus.addListener(ru.middleearth.marches.steel.Steel::network);
         NeoForge.EVENT_BUS.addListener(Spellcraft::tick);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST,Wards::touch);
         NeoForge.EVENT_BUS.addListener(Wards::broken);
@@ -70,15 +83,27 @@ public final class Marches {
         NeoForge.EVENT_BUS.addListener(HallsRepair::tick);
         NeoForge.EVENT_BUS.addListener(Marches::registerCity);
         NeoForge.EVENT_BUS.addListener(Marches::interact);
+        NeoForge.EVENT_BUS.addListener(Watch::patrol);
         NeoForge.EVENT_BUS.addListener(Watch::protect);
         NeoForge.EVENT_BUS.addListener(Watch::target);
         NeoForge.EVENT_BUS.addListener(Marches::fight);
+        Steel.install(new Steel.Host(){
+            public boolean casting(ServerPlayer p){return Duel.casting(p);}
+            public boolean guardian(Mob m){return Duel.guardian(m);}
+            public void hit(ServerPlayer p,Steel.Style style,int count,boolean counter,Mob target){
+                Duel.hit(p,style,count,counter,target);
+            }
+            public int school(LivingEntity e){return Duel.school(e);}
+            public boolean animated(LivingEntity e){return e instanceof MordorHost;}
+        });
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,HeroProgress::slain);
         NeoForge.EVENT_BUS.addListener(HeroProgress::respawn);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST,Lords::access);
         NeoForge.EVENT_BUS.addListener(Marches::fire);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST,Marches::login);
-        NeoForge.EVENT_BUS.addListener(MinasHomes::legacyActor);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,Scenery::joining);
+        NeoForge.EVENT_BUS.addListener(Scenery::leaving);
+        NeoForge.EVENT_BUS.addListener(Scenery::unloading);
         NeoForge.EVENT_BUS.addListener(Scenery::breakBlock);
         NeoForge.EVENT_BUS.addListener(Scenery::placeBlock);
         LogUtils.getLogger().info("Marches {} loaded",ModList.get().getModContainerById("marches").orElseThrow().getModInfo().getVersion());
@@ -121,13 +146,16 @@ public final class Marches {
     }
     private static void tick(ServerTickEvent.Post e) {
         MinecraftServer s=e.getServer();
-        if(s.getTickCount()%5==0)Watch.tick(s);
+        if(s.getTickCount()%5==0){Watch.tick(s);Streets.tick(s);}
         Keeper.pulse(s);
         if(s.getTickCount()%20!=0) return;
         long begin=LoadProfile.now();
         Ledger d=ledger(s); Realm r=d.realm;
         long time=s.overworld().getGameTime();
-        if(ModList.get().isLoaded("lotr"))for(var l:s.getAllLevels())if(StaticMap.middleEarth(l))Roadside.expire(l,d);
+        if(ModList.get().isLoaded("lotr"))for(var l:s.getAllLevels())if(StaticMap.middleEarth(l)){
+            Roadside.expire(l,d);
+            if(ModList.get().isLoaded("millenaire"))VillageDuties.dispatch(l,d);
+        }
         if(r.book.expire(r,time))d.setDirty();
         if(!r.justice.closing.isEmpty())for(var level:s.getAllLevels())
             if(level.dimension().location().toString().equals(r.dimension))Wards.closeDoors(level,d,time);
@@ -138,6 +166,8 @@ public final class Marches {
         for(var player:s.getPlayerList().getPlayers()){
             var c=r.citizens.get(player.getStringUUID());
             Roads.tick(player,d);
+            if(c!=null&&c.craft.cellar.load>0&&Adventure.eligible(player))Vintage.effects(player,c.craft.cellar,time);
+            if(c!=null)Adventure.tick(player,d,c,time);
             if(c!=null)PostOffice.tick(player,d,c,time);
             if(c!=null)InnNetwork.tick(player,d);
             if(c!=null&&c.guest.stay!=null)WaysideInn.checkOut(player,c);

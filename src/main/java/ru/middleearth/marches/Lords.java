@@ -12,6 +12,11 @@ import static ru.middleearth.marches.MarketCommands.*;
 
 final class Lords {
     static boolean denied(Realm r,String actor,BlockPos at,Domain.Use use){
+        if(use==Domain.Use.BUILD)for(var entry:r.citizens.entrySet()){
+            if(entry.getKey().equals(actor))continue;
+            Town t=r.towns.get(entry.getValue().founded);
+            if(t!=null&&t.estate.reserved(at.getX(),at.getZ(),0))return true;
+        }
         for(var entry:r.citizens.entrySet())if(!entry.getKey().equals(actor))for(var plot:entry.getValue().plots){
             if(Math.abs(at.getX()-plot.x)>6||Math.abs(at.getZ()-plot.z)>6)continue;
             if(use!=Domain.Use.BUILD&&(plot.blueprint==null||Math.abs(at.getX()-plot.x)>3
@@ -36,8 +41,9 @@ final class Lords {
     static void action(ServerPlayer player,Realm r,Citizen c,String[] a){
         if(a.length==1){TownWindow.open(player,LORDS);return;}
         switch(a[1]){
+            case "policy" -> Domain.govern(r,c,"policy",number(a,2,0,Domain.POLICIES.length-1));
             case "build" -> Homestead.construct(player,r,c,kind(Trade.class,a,2));
-            case "tax","guard","fund","grain" -> Domain.govern(r,c,a[1],a[1].equals("tax")?number(a,2,0,4):0);
+            case "tax","guard","fund","grain","imports" -> Domain.govern(r,c,a[1],a[1].equals("tax")?number(a,2,0,4):0);
             case "doors","grant","revoke" -> {
                 var lot=plot(c,Domain.seat(r,c));
                 require(lot.blueprint!=null,"Сначала постройте здание.");
@@ -46,8 +52,12 @@ final class Lords {
                     require(a.length>=3,"Укажите имя игрока.");
                     var target=player.server.getPlayerList().getPlayerByName(a[2]);
                     require(target!=null&&target!=player,"Выберите другого игрока в мире.");
-                    if(a[1].equals("grant"))lot.grants.put(target.getStringUUID(),kind(Domain.Role.class,a,3));
-                    else lot.grants.remove(target.getStringUUID());
+                    if(a[1].equals("grant")){
+                        lot.grants.put(target.getStringUUID(),kind(Domain.Role.class,a,3));
+                        lot.granteeNames.put(target.getStringUUID(),target.getScoreboardName());
+                    }else{
+                        lot.grants.remove(target.getStringUUID());lot.granteeNames.remove(target.getStringUUID());
+                    }
                 }
             }
             default -> throw new IllegalArgumentException("Откройте /marches lords.");
@@ -59,6 +69,7 @@ final class Lords {
         Plot lot=town==null?null:c.active(town.id);
         w.icon(4,Items.GOLD_NUGGET,c.coins+" серебра · участков "+c.plots.size(),null);
         if(page==LORDS){
+            w.icon(20,Items.WRITABLE_BOOK,"Книга владений · развитие и управляющий",()->BookMenu.post(p,-4,null));
             w.link(10,FOUND,Items.BELL);
             w.link(12,BUILD,Items.BRICKS);w.link(14,RULE,Items.GOLDEN_HELMET);w.link(16,RIGHTS,Items.TRIPWIRE_HOOK);
             w.icon(22,Items.COMPASS,town==null?"Выберите место для своей деревни":town.name+" · X "+town.x+" · Z "+town.z,null);
@@ -78,15 +89,24 @@ final class Lords {
         if(page==RULE){
             w.icon(10,Items.EMERALD,town.name+" · казна "+town.treasury+" · собрано за сутки "+town.lastLevy,null);
             w.icon(12,Items.PLAYER_HEAD,"Жителей Millénaire · "+town.visitors.size()+" · культура "+town.culture,null);
-            w.icon(14,Items.IRON_CHESTPLATE,"Гарнизон "+town.guards+" · усилить за 60 ("+town.civicGuard+"/4)",()->w.command("lords guard"));
-            w.icon(16,Items.HAY_BLOCK,"Амбар "+town.publicGrain+"/60 · купить 6 зерна за 30",()->w.command("lords grain"));
+            w.icon(14,Items.IRON_CHESTPLATE,"Гарнизон "+town.guards+" · усилить за 60 ("+town.civicGuard+"/"+town.estate.guardLimit()+")",()->w.command("lords guard"));
+            w.icon(16,Items.HAY_BLOCK,"Амбар "+town.publicGrain+"/"+town.estate.capacity()+" · купить 6 зерна за 30",()->w.command("lords grain"));
             for(int i=0;i<=4;i++){
                 int rate=i;
                 w.icon(20+i,i==town.tax?Items.GOLD_BLOCK:Items.GOLD_INGOT,"Налог "+i+" серебра в сутки с предприятия",()->w.command("lords tax "+rate));
             }
+            w.icon(42,Items.MINECART,"Обозы с хлебом · "+(town.estate.importFood?"разрешены · отключить":"запрещены · включить"),()->w.command("lords imports"));
             w.icons.getItem(12).setCount(Math.clamp(town.visitors.size(),1,64));
             w.icons.getItem(14).setCount(Math.clamp(town.guards,1,64));
             w.icons.getItem(16).setCount(Math.max(1,town.publicGrain));
+            w.icon(29,Items.WRITABLE_BOOK,"Совет · "+town.councilReport+" · расходы "+town.lastCouncilSpend,null);
+            w.icon(35,Items.GOLD_NUGGET,"Резерв совета "+Domain.RESERVE+" · амбар на "+town.publicGrain/3+" сут.",null);
+            String[] hints={"Без автозакупок","Если меньше 6 зерна · купить 6 за 30","Страж за 60 до предела дружины","Запасы еды, затем дозор · с 3-го стража резерв 104"};
+            for(int i=0;i<Domain.POLICIES.length;i++){
+                int policy=i;
+                w.icon(37+i,i==town.councilPolicy?Items.EMERALD_BLOCK:Items.PAPER,
+                    (i==town.councilPolicy?"✓ ":"")+Domain.POLICIES[i]+" · "+hints[i],()->w.command("lords policy "+policy));
+            }
             w.icon(31,Items.SUNFLOWER,"Внести в казну 10 серебра",()->w.command("lords fund"));
             w.icon(33,Items.BREAD,"За сутки 3 зерна превращаются в 2 хлеба · запас "+town.get(Good.BREAD),null);
             return;
@@ -136,7 +156,7 @@ final class Lords {
             w.icon(20,Items.SPRUCE_DOOR,lot.openDoors?"Свободный вход · закрыть":"Личный вход · открыть всем",()->w.command("lords doors"));
             w.icon(22,Items.RED_BED,"Жилец · вход и кровать",null);
             w.icon(24,Items.BARREL,"Управляющий · склад, мастерская и стройка",null);
-            w.icon(31,Items.NAME_TAG,"Разрешений "+lot.grants.size()+" · /marches lords grant <имя> guest|tenant|manager",null);
+            w.icon(31,Items.NAME_TAG,"Разрешений "+lot.grants.size()+" · выбрать игрока",()->BookMenu.post(p,-9,null));
         }
     }
 }

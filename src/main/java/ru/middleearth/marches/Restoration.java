@@ -120,6 +120,17 @@ final class Restoration {
             for(int radius=0;radius<=5;radius++)for(int i=-radius;i<=radius;i++)for(int j=-radius;j<=radius;j++)
                 if(Math.max(Math.abs(i),Math.abs(j))==radius)nearby.add(ChunkPos.asLong(c.x+i,c.z+j));
         }
+        // Outer districts can lie hundreds of blocks from the discovery marker.
+        // Register their fixed settlement without granting a discovery or quest
+        // reward. Leave the 112-block player discovery rule in SettlementAtlas.
+        for(long k:nearby)for(var h:districts.getOrDefault(k,List.of())){
+            if(data.realm.towns.containsKey(h.town())||!loaded(l,h.anchor())
+                    ||!Quarters.plans.containsKey(h.anchor()))continue;
+            var site=SettlementAtlas.index().byId().get(h.town());
+            if(site==null||!SettlementAtlas.fixed(site))continue;
+            SettlementAtlas.register(site,data);
+            if(data.realm.towns.containsKey(h.town()))data.setDirty();
+        }
         for(long k:nearby)clean(l,data,k);
         int budget=24;
         for(long k:nearby)for(var p:areas.getOrDefault(k,List.of())){
@@ -128,7 +139,9 @@ final class Restoration {
         }
         Quarters.visit(l,data,nearby);
         // A save may happen before the next five-second reconciliation.
-        if(settle(l,data,nearby)>0)AtlasVillages.reconcile(l,data);
+        int moved=settle(l,data,nearby);
+        for(String id:InnStaff.TOWNS)if(InnStaff.visit(l,data,data.realm.towns.get(id)))moved++;
+        if(moved>0)AtlasVillages.reconcile(l,data);
     }
     // A pass may inspect hundreds of adjacent rooms. Index occupied points only once per town.
     private static final class Occupancy {
@@ -147,7 +160,7 @@ final class Restoration {
             var t=data.realm.towns.get(original.town());
             if(t==null||!t.fixedCity||t.external||t.residents.size()>=Quarters.capacity(t.id)||!loaded(l,original.anchor()))continue;
             int limit=Math.min(12,Math.max(2,Residences.houses(t.id).size()/4));
-            var fit=Quarters.plans.get(original.anchor());
+            var fit=Quarters.selected(t,original.anchor());
             if(original.beds().isEmpty()&&(fit==null||fit.bed()==null))continue;
             if(fit!=null&&!t.interiors.contains(original.anchor().asLong()))continue;
             String trade=fit==null?null:Quarters.trade(fit);
@@ -170,9 +183,22 @@ final class Restoration {
                 if(suite!=null&&!bed.equals(fit.bed()))continue;
                 if(!bedReady(l,bed)||protectedAt(l,data.realm,bed)||bed.distSqr(door)>121||
                         l.getBlockState(bed).getValue(BedBlock.OCCUPIED))continue;
+                var floor=fit!=null&&fit.hall()?Quarters.hallFloor(l,fit):null;
+                if(floor!=null&&Direction.Plane.HORIZONTAL.stream().map(bed::relative).noneMatch(floor::contains))continue;
                 var bench=Direction.Plane.HORIZONTAL.stream().map((trade==null?door:fit.station())::relative)
                     .filter(p->loaded(l,p)&&safe(l,p)&&!protectedAt(l,data.realm,p))
+                    .filter(p->floor==null||floor.contains(p))
                     .filter(p->!used.jobs.contains(p)).findFirst();
+                // Two adjoining workshops can share their only aisle. Leave
+                // the first worker in place and find a reachable second spot.
+                if(bench.isEmpty()&&floor!=null){
+                    bench=Direction.Plane.HORIZONTAL.stream().map(fit.station()::relative)
+                        .filter(floor::contains)
+                        .flatMap(q->Direction.Plane.HORIZONTAL.stream().map(q::relative))
+                        .filter(floor::contains)
+                        .filter(q->!q.equals(door)&&!used.jobs.contains(q)&&!protectedAt(l,data.realm,q))
+                        .findFirst();
+                }
                 if(bench.isEmpty())continue;
                 int n=t.newCitizens++;
                 String job=trade!=null?trade:switch(n%4){case 0->"farmer";case 1->"cook";case 2->"builder";default->"smith";};

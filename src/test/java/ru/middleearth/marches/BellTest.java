@@ -85,7 +85,7 @@ final class BellTest {
         for(int i=0;i<3;i++)v.seal(a,i);
         assert v.state==Bell.State.AWAKE&&v.finish(r)&&!v.finish(r);
         a.bell.witnessed=true;
-        assert v.claim(a)==105;
+        assert v.claim(a)==125;
         RingsTest.reject(()->v.claim(a));
         var g=new com.google.gson.Gson();
         var saved=g.fromJson(g.toJson(r),Realm.class);

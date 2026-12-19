@@ -1,5 +1,7 @@
 package ru.middleearth.marches;
 
+import ru.middleearth.marches.routes.RoadNet;
+
 import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.resources.ResourceLocation;
@@ -11,7 +13,7 @@ import net.minecraft.world.entity.*;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.phys.AABB;
-import static ru.middleearth.marches.RoadNet.*;
+import static ru.middleearth.marches.routes.RoadNet.*;
 
 final class Roads {
     static void load(MinecraftServer server){

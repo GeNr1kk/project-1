@@ -122,6 +122,9 @@ final class Spellcraft {
             p.displayClientMessage(Component.literal("Средоточие "+c.reserve.available(time)+" / нужно "+plan.cost()),true);return;
         }
         Marches.ledger(p.server).setDirty();
+        if(c.hero.career.current()!=null){
+            Echoes.signal(p,c.hero.career,Inscriptions.bit(31));
+        }
         int bonus=plan.bonus();
         var roll=Check.roll(p.serverLevel().getRandom()::nextLong,bonus,art.dc);
         boolean enhanced=art.weave!=null?Lore.echo(c.lore,art):switch(art.ordinal()%4){case 1->Lore.has(c.lore,art,5);case 2->Lore.has(c.lore,art,6);default->false;};
@@ -144,6 +147,7 @@ final class Spellcraft {
             it.remove();
             if(!a.check.passed())continue;
             if(a.spell.targeted&&(a.target.level()!=p.level()||!hostile(p,a.target)||p.distanceToSqr(a.target)>625))continue;
+            if(Vocations.recordOf(p).current()!=null)Vocations.gain(p,14);
             apply(p,a);
             BookMenu.event(p,RedBook.Task.MAGIC);
         }

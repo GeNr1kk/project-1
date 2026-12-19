@@ -1,0 +1,55 @@
+IDS 0 12 repeated=0
+DUP accepted=false retained=true
+IDS 1 10 repeated=0
+BLOCK 1 settled_aldburg_13 BlockPos{x=52940, y=68, z=57376} -> BlockPos{x=52935, y=68, z=57378} HOME p true
+IDS 2 6 repeated=0
+IDS 3 6 repeated=0
+IDS 4 8 repeated=0
+IDS 5 8 repeated=0
+IDS 6 7 repeated=0
+IDS 7 12 repeated=0
+IDS 8 12 repeated=0
+IDS 9 12 repeated=0
+IDS 10 8 repeated=0
+IDS 11 8 repeated=0
+IDS 12 4 repeated=0
+IDS 13 12 repeated=0
+IDS 14 12 repeated=0
+DOOR 15 106332, 68, 152637 open=false arrived=false
+DOOR 20 106332, 68, 152637 open=false arrived=false
+DOOR 25 106333, 68, 152637 open=false arrived=false
+DOOR 30 106333, 68, 152637 open=true arrived=false
+DOOR 35 106333, 68, 152637 open=true arrived=false
+DOOR 40 106333, 68, 152637 open=true arrived=false
+DOOR 45 106334, 68, 152637 open=true arrived=false
+DOOR 50 106334, 68, 152637 open=true arrived=false
+DOOR 55 106334, 68, 152637 open=true arrived=false
+DOOR 60 106334, 68, 152636 open=true arrived=false
+DOOR 65 106334, 68, 152636 open=true arrived=false
+DOOR 70 106334, 68, 152636 open=false arrived=false
+DOOR 75 106334, 68, 152635 open=false arrived=true
+DOOR 80 106334, 68, 152635 open=false arrived=true
+DOOR 85 106334, 68, 152635 open=false arrived=true
+DOOR 90 106334, 68, 152635 open=false arrived=true
+DOOR 95 106334, 68, 152635 open=false arrived=true
+DOOR 100 106334, 68, 152635 open=false arrived=true
+DOOR 105 106334, 68, 152635 open=false arrived=true
+DOOR 110 106334, 68, 152635 open=false arrived=true
+DOOR 115 106334, 68, 152635 open=false arrived=true
+DOOR 120 106334, 68, 152635 open=false arrived=true
+DOOR 125 106334, 68, 152635 open=false arrived=true
+DOOR 130 106334, 68, 152635 open=false arrived=true
+DOOR 135 106334, 68, 152635 open=false arrived=true
+DOOR 140 106334, 68, 152635 open=false arrived=true
+DOOR 145 106334, 68, 152635 open=false arrived=true
+DOOR 150 106334, 68, 152635 open=false arrived=true
+GATE walker=true inside=true open=false
+SPAWN 1176
+STEEL 20 SURVIVAL 100.0 -> 99.0 chain=1
+STEEL 35 SURVIVAL 99.0 -> 98.0 chain=2
+STEEL 50 SURVIVAL 98.0 -> 97.0 chain=3
+STEEL 65 SURVIVAL 97.0 -> 96.0 chain=1
+STEEL 80 SURVIVAL 96.0 -> 95.0 chain=2
+STEEL 95 SURVIVAL 95.0 -> 94.0 chain=3
+STEEL 110 SURVIVAL 94.0 -> 93.0 chain=1
+RESET 0

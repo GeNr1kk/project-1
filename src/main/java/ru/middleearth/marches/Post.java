@@ -1,5 +1,7 @@
 package ru.middleearth.marches;
 
+import ru.middleearth.marches.routes.RoadNet;
+
 import java.util.*;
 import static ru.middleearth.marches.Realm.*;
 

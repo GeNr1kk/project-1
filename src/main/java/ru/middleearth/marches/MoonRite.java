@@ -72,7 +72,7 @@ final class MoonRite {
         }
         if(cast==null){Hunt.chase(m,hero);return;}
         if(beat<14){
-            for(var p:group)p.displayClientMessage(Component.literal(cast.art().name()+" · покиньте лунную пыль"),true);
+            for(var p:group)p.displayClientMessage(Component.literal(cast.art().name()+" · "+Duel.hint(cast)),true);
             for(int x=-16;x<=16;x++)for(int z=-16;z<=16;z++){
                 if((x+z)%2!=0||!cast.hit(CENTER.getX()+x+.5,CENTER.getZ()+z+.5))continue;
                 var b=Scenery.surface(l,CENTER.getX()+x,CENTER.getZ()+z);
@@ -81,8 +81,7 @@ final class MoonRite {
             }
         }else{
             for(var p:group)if(!p.isCreative()&&cast.hit(p.getX(),p.getZ())){
-                p.hurt(l.damageSources().mobAttack(m),EncounterBalance.of(7).damage(cast.art().strength(),m.getHealth()<m.getMaxHealth()*.45?3:1));
-                Echo.impact(p,cast,false);
+                Duel.impact(p,m,cast,m.getHealth()<m.getMaxHealth()*.45?3:1);
             }
             l.broadcastEntityEvent(m,(byte)4);
             beat=0;turn++;cast=null;

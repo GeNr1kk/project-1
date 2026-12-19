@@ -56,6 +56,24 @@ final class DestinyMap {
                 new int[]{0,-3,3,-3,3,-4,4,0,0});
         }
     }
+    static final Point[] ROLES=new Point[Careers.roles.size()],SPECS=new Point[Careers.specs.size()];
+    static final int[] ANCHORS=new int[ROLES.length],PARENT=new int[SPECS.length];
+    static {
+        for(int i=0;i<6;i++)for(int k=0;k<3;k++){
+            int school=ORDER[i],angle=i*60+(k-1)*18;
+            String key=Careers.roots[school][k];
+            var r=Careers.roles.stream().filter(v->v.key().equals(key)).findFirst().orElseThrow();
+            int id=Careers.roles.indexOf(r);
+            ROLES[id]=at(angle,462,24);
+            ANCHORS[id]=k==1?Paths.CROWN+school*9+8:Paths.MASTERY+6*(school*2+k/2)+5;
+            var options=Careers.specs.stream().filter(s->s.role()==r).toList();
+            for(int b=0;b<options.size();b++){
+                int n=Careers.specs.indexOf(options.get(b));
+                SPECS[n]=at(angle+4*b-2*(options.size()-1),530,13);
+                PARENT[n]=id;
+            }
+        }
+    }
     static String title(int n){
         if(n>=Paths.CROWN)return Paths.trail(n).title();
         if(n>=Paths.HYBRID)return Paths.link(n).title();

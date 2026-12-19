@@ -20,7 +20,9 @@ final class AstralCanvas {
     private static final ResourceLocation MAGIC=ResourceLocation.parse("marches:textures/gui/destiny/magic.png");
     private static final ResourceLocation MINI=ResourceLocation.parse("marches:textures/gui/destiny/magic_small.png");
     private final boolean magic;
+    private static final ResourceLocation RUNES=ResourceLocation.parse("marches:textures/gui/destiny/inscriptions.png");
     private float inset;
+    void beginRunes(){begin(RUNES);inset=.49f;}
     private static final int STEPS=32;
     private static final float[] C=new float[STEPS+1],S=new float[STEPS+1];
     static {
@@ -95,12 +97,16 @@ final class AstralCanvas {
     }
     void icon(int n,float x,float y,float r,int col){
         int tile=(magic?SPELLS:ICONS).tile(n);
-        float u=(tile%SkillIcons.COLS+.5f)/SkillIcons.COLS;
-        float v=(tile/SkillIcons.COLS+.5f)/SkillIcons.ROWS;
+        engraving(tile,x,y,r,col,SkillIcons.COLS,SkillIcons.ROWS);
+    }
+    void rune(int tile,float x,float y,float r,int col){engraving(tile,x,y,r,col,32,30);}
+    private void engraving(int tile,float x,float y,float r,int col,int cols,int rows){
+        float u=(tile%cols+.5f)/cols;
+        float v=(tile/cols+.5f)/rows;
         for(int i=0;i<STEPS;i++){
             out.addVertex(matrix,x,y,0).setUv(u,v).setColor(col);
             for(int j=i;j<=i+1;j++){
-                out.addVertex(matrix,x+C[j]*r,y+S[j]*r,0).setUv(u+C[j]*inset/SkillIcons.COLS,v+S[j]*inset/SkillIcons.ROWS).setColor(col);
+                out.addVertex(matrix,x+C[j]*r,y+S[j]*r,0).setUv(u+C[j]*inset/cols,v+S[j]*inset/rows).setColor(col);
             }
         }
     }

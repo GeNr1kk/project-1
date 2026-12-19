@@ -15,7 +15,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import static ru.middleearth.marches.Realm.*;
 
 final class MarketCommands {
-    static final List<String> ACTIONS=List.of("moon","bestiary","lair","rings","council","armistice","roads","mail","coach","vault","wire","guild","inn","book","notes","justice","history","lords","first","hero","districts","settlements","people","jobs","paths","window","start","found","caravans","map","market","buy","sell","journal","news","routes","send","escort","guards","land","claim","open","hire","manage","work","deposit","take","contract","invest","loan","repay","mint","bank","factions","aid","war","beacon","repair","restore","companion","scout","fair","evacuate","treaty");
+    static final List<String> ACTIONS=List.of("cellar","craft","tales","moon","bestiary","lair","rings","council","armistice","roads","mail","coach","vault","wire","guild","inn","book","notes","justice","history","lords","first","hero","districts","settlements","people","jobs","paths","window","start","found","caravans","map","market","buy","sell","journal","news","routes","send","escort","guards","land","claim","open","hire","manage","work","deposit","take","contract","invest","loan","repay","mint","bank","factions","aid","war","beacon","repair","restore","companion","scout","fair","evacuate","treaty");
     static void register(RegisterCommandsEvent e) {
         e.getDispatcher().register(Commands.literal("marches")
             .executes(c->run(c.getSource().getPlayerOrException(),""))
@@ -163,6 +163,9 @@ final class MarketCommands {
             case "roadside" -> Roadside.help(p,d,a);
             case "map" -> Roads.atlas(p,r,c,a);
             case "moon" -> BookMenu.post(p,7,null);
+            case "cellar" -> BookMenu.post(p,-7,null);
+            case "craft" -> BookMenu.post(p,-6,null);
+            case "tales" -> BookMenu.post(p,-5,null);
             case "bestiary" -> BookMenu.post(p,6,null);
             case "lair" -> BookMenu.post(p,5,null);
             case "rings" -> BookMenu.post(p,4,null);
@@ -186,7 +189,7 @@ final class MarketCommands {
             case "inn" -> WaysideInn.command(p,r,a);
             case "journal","book" -> {
                 if(a.length==3&&a[1].equals("invite"))BookMenu.invite(p,a[2]);
-                else BookMenu.open(p);
+                else if(a[0].equals("journal"))BookMenu.resume(p);else BookMenu.open(p);
             }
             case "notes" -> {
                 say(p,"Алая книга · "+c.coins+" серебра · торговый опыт "+c.skill);
@@ -400,7 +403,7 @@ final class MarketCommands {
         for(int i=0;i<n;i++) { total+=buying?t.retail(g,c,r.hour):t.quote(g,c.skill,false,r.hour); t.add(g,buying?-1:1); }
         t.goods.put(g,initial);
         if(buying) {
-            int cost=n==1?FateMenu.quote(p,c,t,total):total;
+            int cost=n==1?FateMenu.purchase(p,c,t,g,r.hour):total;
             spend(c,cost);
             if(cost<total){discounted=true;c.dealPercent=0;c.dealUntil=0;c.dealTown="";}
             total=cost;

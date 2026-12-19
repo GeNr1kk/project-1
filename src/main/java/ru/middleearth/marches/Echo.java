@@ -64,7 +64,7 @@ final class Echo {
         warn(l,c,group,last,SITE);
     }
     static void warn(ServerLevel l,Cast c,List<ServerPlayer> group,boolean last,Bell.Site site){
-        for(var p:group)p.displayClientMessage(Component.literal(c.art().name()+"   ·   покиньте огни"),true);
+        for(var p:group)p.displayClientMessage(Component.literal(c.art().name()+"   ·   "+(projection!=null&&p.getUUID().equals(student)?"Покиньте зону":Duel.hint(c))),true);
         for(int x=-12;x<=12;x++)for(int z=-12;z<=12;z++){
             if(Math.abs(x)+Math.abs(z)>21)continue;
             double px=site.x()+x+.5,pz=site.z()+z+.5;

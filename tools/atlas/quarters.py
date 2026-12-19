@@ -462,5 +462,7 @@ def city_wave():
 
 city_wave()
 seven.furnish(rows,writes,original,fmt)
+import living
+living.furnish(root, rows, writes, previous, taken, at, original, fmt, pos, shift, near)
 print(Counter(row.split()[0] for row in rows),Counter(row.split()[2] for row in rows),len(writes))
 (root/"quarters.tsv").write_text("\n".join(rows)+"\n",encoding="utf8")

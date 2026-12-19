@@ -1,5 +1,7 @@
 package ru.middleearth.marches;
 
+import ru.middleearth.marches.routes.RoadNet;
+
 import java.util.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -265,6 +267,7 @@ final class Scenery {
             if(millenaire&&StaticMap.middleEarth(level))DeepHalls.populate(level,d,actors,duties,localHour);
             if(selected!=null){
                 Restoration.residents(level,d,localHour,actors,duties,selected);
+                People.schedule(level,d,localHour,actors,duties,selected);
                 trimCrowd(level,actors,selected);
             }
             LoadProfile.record(LoadProfile.DUTIES,dutyStart);
@@ -463,6 +466,39 @@ final class Scenery {
     static UUID residentId(String town,String key){
         return UUID.nameUUIDFromBytes(("marches:"+town+"/resident/"+key).getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
+    // An actor may arrive from a neighbouring chunk after the district
+    // has already materialised its resident. Do not change persistent IDs.
+    private static final Map<ServerLevel,Map<UUID,java.lang.ref.WeakReference<Entity>>> live=new WeakHashMap<>();
+    private static boolean citizenActor(Entity e){
+        if(!e.getTags().contains("marches_actor"))return false;
+        for(var key:e.getTags())if(key.startsWith("mar_local_")||key.startsWith("mar_watch_"))return true;
+        return false;
+    }
+    static void joining(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent event){
+        if(!(event.getLevel() instanceof ServerLevel level)||event.isCanceled())return;
+        var e=event.getEntity();
+        if(!citizenActor(e))return;
+        var id=e.getUUID();
+        var index=live.computeIfAbsent(level,x->new HashMap<>());
+        var previous=level.getEntity(id);
+        if(previous==null&&index.containsKey(id))previous=index.get(id).get();
+        if(previous!=null&&previous!=e&&!previous.isRemoved()){
+            event.setCanceled(true);
+            return;
+        }
+        index.put(id,new java.lang.ref.WeakReference<>(e));
+    }
+    static void leaving(net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent event){
+        if(!(event.getLevel() instanceof ServerLevel level))return;
+        var index=live.get(level);
+        if(index==null)return;
+        var e=event.getEntity();
+        var ref=index.get(e.getUUID());
+        if(ref!=null&&ref.get()==e)index.remove(e.getUUID());
+    }
+    static void unloading(net.neoforged.neoforge.event.level.LevelEvent.Unload event){
+        if(event.getLevel() instanceof ServerLevel level)live.remove(level);
+    }
     private static void reconcile(ServerLevel level,Map<String,Actor> desired,Map<String,Workplaces.Duty> duties,Realm realm) {
         Set<Entity> visible=new HashSet<>();
         for(ServerPlayer p:level.players()) visible.addAll(level.getEntities((Entity)null,p.getBoundingBox().inflate(112,300,112),e->e.getTags().contains("marches_actor")));
@@ -509,7 +545,13 @@ final class Scenery {
             if(residentId!=null&&e==null){
                 e=level.getEntity(residentId);
                 // Old saves may still be loading the original actor in a neighbouring chunk.
-                if(e==null&&!level.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.asLong(at)))continue;
+                if(e==null){
+                    if(!level.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.asLong(at)))continue;
+                    var index=live.get(level);
+                    var ref=index==null?null:index.get(residentId);
+                    var pending=ref==null?null:ref.get();
+                    if(pending!=null&&!pending.isRemoved())continue;
+                }
             }
             if(e!=null && residentId!=null && residentId.equals(e.getUUID()) && e.getType()!=type) {
                 // Release the old pilot actor's UUID before recreating it on the next update.

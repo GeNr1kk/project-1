@@ -31,10 +31,26 @@ final class LoreMenu extends ChestMenu {
         stack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,Component.literal(value));
         nodes.setItem(slot,stack);
     }
+    private void career(Realm.Citizen c){
+        var a=c.hero.career;
+        field(5,String.valueOf(Careers.specs.indexOf(a.current())));
+        field(6,String.valueOf(a.charge));
+        long now=Vocations.now(owner);
+        long wait=Math.max(Math.max(a.combat,a.change),Math.max(a.ready,a.empowered));
+        field(7,String.valueOf(Math.max(0,wait-now+19)/20));
+        var xp=new StringBuilder();
+        for(var s:Careers.specs)xp.append((char)(256+a.practice.getOrDefault(s.key(),0)));
+        field(8,xp.toString());
+        var bits=new StringBuilder();
+        for(var s:Careers.specs)bits.append((char)(256+a.talents.getOrDefault(s.key(),0)));
+        field(10,bits.toString());
+        field(9,c.race.isBlank()||c.choosingOrigin?"0":"1");
+    }
     private void sync(Realm.Citizen c){
         lastPoints=c.hero.skills;
         if(paths){
             // The six-row book transports one compact snapshot, independent of tree size.
+            career(c);
             var tree=c.hero.paths;
             var states=new StringBuilder();
             for(int i=0;i<Paths.NODES.size();i++)
@@ -72,7 +88,7 @@ final class LoreMenu extends ChestMenu {
     @Override public void broadcastChanges(){
         if(owner!=null&&owner.tickCount%10==0){
             var c=Marches.ledger(owner.server).realm.citizen(owner.getStringUUID());
-            if(lastPoints!=c.hero.skills)sync(c);else if(!paths)refresh(c);
+            if(lastPoints!=c.hero.skills)sync(c);else if(!paths)refresh(c);else career(c);
         }
         super.broadcastChanges();
     }
@@ -83,8 +99,15 @@ final class LoreMenu extends ChestMenu {
         var ledger=Marches.ledger(owner.server);
         var c=ledger.realm.citizen(owner.getStringUUID());
         if(paths){
-            if(!c.hero.paths.buy(c.hero,n,owner.isCreative()))return false;
-            HeroProgress.apply(owner,c);
+            if(n>=Mastery.start()){
+                if(c.choosingOrigin||c.race.isBlank()||!Mastery.buy(c.hero.career,n-Mastery.start()))return false;
+                HeroProgress.apply(owner,c);
+            }else if(n>=Paths.NODES.size()){
+                if(!Vocations.select(owner,c,n-Paths.NODES.size()))return false;
+            }else{
+                if(n<0||!c.hero.paths.buy(c.hero,n,owner.isCreative()))return false;
+                HeroProgress.apply(owner,c);
+            }
         }else if(!Lore.choose(c,n,owner.isCreative()))return false;
         ledger.setDirty();sync(c);sendAllDataToRemote();
         return true;

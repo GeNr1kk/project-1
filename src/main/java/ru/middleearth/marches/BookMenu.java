@@ -24,7 +24,7 @@ final class BookMenu extends ChestMenu {
     private final Pages pages;
     private final String id;
     private final SimpleContainer data;
-    private final Runnable[] actions=new Runnable[23];
+    private final Runnable[] actions=new Runnable[44];
     private int tab,index;
     private String message="";
     private int choice=-1;
@@ -149,6 +149,7 @@ final class BookMenu extends ChestMenu {
         field(26,type);field(27,story);field(28,step);field(29,goal);field(30,pay);field(31,hint);
     }
     private void pin(String key){
+        if(service!=-2)currentKey=key;
         action(20,pages.pin.equals(key)?"Снять метку":"Отслеживать",()->pages.pin=pages.pin.equals(key)?"":key);
     }
     private Town nearby(){
@@ -164,9 +165,323 @@ final class BookMenu extends ChestMenu {
     }
     private String xp(int base){return c.hero.level==Hero.CAP?"предел уровня":c.errandXp(base)+" опыта";}
     private void take(Good g,int n){MarketCommands.remove(p,Marches.item(g.item),n);}
+    private record Mark(int tab,int service,int index,String title){}
+    private static final Map<ServerPlayer,Mark> bookmarks=new WeakHashMap<>();
+    private Mark back;
+    private String pointKey="";
+    private String currentKey="";
+    private record Point(String label,int x,int z,String address,String key){}
+    private Point target(String key){
+        if(key.equals("story")){
+            var j=book.of(c);
+            if(j==null||!j.active()||!j.members.containsKey(id))return null;
+            var site=j.target();
+            if(site!=null)return new Point("Пропавший обоз",site.x(),site.z(),site.address(),key);
+            if(j.stage!=Stage.RETURN)return null;
+            return townPoint(j.town,key);
+        }
+        if(key.equals("bread")&&!c.firstPaid)return townPoint(c.firstTown,key);
+        if(key.equals("order")&&pages.order!=null)return townPoint(pages.order.town(),key);
+        if(key.startsWith("legend/")&&key.length()==8){
+            int n=key.charAt(7)-'0';
+            if(n>=0&&n<10){
+                int step=c.legends.step(Bell.SITES.get(n).id());
+                if(step>=3)return null;
+                var b=trace(n,step);
+                return new Point(Legends.TALES.get(n).title(),b.getX(),b.getZ(),"XYZ "+b.toShortString(),key);
+            }
+        }
+        return null;
+    }
+    private Point townPoint(String town,String key){
+        var t=r.towns.get(town);
+        return t==null?null:new Point(t.name,t.x,t.z,address(t),key);
+    }
+    private void route(int tab,int service,int index){
+        this.tab=tab;this.service=service;this.index=index;
+        banking=false;recipient=null;draft=null;withdrawal=0;choice=-1;quitting=false;
+    }
+    private void restore(Mark m){
+        route(m.tab,m.service,m.index);
+        restoreTitle=m.title;
+    }
+    private String restoreTitle;
+    private void destination(Point a){
+        int dx=a.x-p.getBlockX(),dz=a.z-p.getBlockZ();
+        int distance=(int)Math.round(Math.hypot(dx,dz));
+        int bearing=Math.floorMod((int)Math.round(Math.atan2(dx,-dz)*4/Math.PI),8);
+        String direction=new String[]{"С","СВ","В","ЮВ","Ю","ЮЗ","З","СЗ"}[bearing];
+        field(38,dx+","+dz);
+        page("Карта пути","",distance<4?"Вы на месте":direction+" · "+distance+" блоков",a.address,
+            "От вас по прямой","Север вверху · звезда отмечает цель");
+        if(!a.key.isEmpty()){
+            action(18,"К записи",()->{
+                if(back!=null&&a.key.equals(pointKey)){restore(back);back=null;}
+                else if(a.key.equals("order")){route(1,0,0);if(pages.order!=null)restoreTitle="Поставка · "+pages.order.good().label;}
+                else if(a.key.startsWith("legend/"))route(1,8,a.key.charAt(7)-'0');
+                else route(0,0,(inn==null?0:rooms().size())+(a.key.equals("bread")?1:0));
+            });
+            pin(a.key);
+        }
+        action(19,"Места",()->TownWindow.open(p,TownWindow.Page.DISCOVERY));
+    }
+    private void chart(){
+        var a=target(pointKey.isEmpty()?pages.pin:pointKey);
+        if(a!=null)entry(a.label,"Цель",()->destination(a));
+        else entry("Путь не указан","Нет цели",()->page("Карта пути","Выберите доступное поручение и отметьте его в книге. До открытия следующего этапа точка назначения скрыта.","Нет открытой цели","","","Открытые места перечислены слева"));
+        for(String key:c.discovered){
+            var place=SettlementAtlas.index().byId().get(key);
+            if(place!=null)entry(place.name(),"Открыто",()->destination(new Point(place.name(),place.x(),place.z(),"X "+place.x()+"   Z "+place.z(),"")));
+        }
+    }
+    private void chapter(String title,String category,String body,String detail,Runnable open){
+        entry(title,category,()->{
+            page(category,body,detail,c.race+" · Уровень "+c.hero.level,"Серебро "+c.coins+" · Очки "+c.hero.skills,"Клавиша O возвращает к книге");
+            action(18,"Открыть",open);
+            if(back!=null)action(19,"Назад",()->{restore(back);back=null;});
+        });
+    }
+    private void contents(){
+        chapter("Персонаж","Герой","Распределите характеристики героя. Здесь начинаются пути воина, странника и знатока древних чар.","Уровень "+c.hero.level,()->HeroMenu.open(p));
+        chapter("История героя","Герой","Родина, прошлое, черты и титулы. Проверьте, какое обещание осталось исполнить.",c.origin,()->HistoryMenu.open(p));
+        chapter("Древо навыков","Развитие","Обычные и смешанные пути. Умения и магия расходуют общие очки развития.","Очки "+c.hero.skills,()->LoreMenu.paths(p));
+        chapter("Книга искусств","Магия","Выберите заклинание или изучите руну. Стоимость и шанс успеха зависят от снаряжения и порчи.","Порча "+c.rings.corruption+" / 100",()->LoreMenu.open(p));
+        chapter("Журнал","Путь","Проверьте слух об исчезнувшем обозе, найдите поручения и откройте историю Белого Совета.","Истории и слухи",()->route(0,0,inn==null?0:rooms().size()));
+        chapter("Приключения","Путь","Слухи, просьбы городов и опасности тракта. Откройте местные дела или продолжите путь.",c.tales.active==null?"Узнать новости":c.tales.active.kind().title,()->route(1,-5,0));
+        chapter("Погреб","Дело","Заложите напиток в бочку, дождитесь выдержки и разлейте по бутылкам.","Бочек "+c.craft.cellar.batches.size()+" / 3",()->route(1,-7,0));
+        chapter("Ремёсла","Дело","Выберите рецепт рядом со станком. Заберите готовую партию или продайте её городу.", "В очереди "+c.craft.queue.size()+" / 3",()->route(1,-6,0));
+        chapter("Карта пути","Путь","Открытые места, координаты и направление к известной цели. Закрепите запись для сопровождения.","Мест "+c.discovered.size(),()->route(1,-2,0));
+        chapter("Легенды","Путь","Десять хранителей и следы старых экспедиций. Изучите улики в любом порядке между историями.","Летопись "+c.legends.kept.size()+" / 10",()->route(1,8,0));
+        chapter("Репутация","Земли","Отношения с городами и правящими народами. Здесь же можно узнать, где остались неоплаченные штрафы.","Городов "+c.trust.size(),()->route(1,-3,0));
+        chapter("Розыск","Закон","В суде можно узнать обвинения и условия погашения долга. Взлом и кража оставляют свидетелей.","Штрафы "+c.law.total(),()->CourtMenu.open(p,null,null));
+        chapter("Мастерские","Дом","Участки, строительство и запасы мастерских.","Построек "+c.plots.size(),()->TownWindow.open(p,TownWindow.Page.LORDS));
+        chapter("Торговля","Рынок","Цены и поставки доступны на местном рынке. Заказы и услуги гильдии ищите на вкладке заказов.","Серебро "+c.coins,()->TownWindow.open(p,TownWindow.Page.TRADE));
+        chapter("Владения","Дом","Права, основание поселения, строительство и управление жителями.","Совет поселения",()->route(1,-4,0));
+        chapter("Первые шаги","Путь","Путеводитель по рынку и первому заработку. Начните с выбора родины и помощи поселению.","Путеводитель",()->TownWindow.open(p,c.origin.isEmpty()?TownWindow.Page.ORIGIN:TownWindow.Page.FIRST));
+        chapter("Летопись","Архив","Принятые решения, договоры, личные записи и вести с дорог.","Записи героя",()->route(3,0,0));
+    }
+    private void estates(){
+        var town=r.towns.get(c.founded);
+        if(town==null||town.fixedCity||!town.external){
+            entry("Своё поселение","Начало",()->{
+                page("Грамота основателя","Найдите сухую землю вдали от городов и деревень. Выберите место и позвоните в колокол.",
+                    "До города · от 300 блоков","До деревни · от 256 блоков","Участков в других землях · "+c.plots.size(),"Для основания нужен Millénaire");
+                action(18,"Основать",()->TownWindow.open(p,TownWindow.Page.FOUND));
+                action(19,"Участки",()->TownWindow.open(p,TownWindow.Page.LORDS));
+            });
+        }else{
+            var e=town.estate;
+            var steward=e.officer(town);
+            String lead=steward==null?"Нет управляющего":steward.name;
+            boolean absent=steward!=null&&e.attended&&!present(steward);
+            entry(town.name,e.rank(),()->{
+                String hint=e.project!=null?e.project.title+" · ещё "+e.remaining+" дн."
+                    :steward==null?"Выберите управляющего среди жителей."
+                    :!e.built.contains(Stewardship.Project.FIELDS)?"Разбейте поля для ежедневной выпечки.":e.report;
+                page(e.rank()+" · жителей "+town.visitors.size(),hint,
+                    "Казна "+town.treasury+" · налог "+town.tax,
+                    "Зерно "+town.publicGrain+"/"+e.capacity()+" · хлеб "+town.get(Good.BREAD),
+                    "Стража "+town.guards+" · волнения "+town.unrest,lead+" · "+Domain.POLICIES[town.councilPolicy]);
+                action(18,"Развитие",()->index=4);
+                action(19,"Люди",()->route(1,-8,0));
+                action(20,"Участки",()->TownWindow.open(p,TownWindow.Page.LORDS));
+            });
+            entry("Совет","Казна",()->{
+                page(Domain.POLICIES[town.councilPolicy],town.councilReport+". Автоматические расходы оставляют в казне 60 серебра.",
+                    "Казна · "+town.treasury,"Сбор за сутки · "+town.lastLevy+" · совет −"+town.lastCouncilSpend,
+                    "Налог · "+town.tax+" с предприятия","Пожертвование поступает из кошелька");
+                action(18,"Решения",()->TownWindow.open(p,TownWindow.Page.RULE));
+                action(19,"Внести 10",()->{Domain.govern(r,c,"fund",0);message="В казну внесено 10 серебра";});
+                action(20,"Отчёты",()->route(1,-10,0));
+            });
+            entry("Управляющий",lead,()->{
+                page(lead,absent?"Управляющий занят или отсутствует. Подождите или назначьте другого жителя.":e.report+". Оплата из казны только за день с урожаем или сменами.",
+                    "Жалованье · 1 серебро в день","Мастерские · "+(e.shifts?"по очереди":"вручную"),
+                    "Смена · 2 сырья и 1 из кошелька","Без наёмного рабочего · до "+(e.built.contains(Stewardship.Project.HALL)?2:1)+" смен в день");
+                action(18,"Выбрать",()->route(1,-8,0));
+                if(steward!=null){
+                    action(19,e.shifts?"Остановить":"Дать смены",()->{
+                        require(Domain.seat(r,c)==town&&e.officer(town)==steward,"Обновите список жителей.");
+                        e.shifts=!e.shifts;if(!e.shifts)e.sell=false;
+                    });
+                    action(20,"Снять",()->{require(e.steward.equals(steward.id),"Состав совета изменился.");e.appoint(r,c,"");});
+                }
+            });
+            entry("Летопись","28 дней",()->{
+                var days=e.history;
+                page("Дела деревни","За последние "+days.size()+" дн. · урожай "+days.stream().mapToInt(Stewardship.Day::harvest).sum()
+                    +" · смен "+days.stream().mapToInt(Stewardship.Day::shifts).sum(),
+                    "Налоги +"+days.stream().mapToInt(Stewardship.Day::tax).sum(),
+                    "Закупки −"+days.stream().mapToInt(Stewardship.Day::purchases).sum(),
+                    "Жалованье −"+days.stream().mapToInt(Stewardship.Day::wages).sum(),"Стройка и торговля учитываются отдельно");
+                action(18,"По дням",()->route(1,-10,0));
+            });
+            for(var project:Stewardship.Project.values()){
+                String reason=e.blocked(town,project);
+                boolean active=e.project==project;
+                entry(project.title,active?e.remaining+" дн.":e.built.contains(project)?"Готово":project.price+" серебра",()->{
+                    var site=e.sites.get(project);
+                    boolean paid=active||e.built.contains(project);
+                    var mark=VillageWorks.preview(p,town,project);
+                    if(site!=null){
+                        String worker=town.visitors.stream().filter(a->a.id.equals(site.lastWorker)).map(a->a.name).findFirst().orElse("—");
+                        page(project.title,project.benefit,
+                            "Место · "+site.x+" "+site.y+" "+site.z,
+                            active?"Готово этапов · "+site.phase+" / "+project.days:"Работник · "+worker+" · выходов "+site.visits,
+                            !site.issue.isEmpty()?site.issue:active?(e.readyForNextPhase()?"До рассвета":"Нужен строитель"):
+                                site.worked==r.hour/24+1?"Смена выполнена":"Ожидает работника",
+                            absent?"Управляющий недоступен":e.inspected==r.hour/24+1?"Обход завершён":lead+" · обход днём");
+                    }else{
+                        int width=VillageWorks.radius(project)*2+1;
+                        page("Развитие · "+e.built.size()+" / 4",project.benefit,
+                            paid?"Уже оплачено":project.price+" серебра · "+project.days+" дн.",
+                            mark==null?"Ровная земля "+width+"×"+width+" и крыльцо":"Центр · "+mark.x+" "+mark.y+" "+mark.z,
+                            !paid&&!reason.isEmpty()?reason:mark==null?"Встаньте перед будущим входом":"Контур виден минуту",
+                            mark==null?"Смотрите в сторону участка":"Подтвердите у крыльца");
+                        if(paid||reason.isEmpty()){
+                            if(mark==null)action(18,"Разметить",()->{VillageWorks.mark(p,r,c,project);message="Проверьте границы участка";});
+                            else action(18,"Строить",()->{VillageWorks.confirm(p,r,c,project,mark);message="Участок закреплён";});
+                        }
+                    }
+                    if(site==null&&mark!=null)action(19,"Снять метки",()->VillageWorks.cancel(p));
+                    else action(19,"Казна",()->index=1);
+                    action(20,"Владения",()->index=0);
+                });
+            }
+            entry("Сбыт",e.sell?"На рынок":"На склад",()->{
+                page("Продажа продукции","Деревня покупает свежую партию при запасе ниже 16. Без покупателя на складе останется до 4 изделий.",
+                    e.shifts?"Смены поручены":"Поручите смены управляющему",
+                    "Продажи за сутки · +"+e.salesToday,
+                    "Смена · 1, в кошельке останется 10","На стройку и резерв · "+e.marketReserve()+" серебра");
+                if(steward!=null&&e.shifts)action(18,e.sell?"На склад":"Продавать",()->{
+                    require(Domain.seat(r,c)==town&&e.officer(town)==steward&&e.shifts,"Проверьте назначение.");
+                    e.sell=!e.sell;
+                });
+                action(19,"Управляющий",()->index=2);
+            });
+            entry("Снабжение",e.importFood?"Обозы":"Местное",()->{
+                page("Продовольствие","При нехватке хлеба деревня может заказать обоз на 8 хлебов по рыночной цене. В казне останется от "+e.marketReserve()+" серебра.",
+                    "Хлеб "+town.get(Good.BREAD)+" · зерно "+town.publicGrain,
+                    "Сейчас за обоз · "+8*town.quote(Good.BREAD,0,false,r.hour),
+                    "Пожертвовать 6 пшеницы в амбар","Ручные контракты действуют отдельно");
+                action(18,e.importFood?"Отключить":"Разрешить",()->Domain.govern(r,c,"imports",0));
+                action(19,"Внести зерно",()->{
+                    require(town==Domain.seat(r,c)&&market()==town,"Вернитесь на рынок деревни.");
+                    require(town.publicGrain<=e.capacity()-6,"Амбар полон.");
+                    take(Good.GRAIN,6);town.publicGrain+=6;message="В амбар принято 6 зерна";
+                });
+                action(20,"Казна",()->index=1);
+            });
+        }
+        for(var q:c.plots){
+            var t=r.towns.get(q.town);
+            entry(q.trade==null?"Участок":q.trade.label,t==null?"Земля":t.name,()->{
+                String stock=q.trade==null?"Выберите постройку":q.trade.input.label+" ×"+q.get(q.trade.input)
+                    +(q.trade.output==null?"":" · "+q.trade.output.label+" ×"+q.get(q.trade.output));
+                page(t==null?"Участок":t.name,stock,"XYZ "+q.x+", "+q.y+", "+q.z,
+                    !q.worker.isEmpty()?"Работник на месте":town==t&&t!=null&&t.estate.shifts&&q.trade!=null&&q.trade.output!=null?"В очереди управляющего":"Личное управление",
+                    "Разрешений · "+q.grants.size(),q.openDoors?"Свободный вход":"Частная земля");
+                action(18,"Выбрать",()->{c.select(q);message="Участок выбран";});
+                if(t!=null&&town==t){
+                    action(19,"Управлять",()->{c.select(q);TownWindow.open(p,TownWindow.Page.BUILD);});
+                    if(q.blueprint!=null)action(20,"Права",()->{c.select(q);route(1,-9,0);});
+                }
+            });
+        }
+    }
+    private boolean present(Resident person){
+        var mob=p.serverLevel().getEntity(UUID.fromString(person.id));
+        return mob!=null&&mob.isAlive()&&(!(mob instanceof net.minecraft.world.entity.Mob active)||active.getTarget()==null)
+            &&(!net.neoforged.fml.ModList.get().isLoaded("millenaire")||VillageDuties.free(mob));
+    }
+    private void officers(){
+        var town=r.towns.get(c.founded);
+        boolean here=town!=null&&MarketCommands.here(p,r)&&town.distance(p.getBlockX(),p.getBlockZ())<=100;
+        if(town!=null)for(var person:town.visitors){
+            if(!Stewardship.eligible(person)||here&&!present(person))continue;
+            var e=town.estate;boolean selected=e.steward.equals(person.id);
+            entry(person.name,selected?"Назначен":"Житель",()->{
+                page(town.name,person.name+" · "+person.surname+". Следит за полями и может вести смены без наёмного мастера.",
+                    "Из казны · 1 за рабочий день","Смена · 1 из вашего кошелька","Новый управляющий начнёт без поручений","Разрешения игрокам выдаются отдельно");
+                if(!selected)action(18,"Назначить",()->{
+                    require(!here||present(person),"Житель сейчас недоступен.");
+                    e.appoint(r,c,person.id);route(1,-4,2);message="Назначен "+person.name;
+                });
+                action(19,"Назад",()->route(1,-4,2));
+            });
+        }
+        entry("К совету","Владения",()->{
+            page("Выбор управляющего","Кандидаты — свободные взрослые жители вашей деревни. Для обновления списка посетите поселение.",
+                "Дети и наёмники не участвуют","","","При потере управляющего смены отключатся");
+            action(18,"Назад",()->route(1,-4,2));
+        });
+    }
+    private void statements(){
+        var town=r.towns.get(c.founded);
+        if(town!=null)for(var d:town.estate.history)entry("День "+d.date(),d.treasury()+" серебра",()->{
+            page("Казна · "+d.treasury(),"Налоги +"+d.tax()+" · покупки −"+d.purchases()+" · жалованье −"+d.wages(),
+                "Урожай · "+d.harvest(),"Хлеб +"+d.bread()+" · выдано "+d.served()+"/"+d.need(),"Смен · "+d.shifts()+" · сбыт +"+d.sales(),"Сбыт оплачивается казной деревни");
+            action(18,"К совету",()->route(1,-4,1));
+        });
+        entry("Сводка","Совет",()->{
+            page("Ведомости","Отчёт появится после суточного сбора.","","","","Хранятся последние 28 записей");
+            action(18,"Назад",()->route(1,-4,3));
+        });
+    }
+    private void grants(){
+        var lot=c.active(c.founded);
+        if(lot!=null&&lot.blueprint!=null){
+            Map<String,String> names=new LinkedHashMap<>();
+            for(var other:p.server.getPlayerList().getPlayers())if(other!=p)names.put(other.getStringUUID(),other.getScoreboardName());
+            for(String key:lot.grants.keySet())names.putIfAbsent(key,lot.granteeNames.getOrDefault(key,key.substring(0,Math.min(8,key.length()))));
+            names.forEach((key,name)->{
+                var current=lot.grants.get(key);
+                String[] titles={"Гость","Жилец","Управляющий"};
+                entry(name,current==null?"Нет прав":titles[current.ordinal()],()->{
+                    page("Права на участок","Гость открывает двери. Жилец может спать. Управляющий получает доступ к складу и стройке.",
+                        "X "+lot.x+" · Z "+lot.z,"Действуют только здесь","Снять права можно и после выхода игрока","Кнопка роли меняет доступ");
+                    if(current!=null)action(18,"Отозвать",()->{
+                        require(c.active(Domain.seat(r,c).id)==lot,"Участок сменился.");
+                        lot.grants.remove(key);lot.granteeNames.remove(key);message="Права отозваны";
+                    });
+                    else if(p.server.getPlayerList().getPlayerByName(name)!=null)for(var role:Domain.Role.values()){
+                        action(18+role.ordinal(),titles[role.ordinal()],()->{
+                            var other=p.server.getPlayerList().getPlayerByName(name);
+                            require(c.active(Domain.seat(r,c).id)==lot&&other!=null&&other!=p&&key.equals(other.getStringUUID()),"Проверьте участок и игрока.");
+                            lot.grants.put(key,role);lot.granteeNames.put(key,name);message="Доступ выдан";
+                        });
+                    }
+                });
+            });
+        }
+        entry("Мои владения","Назад",()->{
+            page("Права доступа","Выберите игрока в мире или отзовите ранее выданные права. Чтобы изменить роль, сначала отзовите прежнюю.",
+                "Доступ касается одной постройки","","","Нужно готовое здание");
+            action(18,"Назад",()->route(1,-4,0));
+        });
+    }
+    private void reputation(){
+        entry("Закон земель","Штрафы "+c.law.total(),()->{
+            page("Суд","В списке видны города, с которыми у вас уже были дела.","Штрафы "+c.law.total(),"","До освобождения "+c.law.seconds+" с","");
+            action(18,"В суд",()->CourtMenu.open(p,null,null));
+        });
+        var towns=new TreeSet<>(c.trust.keySet());towns.addAll(c.law.fines.keySet());
+        for(String key:towns){
+            var t=r.towns.get(key);if(t==null)continue;
+            entry(t.name,"Доверие "+c.trust.getOrDefault(key,0),()->page("Отношения",t.name+" · "+t.ruler,
+                "Доверие "+c.trust.getOrDefault(key,0),"Фракция "+c.standing.getOrDefault(t.ruler,0),"Штраф "+c.law.debt(key),""));
+        }
+    }
+    static void resume(ServerPlayer p){
+        var last=bookmarks.get(p);
+        open(p);
+        if(last!=null&&p.containerMenu instanceof BookMenu menu){
+            menu.restore(last);menu.draw();menu.sendAllDataToRemote();
+        }
+    }
     private void draw(){
         if(book.expire(r,time(p)))Marches.ledger(p.server).setDirty();
-        data.clearContent();entries.clear();Arrays.fill(actions,null);
+        currentKey="";data.clearContent();entries.clear();Arrays.fill(actions,null);
         try{local=market();}catch(IllegalArgumentException ex){local=null;}
         String[] names={"Истории","Заказы","Община","Летопись"};
         for(int i=0;i<4;i++){
@@ -174,9 +489,14 @@ final class BookMenu extends ChestMenu {
         }
         switch(tab){
             case 0 -> stories();
-            case 1 -> {if(service==1)postOffice();else if(service==2)coaches();else if(service==3)council();else if(service==4)rings();else if(service==5)lair();else if(service==6)bestiary();else if(service==7)moon();else if(service==8)legends();else if(service==9)councilMagic();else if(service>=10)sanctum(service-10);else if(banking)accounts();else board();}
+            case 1 -> {if(service==-1)contents();else if(service==-2)chart();else if(service==-3)reputation();else if(service==-4)estates();else if(service==-5)tales();else if(service==-6)craft();else if(service==-7)cellar();else if(service==-8)officers();else if(service==-9)grants();else if(service==-10)statements();else if(service==1)postOffice();else if(service==2)coaches();else if(service==3)council();else if(service==4)rings();else if(service==5)lair();else if(service==6)bestiary();else if(service==7)moon();else if(service==8)legends();else if(service==9)councilMagic();else if(service>=10)sanctum(service-10);else if(banking)accounts();else board();}
             case 2 -> projects();
             case 3 -> archive();
+        }
+        if(restoreTitle!=null){
+            if(index>=entries.size()||!entries.get(index).title.equals(restoreTitle))
+                for(int i=0;i<entries.size();i++)if(entries.get(i).title.equals(restoreTitle)){index=i;break;}
+            restoreTitle=null;
         }
         index=Math.clamp(index,0,entries.size()-1);
         int start=index/7*7;
@@ -192,6 +512,19 @@ final class BookMenu extends ChestMenu {
         field(33,(start/7+1)+"  /  "+((entries.size()+6)/7));
         entries.get(index).render.run();
         if(service==4&&tab==1)field(36,""+((index+1)*10000+c.rings.corruption*10+(index<3?c.rings.page(Rings.Legend.values()[index]).scraps:3)));
+        var here=new Mark(tab,service,index,entries.get(index).title);
+        boolean safe=inn==null&&!banking&&service!=1&&service!=2;
+        if(safe&&service!=-2)bookmarks.put(p,service==-1&&back!=null?back:here);
+        action(39,"Оглавление",()->{
+            if(service!=-1&&service!=-2)back=safe?here:null;
+            pointKey="";route(1,-1,0);
+        });
+        if(service!=-2)action(41,"Карта",()->{
+            if(service!=-1)back=safe?here:null;
+            pointKey=currentKey;route(1,-2,0);
+        });
+        if(back!=null)action(42,"К записи",()->{restore(back);back=null;});
+        if(service<0)field(43,switch(service){case -1->"Книга героя";case -2->"Карта пути";case -3->"Репутация";case -5->"Приключения";case -6->"Ремёсла";case -7->"Погреб";case -8->"Управляющий";case -9->"Разрешения";case -10->"Ведомости";default->"Имущество";});
         field(34,message);
     }
     private void stories(){
@@ -536,6 +869,206 @@ final class BookMenu extends ChestMenu {
             });
         }
     }
+    private BlockPos station(Craft.School school){
+        require(Adventure.eligible(p),"Нужно выживание в Средиземье.");
+        var l=p.serverLevel();var center=p.blockPosition();
+        for(var at:BlockPos.withinManhattan(center,4,3,4)){
+            if(center.distSqr(at)>16||!l.hasChunkAt(at))continue;
+            String block=Wards.type(l,at);
+            if(block.equals(school.block)||school==Craft.School.LEATHER&&block.equals("minecraft:water_cauldron"))
+                return at.immutable();
+        }
+        throw new IllegalArgumentException("Встаньте у блока · "+school.label);
+    }
+    private void startCraft(Craft.Recipe recipe){
+        BlockPos b=station(recipe.school);
+        var batch=c.craft.plan(recipe,b.getX(),b.getY(),b.getZ(),time(p));
+        require(Marches.item(recipe.product.item())!=Items.AIR,"Изделие недоступно.");
+        for(var part:recipe.materials){
+            var item=Marches.item(part.item());
+            require(item!=Items.AIR&&MarketCommands.count(p,item)>=part.count(),"Нужно · "+part.name()+" ×"+part.count());
+        }
+        for(var part:recipe.materials)MarketCommands.remove(p,Marches.item(part.item()),part.count());
+        c.craft.queue.add(batch);index=0;
+        message="В работе · "+recipe.title;
+    }
+    private void collectCraft(Craft.Lot batch,boolean sell){
+        var recipe=batch.recipe();var out=recipe.product;var journal=c.craft;
+        require(Adventure.eligible(p),"Нужно выживание в Средиземье.");
+        var origin=new BlockPos(batch.x(),batch.y(),batch.z());
+        if(origin.distSqr(p.blockPosition())>16)station(recipe.school);
+        if(sell){
+            var town=r.nearest(p.getBlockX(),p.getBlockZ());
+            require(town.distance(p.getBlockX(),p.getBlockZ())<=180,"Нужна городская мастерская.");
+            int pay=journal.sell(batch,time(p),town,c);
+            message="На склад · +"+pay+" серебра";
+        }else{
+            var item=Marches.item(out.item());
+            require(item!=Items.AIR&&p.getInventory().getFreeSlot()>=0,"Освободите ячейку инвентаря.");
+            journal.collect(batch,time(p));Vintage.product(p,batch);
+            message=Craft.quality[batch.grade()]+" · "+out.name()+" ×"+batch.amount();
+        }
+        HeroProgress.award(p,6+recipe.rank*4+batch.grade()*2);
+        index=0;
+    }
+    private void cellar(){
+        var cellar=c.craft.cellar;
+        long now=time(p);
+        for(var batch:cellar.batches){
+            var d=batch.drink();
+            entry(d.label,batch.grade(now)<0?"Брожение":"Выдержка",()->{
+                int grade=batch.grade(now);
+                long next=batch.next(now);
+                page(grade<0?"Брожение":Craft.quality[grade],d.benefit+" · Хмель +"+d.strength+" · "+batch.amount()+" бутылки",
+                    next==0?"Пиковая выдержка":(grade<0?"Розлив":"Выдержка")+" через "+((next-now+19)/20)+" с",
+                    "Бочка · "+batch.x()+" "+batch.y()+" "+batch.z(),"Стеклянные бутылки ×"+batch.amount(),"Можно дождаться лучшего качества");
+                action(18,"Разлить",()->{
+                    require(Adventure.eligible(p),"Нужно выживание.");
+                    var at=new BlockPos(batch.x(),batch.y(),batch.z());
+                    require(p.serverLevel().getBlockState(at).is(net.minecraft.world.level.block.Blocks.BARREL),"Верните бочку на место.");
+                    require(at.distSqr(p.blockPosition())<=16,"Вернитесь к месту закладки.");
+                    require(p.getInventory().getFreeSlot()>=0,"Нужна свободная ячейка.");
+                    require(MarketCommands.count(p,Items.GLASS_BOTTLE)>=batch.amount(),"Не хватает пустых бутылок.");
+                    int result=cellar.finish(batch,time(p));
+                    MarketCommands.remove(p,Items.GLASS_BOTTLE,batch.amount());
+                    p.getInventory().add(Vintage.bottle(batch,result));
+                    HeroProgress.award(p,10+result*4);message="Разлито · "+Craft.quality[result];index=0;
+                });
+                action(20,"Обновить",()->{});
+            });
+        }
+        entry("Погреб","Бочек "+cellar.batches.size()+"/3",()->{
+            page("Пивовар · "+Craft.ranks[cellar.rank()],"Брожение сменяется выдержкой. Чем дольше ждёте, тем выше качество. При сильном опьянении новые напитки не дают преимуществ.",
+                cellar.state(now)+" · "+cellar.level(now)+"/100","Партий "+cellar.bottled+" · "+(cellar.style.isEmpty()?"Ранги 2 и 6":cellar.style),
+                "Дегустатор · +1 качество","Бочар · +1 бутылка");
+            if(cellar.rank()==2){
+                action(18,"Дегустатор",()->cellar.choose("Дегустатор"));
+                action(19,"Бочар",()->cellar.choose("Бочар"));
+            }
+            action(20,"Ремёсла",()->route(1,-6,0));
+        });
+        for(var d:Cellar.Drink.values())entry(d.label,Craft.ranks[d.rank],()->{
+            String requirements=String.join(" · ",d.ingredients.stream().map(v->v.name()+" ×"+v.count()).toList());
+            page(d.benefit+" · Хмель +"+d.strength,requirements,"Бочка · "+d.seconds+" с","Выдержка до "+4*d.seconds+" с",
+                "Розлив · "+(cellar.style.equals("Бочар")?4:3)+" бутылки", "Нужен ранг · "+Craft.ranks[d.rank]);
+            if(cellar.rank()>=d.rank)action(18,"Заложить",()->{
+                require(Adventure.eligible(p),"Нужно выживание.");
+                var level=p.serverLevel();BlockPos pos=null;
+                for(var b:BlockPos.withinManhattan(p.blockPosition(),4,3,4)){
+                    if(p.blockPosition().distSqr(b)>16||!level.hasChunkAt(b)||!level.getBlockState(b).is(net.minecraft.world.level.block.Blocks.BARREL))continue;
+                    if(cellar.batches.stream().noneMatch(a->a.x()==b.getX()&&a.y()==b.getY()&&a.z()==b.getZ())){pos=b.immutable();break;}
+                }
+                require(pos!=null,"Нужна свободная бочка в четырёх блоках.");
+                var batch=cellar.plan(d,pos.getX(),pos.getY(),pos.getZ(),time(p));
+                for(var v:d.ingredients)require(MarketCommands.count(p,Marches.item(v.item()))>=v.count(),"Нужно · "+v.name()+" ×"+v.count());
+                for(var v:d.ingredients)MarketCommands.remove(p,Marches.item(v.item()),v.count());
+                cellar.batches.add(batch);index=cellar.batches.size()-1;message="Брожение началось";
+            });
+        });
+    }
+    private void craft(){
+        var j=c.craft;
+        if(!j.queue.isEmpty()){
+            var batch=j.queue.getFirst();var k=batch.recipe();
+            entry("Мастерская",j.queue.size()+" / 3",()->{
+                long remaining=Math.max(0,(batch.ready()-time(p)+19)/20);
+                var town=r.nearest(p.getBlockX(),p.getBlockZ());
+                int price=town.distance(p.getBlockX(),p.getBlockZ())<=180?j.price(batch,town):0;
+                String list=String.join("  ·  ",j.queue.stream().map(b->b.recipe().title).toList());
+                page(k.title,list,remaining==0?"Готово · "+k.product.name()+" ×"+batch.amount():"До выдачи · "+remaining+" с",
+                    k.school.label+" · "+batch.x()+" "+batch.y()+" "+batch.z(),
+                    price>0?town.name+" · "+price+" серебра":"Выдача у станка или точки заказа",
+                    "Выполнено · "+j.made(k.school)+"  ·  "+Craft.ranks[j.rank(k.school)]);
+                action(18,"Забрать",()->collectCraft(batch,false));
+                if(price>0)action(19,"На склад",()->collectCraft(batch,true));
+                action(20,"Обновить",()->index=0);
+            });
+        }
+        for(var k:Craft.Recipe.values()){
+            var school=k.school;int level=j.rank(school);
+            entry(k.title,level<k.rank?Craft.ranks[k.rank]:school.job.title,()->{
+                String materials=String.join("  ·  ",k.materials.stream().map(v->v.name()+" ×"+v.count()+
+                    " ("+MarketCommands.count(p,Marches.item(v.item()))+")").toList());
+                page(school.job.title+" · "+Craft.ranks[level],materials,
+                    school.label+" · "+j.seconds(k)+" с",k.product.name()+" ×"+(k.product.count()+(j.grade(school)==2&&k.product.count()>1?1:0))+" · "+Craft.quality[j.grade(school)],
+                    "Партий · "+j.made(school)+(level==2?"":" / "+(level==0?3:8)),
+                    level<k.rank?"Требуется · "+Craft.ranks[k.rank]:"Материалы списываются сразу");
+                if(level>=k.rank)action(18,"Изготовить",()->startCraft(k));
+                if(!j.queue.isEmpty())action(19,"Очередь",()->index=0);
+                action(20,"Школа",()->index=(j.queue.isEmpty()?0:1)+Craft.Recipe.values().length+1+school.ordinal());
+            });
+        }
+        entry("Погреб","Пивовар",()->{
+            page("Пивовар","Выдерживайте напитки в бочках.","Шесть рецептов","Три места","Розлив в стекло","Понадобится бочка");
+            action(18,"Погреб",()->route(1,-7,0));
+        });
+        for(var school:Craft.School.values())entry("Школа · "+school.job.title,j.style(school),()->{
+            page(school.job.title+" · "+Craft.ranks[j.rank(school)],"Выбор мастера действует на будущие заказы. Для смены завершите работу.",
+                "Артель · 60% исходного времени","Золотые руки · высшее качество",
+                "Прочность до +30% · партии от 2 шт. +1",j.rank(school)==2?j.style(school):"До мастера · "+(8-j.made(school)));
+            if(j.rank(school)==2){
+                action(18,"Артель",()->j.choose(school,"Артель"));
+                action(19,"Золотые руки",()->j.choose(school,"Золотые руки"));
+            }
+        });
+    }
+    private void tales(){
+        var log=c.tales;
+        long now=time(p);
+        if(log.expire(now))Marches.ledger(p.server).setDirty();
+        var town=r.nearest(p.getBlockX(),p.getBlockZ());
+        if(log.active!=null){
+            var a=log.active;var k=a.kind();var home=r.towns.get(a.home());
+            entry(k.title,"В пути",()->{
+                var target=home==null?null:Tales.goal(r,a,log.step);
+                boolean done=log.step>=k.count;
+                String place=home==null?"Поселение исчезло":home.name;
+                String step=done?"Вернитесь · "+place:k.good!=null?place+" · "+k.good.label+" × "+k.count:
+                    k==Tales.Kind.LETTER&&target!=null?r.towns.get(a.other()).name:
+                    k.patrol()?"Дозор "+(log.step+1)+" / "+k.count+(k==Tales.Kind.NIGHT?" · ночью":""):"В пути · "+place;
+                page("Приключение · "+((log.until-now+1199)/1200)+" мин",k.text,step,
+                    target==null?"Ищите на дорогах и в диких землях":target.label(),
+                    a.silver()+" серебра · "+xp(a.baseXp()),"Дар городу удваивает доверие");
+                if(home!=null&&(done||k.good!=null)){
+                    action(18,"Получить",()->settleTale(a,home,false));
+                    action(19,"Пожертвовать",()->settleTale(a,home,true));
+                }else if(target!=null)action(18,log.tracking?"Скрыть путь":"Показать путь",()->{log.verify(a);log.tracking=!log.tracking;});
+                action(20,"Отказаться",()->{log.abandon(a);index=0;message="Поручение возвращено.";});
+            });
+        }else{
+            for(var a:Tales.offers(r,town,log,now)){
+                var k=a.kind();
+                entry(k.title,a.silver()+" серебра",()->{
+                    var target=Tales.goal(r,a,0);
+                    String detail=k.good!=null?k.good.label+" × "+k.count+" · запас "+town.get(k.good):
+                        k==Tales.Kind.LETTER?"В путь · "+r.towns.get(a.other()).name:
+                        k.patrol()?"Постов · "+k.count:"Вольный поиск";
+                    page(town.name,k.text,detail,target==null?"Подойдите к городу за поручением":target.label(),
+                        a.silver()+" серебра · "+xp(a.baseXp()),"Принять в 180 блоках от центра");
+                    action(18,"Принять",()->{
+                        require(Adventure.eligible(p)&&town.distance(p.getBlockX(),p.getBlockZ())<=180,"Подойдите к центру · X "+town.x+" Z "+town.z);
+                        log.accept(a,r,town,time(p));index=0;message="Записано в Алую книгу";
+                    });
+                });
+            }
+        }
+        entry("Дела странника","Итоги · "+log.wins,()->page("Летопись",log.history.isEmpty()?"Здесь останется память о ваших решениях.":log.history.getFirst(),
+            "Завершено "+log.wins+" · Даров "+log.gifts,"Просрочено "+log.expired,
+            town.name+" · "+log.service.getOrDefault(town.id,0)+" дел","После трёх дел ищите сигнальные огни"));
+        for(int i=1;i<log.history.size();i++){
+            String line=log.history.get(i);
+            entry("Запись "+(log.history.size()-i),"Прошлое",()->page("Память дорог",line,"","","",""));
+        }
+    }
+    private void settleTale(Tales.Offer a,Town home,boolean gift){
+        require(Adventure.eligible(p)&&home.distance(p.getBlockX(),p.getBlockZ())<=180,"Вернитесь в "+home.name);
+        var k=a.kind();
+        if(k.good!=null)require(MarketCommands.count(p,Marches.item(k.good.item))>=k.count,"Нужно "+k.count+" · "+k.good.label);
+        c.tales.finish(c,home,a,time(p),gift);
+        if(k.good!=null)take(k.good,k.count);
+        reward(a.baseXp());index=0;
+        message=gift?"Серебро передано городу":"Получено "+a.silver()+" серебра";
+    }
     private void bestiary(){
         for(int i=0;i<Bell.LEGENDS.size();i++){
             int n=i;
@@ -548,6 +1081,15 @@ final class BookMenu extends ChestMenu {
                 if(n==7)action(18,"Ритуал",()->{service=7;index=0;});
                 if(n==0)action(18,"К логову",()->{service=5;index=0;});
                 if(c.bell.paid&&Keeper.inside(p))action(19,"Отголосок",()->Echo.begin(p,n));
+            });
+        }
+        for(var animal:Wild.pages){
+            var seen=c.wild.entries.get(animal.id());
+            entry(animal.name(),seen==null?animal.region():"Встречен · "+seen.kills,()->{
+                field(37,"0");
+                page(animal.id().equals("rohan_horse")?"Табун · Лошадь":animal.type()+"  ·  "+animal.health()+" HP",animal.tale(),animal.region(),animal.tip(),
+                    seen==null?"Вид ещё не встречен":"Последний след   X "+seen.x+"   Z "+seen.z,
+                    "Встречено видов "+c.wild.count()+"/"+Wild.pages.size()+"   ·   Побед "+(seen==null?0:seen.kills));
             });
         }
     }
@@ -625,13 +1167,14 @@ final class BookMenu extends ChestMenu {
                     "Переживите три перезвона","Звон усиливается вместе с трещинами","Победите хранителя","Выход ведёт на склон");
             }else{
                 page("Архив под сводом","На полях книги остались имена дозорных. Снимите копию у северной печати, чтобы рассказать об их последней смене.",
-                    "Северная печать","X 24496   Y 19   Z -538",h.witnessed?"105 серебра и 140 опыта":"25 серебра и 40 опыта","Один раз для каждого героя");
+                    "Северная печать","X 24496   Y 19   Z -538",(h.witnessed?EncounterBalance.of(0).silver():25)+" серебра · "+xp(h.witnessed?EncounterBalance.of(0).experience():40),"Один раз для каждого героя");
                 action(18,"Записать",()->{Keeper.at(p,BellVault.altar(1));v.claim(c);reward(h.witnessed?EncounterBalance.of(0).experience():40);});
             }
         });
-        entry("Бестиарий","10 преданий",()->{
+        entry("Бестиарий","10 преданий · 17 видов",()->{
             page("Хранители земель","Выберите хранителя и откройте ритуал. Книга покажет порог святилища и нужные дары.","От Арнора до Изенгарда","/marches bestiary","","");
             action(18,"Открыть",()->{service=6;index=0;});
+            action(19,"Дикая природа",()->{service=6;index=Bell.LEGENDS.size();});
         });
         entry("Песнь дозорных","Предание",()->page("Книга у подножия","Когда на холме погас последний огонь, каменный звонарь продолжил отсчитывать часы. С тех пор под землёй не наступает утро.",
             "Последняя смена","Арнор   ·   холмы к востоку от Бри","К западу от северной звезды","Сначала найдите межевой камень"));
@@ -1068,6 +1611,12 @@ final class BookMenu extends ChestMenu {
     }
     @Override public boolean stillValid(Player player){return player==p&&p.isAlive()&&!p.isSpectator()&&c.law.seconds==0;}
     @Override public void broadcastChanges(){
+        if(p!=null&&p.tickCount%20==0&&tab==1&&service==-7&&index<c.craft.cellar.batches.size())draw();
+        if(p!=null&&p.tickCount%20==0&&tab==1&&service==-6&&index==0&&!c.craft.queue.isEmpty()){
+            var lot=c.craft.queue.getFirst();
+            long seconds=Math.max(0,(lot.ready()-time(p)+19)/20);
+            field(28,seconds==0?"Готово · "+lot.recipe().product.name()+" ×"+lot.amount():"До выдачи · "+seconds+" с");
+        }
         if(p!=null&&p.tickCount%20==0&&tab==0&&index==(inn==null?0:rooms().size())){
             var j=book.of(c);
             if(j!=null&&j.active())field(35,clock(j.deadline-time(p)));

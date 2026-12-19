@@ -619,6 +619,27 @@ public final class EconomyTest {
         check(restored.citizen("lord").active(town.id).trade==Trade.INN,"selection persisted");
         r.hour+=24;Domain.levy(r);
         check(town.lastLevy==9,"three enterprises");
+        var council=JSON.fromJson(JSON.toJson(r),Realm.class);
+        var owner=council.citizen("lord");var village=Domain.seat(council,owner);
+        check(village.councilPolicy==0&&village.lastCouncilSpend==0,"manual by default");
+        denied(()->Domain.govern(council,owner,"policy",4));
+        denied(()->Domain.govern(council,council.citizen("outsider"),"policy",1));
+        Domain.govern(council,owner,"tax",0);
+        Domain.govern(council,owner,"policy",3);
+        village.treasury=89;village.publicGrain=0;
+        council.hour+=24;Domain.levy(council);
+        check(village.treasury==89&&village.lastCouncilSpend==0,"council reserve");
+        village.treasury=150;
+        council.hour+=24;Domain.levy(council);Domain.levy(council);
+        check(village.treasury==120&&village.publicGrain==3&&village.lastCouncilSpend==30,"food priority once");
+        village.publicGrain=6;
+        int watch=village.guards;
+        council.hour+=24;Domain.levy(council);
+        check(village.treasury==60&&village.guards==watch+1&&village.lastCouncilSpend==60,"guard priority");
+        var resumed=JSON.fromJson(JSON.toJson(council),Realm.class);Domain.levy(resumed);
+        var seat=Domain.seat(resumed,resumed.citizen("lord"));
+        check(seat.treasury==60&&seat.councilPolicy==3&&seat.guards==watch+1,"daily policy survives reload");
+        System.out.println("PASS settlement policy, priority, reserve, authority and reload");
         Contract order=new Contract();
         order.town=town.id;order.terms=Terms.PURCHASE;order.good=Good.GRAIN;
         order.price=1;order.quantity=1;order.period=24;order.ends=96;
@@ -671,7 +692,385 @@ public final class EconomyTest {
         h.equip(null);check(h.trust(c,town,2)==2,"title removed");
         System.out.println("PASS eight backgrounds, promises, twelve deeds, six titles and legacy saves");
     }
+    static void steelTempo(){
+        var s=new Tempo();
+        check(!s.begin(1,4)&&s.energy==100,"reject unknown footwork");
+        check(s.begin(10,0)&&s.parry==17&&s.energy==82,"parry window");
+        check(!s.begin(27,1)&&s.energy==82,"shared cooldown");
+        check(s.begin(28,2)&&s.dodge==33&&s.energy==56,"dodge");
+        check(s.defend(34,20)&&!s.defend(40,36)&&s.broken==76,"guard break at zero");
+        for(int t=41;t<76;t++)s.tick(t,false,false);
+        check(s.energy==0&&!s.begin(75,1),"broken guard");
+        for(int t=76;t<200;t++)s.tick(t,false,false);
+        check(s.energy==100,"full recovery");
+        for(int n=0;n<10;n++){
+            for(int move=0;move<3;move++){
+                int id=n*3+move;
+                check("PHA".indexOf(Tempo.form(id))>=0,"valid defense");
+                check(Tempo.pressure(id,3)==Tempo.pressure(id,1)+6,"phase pressure");
+            }
+            check((Tempo.COST[n]>=30)==EncounterBalance.of(n).late(),"late guardian pressure");
+        }
+        var schools=new java.util.HashSet<Integer>();
+        for(String oath:new String[]{"gondor","rohan","dale","mordor","east"})schools.add(Tempo.culture(oath,"Человек"));
+        for(String race:new String[]{"Эльф","Гном","Хоббит"})schools.add(Tempo.culture("",race));
+        check(schools.size()==8,"eight fighting schools");
+        for(int cycle=0;cycle<5;cycle++){
+            var fighter=new Tempo();
+            int blocks=0,breaks=0;
+            for(int t=0;t<3600;t++){
+                fighter.tick(t,t%120<36,false);
+                if(t%20==0)fighter.spend(t,9+cycle);
+                if(t%60==15){if(fighter.defend(t,20))blocks++;else breaks++;}
+                check(fighter.energy>=0&&fighter.energy<=100,"endurance bounds");
+            }
+            check(breaks>0&&blocks>0,"attrition and recovery");
+        }
+        System.out.println("PASS Steel: stamina, guard, 8 schools, 30 attacks, 18000 ticks");
+    }
+    static void civicDay(){
+        var rotation=java.util.EnumSet.noneOf(CivicDay.Gathering.class);
+        for(int day=0;day<4;day++){
+            var scene=CivicDay.gathering("aldburg",day*24,false);
+            if(scene!=CivicDay.gathering("aldburg",day*24+23,false)
+                    ||scene==CivicDay.gathering("aldburg",day*24,true))throw new AssertionError("calendar");
+            rotation.add(scene);
+        }
+        if(rotation.size()!=4)throw new AssertionError("gatherings");
+        var town=new Town("harbour","Гавань","gondor",0,0,true);
+        var a=new Resident("a","А","smith",0);
+        var b=new Resident("b","Б","child",1);
+        b.parent=a.id;b.apprenticeship="smith";a.trait=Society.Trait.WARM;b.trait=Society.Trait.CURIOUS;
+        var clear=RoadCycle.Sky.CLEAR;
+        var seen=new java.util.HashSet<String>();
+        for(var region:"gondor rohan dwarves elven shire bree snow east harad mordor jungle".split(" ")){
+            town.culture=region;
+            var rule=CivicDay.custom(region);
+            seen.add(rule.meeting());
+            check(CivicDay.plan(town,b,null,11,clear,false,true)==CivicDay.Act.LEARN,"apprentice");
+            check(CivicDay.plan(town,b,null,16,clear,false,true)==CivicDay.Act.PLAY,"childhood");
+            check(CivicDay.plan(town,b,null,18,clear,false,true)==CivicDay.Act.FAMILY,"parents");
+            check(CivicDay.plan(town,a,Profession.SMITH,23,clear,false,true)==CivicDay.Act.SLEEP,"sleep");
+            check(CivicDay.plan(town,a,Profession.SMITH,9,RoadCycle.Sky.BLIZZARD,false,false)==CivicDay.Act.SHELTER,"snow");
+            check(CivicDay.plan(town,a,Profession.SMITH,9,RoadCycle.Sky.DUST,false,false)==CivicDay.Act.SHELTER,"dust");
+            check(CivicDay.plan(town,a,Profession.SMITH,9,clear,true,false)==CivicDay.Act.REFUGE,"alarm");
+        }
+        check(seen.size()==11,"distinct traditions");
+        town.add(Good.BREAD,10);int before=town.get(Good.BREAD);
+        check(CivicDay.buyBread(town,a,8)&&!CivicDay.buyBread(town,a,9)
+                &&town.get(Good.BREAD)==before-1,"daily market limit");
+        check(CivicDay.converse(a,b,12,true)&&!CivicDay.converse(a,b,13,false),"one social gain per period");
+        check(Society.affinity(a,b)==Society.affinity(b,a),"mutual bond");
+        check(CivicDay.converse(a,b,18,false),"evening");
+        var restored=JSON.fromJson(JSON.toJson(a),Resident.class);
+        check(restored.lastCompanion.equals(b.id)&&!CivicDay.converse(restored,b,19,true),"social persistence");
+        var old=JSON.fromJson("{\"id\":\"old\"}",Resident.class);
+        check(old.lastVisitSlot==-1&&old.lastCompanion.isEmpty(),"old citizens");
+        System.out.println("PASS 11 regional routines, family, weather, alarm, social save");
+    }
+    static void runes(){
+        var a=JSON.fromJson("{\"chosen\":\"blade.1\"}",Careers.Record.class);
+        var labels=new java.util.HashSet<String>();
+        var pairs=new java.util.HashSet<Integer>();
+        long tick=100;
+        for(var s:Careers.specs){
+            a.chosen=s.key();
+            for(int n=0;n<15;n++){
+                var r=Inscriptions.at(s.key(),n);
+                check(labels.add(r.name())&&pairs.add(r.trigger()*32+r.action()),"unique inscription");
+                a.talents.put(a.chosen,1<<n);
+                int event=1<<r.trigger();
+                check(Inscriptions.pick(a,~event,tick)==-1,"wrong condition");
+                check(Inscriptions.pick(a,event,tick)==n,"own trigger");
+                check(Inscriptions.pick(a,event,tick+239)==-1,"personal cooldown");
+                check(Inscriptions.pick(a,event,tick+240)==n,"ready again");
+                tick+=500;
+            }
+        }
+        check(labels.size()==960&&pairs.size()==960,"all inscriptions");
+        a.talents.put(a.chosen,32767);
+        int n=Inscriptions.pick(a,-1,tick);
+        check(n>=0&&Inscriptions.pick(a,-1,tick+39)==-1,"global lock");
+        int next=Inscriptions.pick(a,-1,tick+40);
+        check(next>=0&&next!=n,"rotation");
+        check(JSON.fromJson(JSON.toJson(a),Careers.Record.class).runeReady[next]==tick+280,"saved cooldown");
+        System.out.println("PASS 960 names, 960 trigger/action pairs, locks, selection and persistence");
+    }
+    static void mastery(){
+        var a=JSON.fromJson("{\"chosen\":\"blade.1\",\"practice\":{\"blade.1\":160}}",Careers.Record.class);
+        check(a.mask()==0&&Mastery.free(a.xp(),0)==15,"retroactive mastery");
+        check(!Mastery.buy(a,-1)&&!Mastery.buy(a,960)&&!Mastery.buy(a,1),"range and chain");
+        var layouts=new java.util.HashSet<java.util.Set<Mastery.Perk>>();
+        var used=new java.util.HashSet<Mastery.Perk>();
+        for(int i=0;i<64;i++){
+            var s=Careers.specs.get(i);
+            var list=Mastery.of(s.key());
+            used.addAll(list);
+            check(layouts.add(java.util.Set.copyOf(list)),"duplicate build "+s.key());
+            a.chosen=s.key();
+            a.practice.put(s.key(),0);
+            check(!Mastery.buy(a,((i+1)%64)*15),"inactive");
+            for(int n=0;n<15;n++){
+                int k=i*15+n;
+                if(n>0){
+                    check(!Mastery.buy(a,k),"no point");
+                    a.practice.put(a.chosen,Mastery.next(a.xp()));
+                }
+                check(Mastery.buy(a,k)&&a.trained(list.get(n))&&!Mastery.buy(a,k),"learn once "+k);
+            }
+            check(a.mask()==32767&&a.xp()==160,"full path");
+        }
+        var b=JSON.fromJson(JSON.toJson(a),Careers.Record.class);
+        check(b.talents.equals(a.talents)&&used.size()==Mastery.Perk.values().length,"talents reloaded");
+        System.out.println("PASS 960 purchases, 64 distinct paths, old mastery, prerequisites, invalid ids and reload");
+    }
+    static void careers(){
+        var c=JSON.fromJson("{\"hero\":{\"level\":34,\"xp\":71,\"skills\":39},\"race\":\"Гном\",\"coins\":488,\"lore\":[\"legacy\"]}",Citizen.class);
+        var all=new java.util.ArrayList<DestinyMap.Point>();
+        all.addAll(java.util.Arrays.asList(DestinyMap.NODES));
+        for(var row:java.util.List.of(DestinyMap.ROLES,DestinyMap.SPECS))for(var n:row){
+            for(var other:all)check(Math.hypot(n.x()-other.x(),n.y()-other.y())>n.r()+other.r(),"class overlap");
+            all.add(n);
+        }
+        check(all.size()==442,"complete tree");
+        for(int i=0;i<64;i++){
+            var r=Careers.specs.get(i).role();
+            check(Careers.roles.get(DestinyMap.PARENT[i])==r,"branch link");
+            var h=new Hero();int start=Careers.school(r)*9;
+            for(int n=0;n<9;n++){
+                check(Careers.affinity(h.paths,r)==n/3,"charge bonus");
+                check(h.paths.buy(h,start+n,true),"linked foundation");
+            }
+            check(Careers.affinity(h.paths,r)==3,"charge cap");
+        }
+        System.out.println("PASS unified tree, 442 nodes, 64 links, 6 foundations");
+        check(Careers.roles.size()==18&&Careers.specs.size()==64,"career count");
+        var keys=new java.util.HashSet<String>();
+        var names=new java.util.HashSet<String>();
+        var a=c.hero.career;
+        check(a.current()==null&&!a.choose("bad",0),"legacy hero");
+        long time=0;
+        for(var role:Careers.roles){
+            var traits=new java.util.HashSet<String>();
+            for(var s:Careers.specs)if(s.role()==role){
+                check(keys.add(s.key())&&names.add(s.name())&&traits.add(s.trait()+":"+s.gift()),"distinct paths "+s);
+                check(a.choose(s.key(),time)&&!a.choose("blade.1",time+1)&&a.charge==0,"selection");
+                for(int i=0;i<200;i++)a.gain(12);
+                check(a.charge==100&&a.xp()==160&&Careers.rank(a.xp())==4,"mastery");
+                time+=201;
+            }
+            check(traits.size()>=3,"subclasses");
+        }
+        var b=JSON.fromJson(JSON.toJson(c),Citizen.class);
+        check(b.hero.career.practice.size()==64&&b.hero.level==34&&b.hero.xp==71&&b.hero.skills==39&&b.coins==488&&b.lore.contains("legacy"),"career migration");
+        check(b.hero.career.choose("blade.1",time)&&b.hero.career.xp()==160,"restore");
+        System.out.println("PASS Paths of Heroes: 18 classes, 64 specializations, mastery and old saves");
+    }
+    static void wildlife(){
+        var hero=JSON.fromJson("{}",Citizen.class);
+        check(hero.wild.count()==0,"old hero");
+        for(var page:Wild.pages)hero.wild.record(page.id(),"land",42,1,2,true);
+        var journal=JSON.fromJson(JSON.toJson(hero),Citizen.class).wild;
+        check(journal.count()==20&&journal.entries.values().stream().allMatch(e->e.kills==1&&e.z==2),"field records");
+        String[] areas={"barrow_downs","misty_mountains","anduin_vale","dunland","ithilien","umbar","chetwood","dunland"};
+        for(int i=0;i<8;i++)for(int n=0;n<100;n++){
+            check(Wild.encounter(areas[i],i<4,false,false,n)==i,"habitat "+i);
+            check(Wild.size(i,n)>0&&Wild.size(i,n)<=(i==6?3:2),"group size");
+        }
+        check(Wild.encounter("barrow_downs",false,false,false,0)==-1,"day");
+        check(Wild.encounter("lebennin",true,false,false,3)==-1&&Wild.encounter("lebennin",true,false,true,3)==5,"shore");
+        check(Wild.encounter("rohan_woodlands",false,true,false,99)==7,"rain");
+        for(int i=0;i<3;i++){
+            String land=new String[]{"rohan","misty_mountains","anduin_vale"}[i];
+            check(Wild.encounter(land,false,false,false,0)==17+i&&Wild.size(17+i,0)==3,"pasture");
+        }
+        check(Wild.companion(2,"misty_mountains_foothills",90)==1&&Wild.companion(5,"umbar_hills",98)==4,"ambush");
+        check(Wild.pages.get(Wild.companion(3,"rohan_uruk_highlands",85)).id().equals("white_hand_vanguard"),"raiders");
+        System.out.println("PASS wildlife");
+    }
+    static void journey(){
+        var hero=new Hero();
+        int total=0,old=0;
+        for(int i=1;i<Hero.CAP;i++){
+            int cost=Hero.need(i);
+            old+=80+20*i;total+=cost;
+            check(cost>Hero.need(i-1)&&cost<=80+20*i,"xp curve");
+            check(hero.gain(cost-1)==0&&hero.gain(1)==1&&hero.level==i+1,"level threshold");
+            check(hero.skills==4+4*i&&hero.points==6+i,"points");
+            hero=JSON.fromJson(JSON.toJson(hero),Hero.class);
+        }
+        check(hero.gain(100)==0&&total<old,"level cap");
+        var legacy=new Hero();legacy.level=22;legacy.xp=519;
+        check(legacy.gain(1)==1&&legacy.xp==520-Hero.need(22),"preserve surplus");
+        int builds=0;
+        for(var spec:Careers.specs){
+            int best=0;
+            for(int action:new int[]{7,10,12,13,14}){
+                int base=Careers.income(spec,action,0,0,false);
+                int peak=Careers.income(spec,action,160,3,true);
+                check(base>=8&&base<=16&&peak>=base&&peak<=20,"charge limits");
+                best=Math.max(best,base);builds++;
+            }
+            check(best==16,"no preferred action "+spec.key());
+        }
+        var town=new Town("test","test","gondor",0,0,false);
+        var c=JSON.fromJson("{}",Citizen.class);int markets=0;
+        for(var g:Good.values())for(int n=1;n<=64;n++)for(int skill:new int[]{0,19,20,40,60})
+        for(int tax:new int[]{0,4})for(int fair:new int[]{0,2}){
+            town.tax=tax;town.fairUntil=fair;town.goods.put(g,n);c.skill=skill;
+            int price=town.retail(g,c,0),floor=town.resaleFloor(g,skill);
+            int deal=Math.max(floor,Check.price(price,25));
+            town.goods.put(g,n-1);
+            check(deal<=price&&deal>town.quote(g,Math.min(60,skill+1),false,0),"instant resale profit");
+            markets++;
+        }
+        for(var k:Tales.Kind.values())if(k.good!=null)for(int n=k.count;n<=64;n++){
+            town.goods.put(k.good,n);
+            var offer=Tales.terms(k,town,null,1,0,0);
+            int spent=0;
+            for(int i=0;i<k.count;i++){
+                spent+=town.quote(k.good,0,true,0);
+                town.add(k.good,-1);
+            }
+            check(offer.silver()-spent>=10,"entire shipment");
+        }
+        var journal=new Craft.Journal();
+        town.external=true;town.goods.clear();town.treasury=town.estate.marketReserve();
+        var lot=new Craft.Lot(Craft.Recipe.IRON,0,0,0,0,0);
+        check(journal.price(lot,town)==0,"protected treasury");
+        town.treasury+=10000;int scarce=journal.price(lot,town);
+        town.goods.put(Good.TOOLS,35);
+        check(scarce>journal.price(lot,town)&&journal.price(lot,town)>0,"craft demand");
+        for(int i=0;i<10;i++){
+            var boss=EncounterBalance.of(i);
+            check(boss.late()==(i==3||i==9)&&boss.experience()>boss.silver(),"encounter progression");
+        }
+        System.out.println("PASS Journey XP "+old+" -> "+total+" skill="+hero.skills+" actions="+builds+" markets="+markets);
+    }
+    static void tales(){
+        journey();
+        var r=fresh();var home=r.towns.values().iterator().next();
+        var c=JSON.fromJson("{}",Citizen.class);var log=c.tales;
+        var legacy=JSON.fromJson("{\"kind\":\"HUNT\",\"silver\":90}",Tales.Offer.class);
+        check(legacy.baseXp()==47,"old reward");
+        for(var kind:Tales.Kind.values()){
+            var offer0=Tales.terms(kind,home,home,0,0,0);
+            check(offer0.equals(JSON.fromJson(JSON.toJson(offer0),Tales.Offer.class)),"reward persistence");
+            if(kind.good==null)continue;
+            var shop=new Town("store","Market","gondor",0,0,false);
+            for(int stock:new int[]{0,9,10,35,60})for(int tax:new int[]{0,4}){
+                shop.goods.put(kind.good,stock);shop.tax=tax;
+                var terms=Tales.terms(kind,shop,null,0,0,0);
+                check(terms.silver()>=shop.quote(kind.good,0,true,0)*kind.count+10&&terms.baseXp()==35,"delivery margin");
+            }
+        }
+        System.out.println("PASS Long Journey 10 rewards, 30 market conditions and legacy XP");
+        var all=java.util.EnumSet.noneOf(Tales.Kind.class);
+        for(int day=0;day<12;day++){
+            var list=Tales.offers(r,home,log,day*48000L);
+            for(var a:list)all.add(a.kind());
+        }
+        var offer=Tales.offers(r,home,log,0).stream().filter(a->a.kind().patrol()).findFirst().orElseThrow();
+        log.accept(offer,r,home,0);log.advance(offer.kind(),1);
+        c=JSON.fromJson(JSON.toJson(c),Citizen.class);log=c.tales;
+        check(log.step==1&&log.active.equals(offer),"saved tale");
+        int wallet=c.coins;
+        try{log.finish(c,home,offer,2,false);throw new AssertionError("early claim");}catch(IllegalArgumentException expected){}
+        log.advance(offer.kind(),3);log.finish(c,home,offer,4,false);
+        try{log.finish(c,home,offer,5,false);throw new AssertionError("double claim");}catch(IllegalArgumentException expected){}
+        check(c.coins==wallet+offer.silver()&&!Tales.offers(r,home,log,6).contains(offer),"one payout");
+        var hunt=Tales.offers(r,home,log,6).stream().filter(a->a.kind()==Tales.Kind.HUNT).findFirst().orElseThrow();
+        log.accept(hunt,r,home,6);check(log.expire(log.until)&&log.expired==1,"expiry");
+        log.service.put(home.id,3);
+        var special=Tales.offers(r,home,log,100000).getFirst();
+        check(special.kind()==Tales.Kind.BEACON,"followup");
+        log.accept(special,r,home,100000);int treasury=home.treasury;
+        for(int i=0;i<3;i++)log.advance(special.kind(),100001);
+        log.finish(c,home,special,100010,true);
+        check(home.treasury==treasury+special.silver()&&log.gifts==1,"donation");
+        for(var kind:Tales.Kind.values()){
+            var testHero=JSON.fromJson("{}",Citizen.class);
+            var q=testHero.tales;
+            var task=new Tales.Offer(kind,home.id,home.id,0,1,kind.pay);
+            q.active=task;q.until=500;
+            int stock=kind.good==null?0:home.get(kind.good);
+            int start=testHero.coins;
+            q.advance(kind==Tales.Kind.HUNT?Tales.Kind.HERD:Tales.Kind.HUNT,50);
+            check(q.step==0,"unrelated event");
+            for(int n=0;n<kind.count;n++){
+                var goal=Tales.goal(r,task,n);
+                if(kind.patrol())check(goal.near(goal.x()+55,goal.z())&&!goal.near(goal.x()+56,goal.z()),"border");
+                if(kind.good==null)q.advance(kind,51);
+            }
+            q.finish(testHero,home,task,100,false);
+            check(testHero.coins==start+kind.pay&&q.wins==1,"pay "+kind);
+            if(kind.good!=null)check(home.get(kind.good)==stock+kind.count,"town stock");
+        }
+        check(all.contains(Tales.Kind.NIGHT)&&all.contains(Tales.Kind.PATROL)&&all.contains(Tales.Kind.AID)&&all.contains(Tales.Kind.HERD),"daily rotation");
+        System.out.println("PASS Tales, 10 outcomes, reload, reward, expiry, beacon and gift");
+    }
+    static void craft(){
+        var c=JSON.fromJson("{}",Citizen.class);var j=c.craft;
+        for(var school:Craft.School.values()){
+            var recipes=java.util.Arrays.stream(Craft.Recipe.values()).filter(k->k.school==school).toList();
+            check(recipes.size()==4,"recipe tiers");
+            try{j.plan(recipes.get(2),0,0,0,0);throw new AssertionError("rank");}catch(IllegalArgumentException expected){}
+            for(int i=0;i<9;i++){
+                var lot=j.plan(recipes.get(j.rank(school)),1,2,3,0);j.queue.add(lot);
+                j.collect(lot,lot.ready());
+            }
+            check(j.rank(school)==2,"master");
+            j.choose(school,"Артель");int fast=j.seconds(recipes.get(3));
+            j.choose(school,"Золотые руки");
+            check(j.plan(recipes.get(3),1,2,3,1).grade()==2&&fast<j.seconds(recipes.get(3)),"mastery");
+        }
+        for(int n=0;n<3;n++)j.queue.add(j.plan(Craft.Recipe.FLOUR,1,2,3,0));
+        try{j.plan(Craft.Recipe.FLOUR,1,2,3,0);throw new AssertionError("max queue");}catch(IllegalArgumentException expected){}
+        j=JSON.fromJson(JSON.toJson(j),Craft.Journal.class);
+        var first=j.queue.getFirst();
+        check(j.queue.getLast().ready()==3*first.ready(),"serial");
+        try{j.collect(first,first.ready()-1);throw new AssertionError("early");}catch(IllegalArgumentException expected){}
+        var t=fresh().towns.values().iterator().next();t.goods.put(Good.FLOUR,0);int total=c.coins+t.treasury;
+        j.sell(first,first.ready(),t,c);
+        check(t.get(Good.FLOUR)==first.amount()&&c.coins+t.treasury==total,"transfer");
+        try{j.sell(first,first.ready(),t,c);throw new AssertionError("duplicate");}catch(IllegalArgumentException expected){}
+        var cellar=j.cellar;cellar.bottled=6;
+        for(var d:Cellar.Drink.values()){
+            var b=cellar.plan(d,1,2,3,0);cellar.batches.add(b);
+            check(b.grade(b.ready()-1)==-1&&b.grade(b.ready())==0&&b.grade(b.mature())==1,"age");
+            try{cellar.plan(d,1,2,3,0);throw new AssertionError("occupied");}catch(IllegalArgumentException expected){}
+            cellar=JSON.fromJson(JSON.toJson(cellar),Cellar.class);
+            check(cellar.finish(b,b.reserve())==2,"reserve");
+            try{cellar.finish(b,b.reserve());throw new AssertionError("duplicate bottle");}catch(IllegalArgumentException expected){}
+        }
+        cellar.choose("Бочар");check(cellar.plan(Cellar.Drink.ALE,1,2,3,0).amount()==4,"cooper");
+        cellar.choose("Дегустатор");var ale=cellar.plan(Cellar.Drink.ALE,1,2,3,0);
+        check(ale.grade(ale.ready())==1,"taster");
+        for(int i=0;i<4;i++)cellar.sip(Cellar.Drink.CORDIAL,100);
+        check(cellar.level(100)==100&&cellar.state(4100).equals("Похмелье")&&cellar.state(4700).equals("Трезвость"),"recovery");
+        System.out.println("PASS 24 recipes and 6 vintages, ranks, saved queue, time gates, treasury, duplicate");
+    }
     public static void main(String[] args) {
+        EstateTest.run();
+        craft();
+        tales();
+        wildlife();
+        runes();
+        mastery();
+        careers();
+        var resolve=new Resolve();
+        check(!resolve.apply(0,20,40,30)&&resolve.load(53)==19,"posture decay");
+        check(resolve.apply(15,20,40,30)&&resolve.open(44)&&!resolve.open(45),"break window");
+        check(!resolve.apply(74,50,40,30)&&resolve.apply(75,50,40,30),"stagger protection");
+        for(int n=0;n<10;n++){
+            boolean late=EncounterBalance.of(n).late();
+            check(Resolve.capacity(n,1)==(late?155:104),"guardian stability");
+            check(Resolve.bonus(late,true,true,true,true,true)<=(late?1.8f:2.1f),"finish cap");
+        }
+        check(Resolve.bonus(false,false,false,false,false,false)==1,"normal damage");
+        System.out.println("PASS Steel: posture decay, recovery, finish caps for ten guardians");
+        steelTempo();
+        civicDay();
         RedBookTest.run();
         MerchantsTest.run();
         ExchangeTest.run();

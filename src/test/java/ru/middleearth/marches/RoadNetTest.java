@@ -1,7 +1,9 @@
 package ru.middleearth.marches;
 
+import ru.middleearth.marches.routes.RoadNet;
+
 import java.util.*;
-import static ru.middleearth.marches.RoadNet.*;
+import static ru.middleearth.marches.routes.RoadNet.*;
 
 final class RoadNetTest {
     static void run(){

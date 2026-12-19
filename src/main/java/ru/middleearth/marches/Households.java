@@ -217,6 +217,10 @@ final class Households {
         var home=v.lodging;
         var rest=pos(home.rest());
         if(!l.hasChunkAt(rest))return;
+        // A district can unload between bedtime and the morning update.
+        // Reuse the empty-bed check only for surveyed homes with loaded entities.
+        if(home.bed()&&Restoration.managed(v)&&head(l,rest)&&l.getBlockState(rest).getValue(BedBlock.OCCUPIED))
+            MinasHomes.releaseEmptyBed(l,new MinasHomes.Bed(rest,pos(home.entrance())));
         if(home.bed()?!head(l,rest)||l.getBlockState(rest).getValue(BedBlock.OCCUPIED):!safe(l,rest)){
             v.activity="Ночлег занят";return;
         }

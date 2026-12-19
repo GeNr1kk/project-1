@@ -1,0 +1,90 @@
+TRIAL FIELD 0 SURVIVAL god=false minecraft:iron_sword
+TRIAL PASS spawn morgul_stalker
+TRIAL READY 0 84
+STEEL slot=-1 move=CUT response=false break=false finish=false damage=4.95936
+TRIAL SHOT Style-0-1
+STEEL slot=-1 move=null response=false break=true finish=false damage=3.936
+TRIAL SHOT Style-0-2
+STEEL slot=-1 move=null response=false break=false finish=false damage=4.88064
+STEEL slot=-1 move=null response=false break=false finish=false damage=3.936
+STEEL slot=-1 move=null response=false break=false finish=false damage=3.936
+TRIAL RESULT 0 hits=5 flankTicks=12 counter=false enemy=0.0 heroMin=19.072 survived=true
+TRIAL FIELD 1 SURVIVAL god=false minecraft:iron_axe
+TRIAL PASS spawn white_hand_vanguard
+TRIAL READY 1 76
+STEEL slot=-1 move=CRUSH response=false break=true finish=false damage=10.6596
+TRIAL SHOT Style-1-1
+STEEL slot=-1 move=null response=false break=false finish=false damage=9.856261
+TRIAL SHOT Style-1-2
+STEEL slot=-1 move=null response=false break=false finish=false damage=7.948598
+STEEL slot=-1 move=null response=false break=false finish=false damage=7.948598
+TRIAL RESULT 1 hits=4 flankTicks=0 counter=false enemy=0.0 heroMin=19.2 survived=true
+TRIAL FIELD 2 SURVIVAL god=false lotr:spear_iron
+TRIAL PASS spawn rhun_axeman
+TRIAL READY 2 82
+STEEL slot=-1 move=PIN response=false break=false finish=false damage=6.5835
+TRIAL SHOT Style-2-1
+STEEL slot=-1 move=null response=false break=true finish=false damage=5.225
+TRIAL SHOT Style-2-2
+STEEL slot=-1 move=null response=false break=false finish=false damage=6.479
+STEEL slot=-1 move=null response=false break=false finish=false damage=5.225
+STEEL slot=-1 move=null response=false break=false finish=false damage=5.225
+TRIAL RESULT 2 hits=5 flankTicks=0 counter=false enemy=0.0 heroMin=19.328 survived=true
+TRIAL FIELD 3 SURVIVAL god=false minecraft:iron_sword
+TRIAL PASS spawn mordor_uruk
+TRIAL READY 3 83
+STEEL slot=-1 move=BASH response=false break=true finish=false damage=5.67
+TRIAL SHOT Style-3-1
+STEEL slot=-1 move=null response=false break=false finish=false damage=5.58
+TRIAL SHOT Style-3-2
+STEEL slot=-1 move=null response=false break=false finish=false damage=4.5
+STEEL slot=-1 move=null response=false break=false finish=false damage=4.5
+STEEL slot=-1 move=null response=false break=false finish=false damage=4.5
+STEEL slot=-1 move=null response=false break=false finish=false damage=4.5
+TRIAL RESULT 3 hits=6 flankTicks=17 counter=false enemy=0.0 heroMin=18.272 survived=true
+TRIAL FIELD 4 SURVIVAL god=false minecraft:air
+TRIAL PASS spawn morgul_stalker
+TRIAL READY 4 88
+STEEL slot=-1 move=HOOK response=false break=false finish=false damage=1.1844
+TRIAL SHOT Style-4-1
+STEEL slot=-1 move=null response=false break=true finish=false damage=0.94
+TRIAL SHOT Style-4-2
+STEEL slot=-1 move=null response=false break=false finish=false damage=1.1656001
+STEEL slot=-1 move=null response=false break=false finish=false damage=0.94
+STEEL slot=-1 move=null response=false break=false finish=false damage=0.94
+STEEL slot=-1 move=null response=false break=false finish=false damage=0.94
+STEEL slot=-1 move=null response=false break=false finish=false damage=0.94
+STEEL slot=-1 move=null response=false break=false finish=false damage=0.94
+STEEL slot=-1 move=null response=false break=false finish=false damage=0.94
+STEEL slot=-1 move=null response=false break=true finish=false damage=0.94
+STEEL slot=-1 move=null response=false break=false finish=false damage=1.1656001
+TRIAL RESULT 4 hits=11 flankTicks=0 counter=false enemy=8.964402 heroMin=19.2 survived=true
+TRIAL FIELD 5 SURVIVAL god=false minecraft:bow
+TRIAL PASS spawn white_hand_vanguard
+TRIAL READY 5 43
+TRIAL SHOT Bow
+STEEL slot=-1 move=AIM response=false break=true finish=false damage=9.91872
+TRIAL RESULT 5 hits=0 flankTicks=0 counter=false enemy=30.0 heroMin=19.2 survived=true
+TRIAL FIELD 6 SURVIVAL god=false minecraft:iron_sword
+TRIAL PASS spawn morgul_stalker
+TRIAL PARRY 35 true
+TRIAL READY 6 82
+TRIAL PARRY 68 true
+STEEL slot=-1 move=null response=true break=true finish=false damage=9.7416
+TRIAL SHOT Style-6-1
+STEEL slot=-1 move=null response=false break=false finish=false damage=7.3209605
+TRIAL SHOT Style-6-2
+STEEL slot=-1 move=null response=false break=false finish=false damage=5.9040003
+TRIAL RESULT 6 hits=3 flankTicks=3 counter=true enemy=0.0 heroMin=19.4 survived=true
+TRIAL FIELD 7 SURVIVAL god=false minecraft:iron_sword
+TRIAL PASS spawn mordor_uruk
+TRIAL READY 7 84
+STEEL slot=-1 move=CUT response=false break=false finish=false damage=6.9551997
+TRIAL SHOT Style-7-1
+STEEL slot=-1 move=null response=false break=true finish=false damage=5.52
+TRIAL SHOT Style-7-2
+STEEL slot=-1 move=null response=false break=false finish=false damage=6.8448
+TRIAL SHOT Style-7-3
+STEEL slot=-1 move=null response=false break=false finish=true damage=12.971999
+TRIAL RESULT 7 hits=4 flankTicks=0 counter=false enemy=0.0 heroMin=19.2 survived=true
+TRIAL DONE

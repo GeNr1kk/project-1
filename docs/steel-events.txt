@@ -1,0 +1,153 @@
+SteelA
+ROUND 0 morgul_stalker SURVIVAL invulnerable=false GUARD
+GUARD 145 16 blocked=true damage=4.0 cost=4.0
+STRIKE 0 94 hp=20.0->14.096 hero=20.0 seq=1
+STRIKE 0 111 hp=14.096->8.191999 hero=20.0 seq=2
+STRIKE 0 128 hp=8.191999->2.2879992 hero=20.0 seq=3
+STRIKE 0 152 hp=2.2879992->0.0 hero=20.0 seq=1
+RESULT 0 hits=4 heroMin=20.0 enemy=0.0 shield=4 survived=true
+ROUND 1 white_hand_vanguard SURVIVAL invulnerable=false BLADE
+STRIKE 1 52 hp=30.0->24.720001 hero=20.0 seq=1
+STRIKE 1 71 hp=24.720001->19.440002 hero=20.0 seq=2
+STRIKE 1 90 hp=19.440002->14.160003 hero=20.0 seq=3
+STRIKE 1 115 hp=14.160003->8.880003 hero=20.0 seq=1
+STRIKE 1 134 hp=8.880003->3.6000032 hero=20.0 seq=2
+STRIKE 1 153 hp=3.6000032->0.0 hero=20.0 seq=3
+RESULT 1 hits=6 heroMin=20.0 enemy=0.0 shield=0 survived=true
+ROUND 2 mordor_uruk SURVIVAL invulnerable=false HEAVY
+STRIKE 2 58 hp=26.0->17.36 hero=20.0 seq=1
+STRIKE 2 80 hp=17.36->8.720001 hero=20.0 seq=2
+STRIKE 2 109 hp=8.720001->0.08000183 hero=20.0 seq=3
+STRIKE 2 139 hp=0.08000183->0.0 hero=20.0 seq=1
+RESULT 2 hits=4 heroMin=20.0 enemy=0.0 shield=0 survived=true
+ROUND 3 rhun_axeman SURVIVAL invulnerable=false REACH
+STRIKE 3 54 hp=26.0->20.24 hero=20.0 seq=1
+STRIKE 3 83 hp=20.24->14.48 hero=20.0 seq=2
+STRIKE 3 112 hp=14.48->8.719999 hero=20.0 seq=3
+STRIKE 3 141 hp=8.719999->2.9599996 hero=20.0 seq=1
+RESULT 3 hits=4 heroMin=20.0 enemy=2.9599996 shield=0 survived=true
+ROUND 4 morgul_stalker SURVIVAL invulnerable=false FIST
+STRIKE 4 52 hp=20.0->19.06 hero=20.0 seq=1
+STRIKE 4 103 hp=19.06->18.119999 hero=20.0 seq=1
+STRIKE 4 120 hp=18.119999->17.179998 hero=20.0 seq=2
+STRIKE 4 137 hp=17.179998->16.239998 hero=20.0 seq=3
+STRIKE 4 159 hp=16.239998->15.299998 hero=20.0 seq=1
+RESULT 4 hits=5 heroMin=20.0 enemy=15.299998 shield=0 survived=true
+ROUND 5 mordor_uruk SURVIVAL invulnerable=false GUARD
+GUARD 1015 49 blocked=true damage=6.0 cost=6.0
+GUARD 1017 51 blocked=true damage=5.0 cost=5.0
+STRIKE 5 73 hp=26.0->20.48 hero=20.0 seq=1
+STRIKE 5 87 hp=20.48->14.959999 hero=20.0 seq=2
+STRIKE 5 101 hp=14.959999->9.439999 hero=20.0 seq=3
+STRIKE 5 127 hp=9.439999->3.9199986 hero=20.0 seq=1
+STRIKE 5 160 hp=3.9199986->0.0 hero=20.0 seq=1
+RESULT 5 hits=5 heroMin=20.0 enemy=0.0 shield=8 survived=true
+SteelB
+ROUND 0 morgul_stalker SURVIVAL invulnerable=false god=false abs=0.0 hp=20.0 GUARD
+GUARD 143 6 blocked=true damage=4.0 cost=2.0
+LOSS 143 0.0 hp=20.0
+STRIKE 0 92 hp=20.0->16.064 hero=20.0 seq=1
+STRIKE 0 122 hp=16.064->12.127999 hero=20.0 seq=2
+STRIKE 0 139 hp=12.127999->8.191999 hero=20.0 seq=3
+STRIKE 0 162 hp=8.191999->4.2559996 hero=20.0 seq=1
+RESULT 0 hits=4 heroMin=20.0 enemy=4.2559996 shield=0 survived=true
+ROUND 1 white_hand_vanguard SURVIVAL invulnerable=false god=false abs=0.0 hp=20.0 BLADE
+GUARD 326 0 blocked=false damage=4.0 cost=0.0
+LOSS 326 1.76 hp=18.24
+STRIKE 1 91 hp=30.0->24.720001 hero=19.906668 seq=1
+STRIKE 1 110 hp=24.720001->19.440002 hero=20.0 seq=2
+STRIKE 1 129 hp=19.440002->14.160003 hero=20.0 seq=3
+STRIKE 1 154 hp=14.160003->8.880003 hero=20.0 seq=1
+RESULT 1 hits=4 heroMin=18.24 enemy=8.880003 shield=0 survived=true
+ROUND 2 mordor_uruk SURVIVAL invulnerable=false god=false abs=0.0 hp=20.0 HEAVY
+GUARD 490 0 blocked=false damage=6.0 cost=0.0
+LOSS 490 2.88 hp=17.119999
+STRIKE 2 85 hp=26.0->17.36 hero=18.786667 seq=1
+STRIKE 2 108 hp=17.36->8.720001 hero=20.0 seq=2
+STRIKE 2 137 hp=8.720001->0.08000183 hero=20.0 seq=3
+RESULT 2 hits=3 heroMin=17.119999 enemy=0.08000183 shield=0 survived=true
+ROUND 3 rhun_axeman SURVIVAL invulnerable=false god=false abs=0.0 hp=20.0 REACH
+GUARD 682 0 blocked=false damage=7.0 cost=0.0
+LOSS 682 2.94 hp=17.06
+STRIKE 3 91 hp=26.0->20.24 hero=17.893333 seq=1
+STRIKE 3 120 hp=20.24->14.48 hero=19.893332 seq=2
+STRIKE 3 149 hp=14.48->8.719999 hero=20.0 seq=3
+RESULT 3 hits=3 heroMin=17.06 enemy=8.719999 shield=0 survived=true
+ROUND 4 morgul_stalker SURVIVAL invulnerable=false god=false abs=0.0 hp=20.0 FIST
+GUARD 842 0 blocked=false damage=4.0 cost=0.0
+LOSS 842 1.9200001 hp=18.08
+STRIKE 4 97 hp=20.0->19.06 hero=20.0 seq=1
+STRIKE 4 114 hp=19.06->18.119999 hero=20.0 seq=2
+STRIKE 4 131 hp=18.119999->17.179998 hero=20.0 seq=3
+STRIKE 4 154 hp=17.179998->16.239998 hero=20.0 seq=1
+RESULT 4 hits=4 heroMin=18.08 enemy=16.239998 shield=0 survived=true
+ROUND 5 mordor_uruk SURVIVAL invulnerable=false god=false abs=0.0 hp=20.0 GUARD
+GUARD 1015 49 blocked=true damage=6.0 cost=6.0
+LOSS 1015 0.0 hp=20.0
+GUARD 1018 52 blocked=true damage=5.0 cost=5.0
+GUARD 1036 70 blocked=true damage=5.0 cost=5.0
+LOSS 1036 0.0 hp=20.0
+STRIKE 5 87 hp=26.0->20.48 hero=20.0 seq=1
+STRIKE 5 112 hp=20.48->14.959999 hero=20.0 seq=2
+STRIKE 5 145 hp=14.959999->9.439999 hero=20.0 seq=1
+RESULT 5 hits=3 heroMin=20.0 enemy=9.439999 shield=15 survived=true
+SteelC
+ROUND 0 morgul_stalker SURVIVAL invulnerable=false god=false abs=0.0 hp=20.0 GUARD
+GUARD 142 5 blocked=true damage=4.0 cost=2.0
+LOSS 142 0.0 hp=20.0
+STRIKE 0 85 hp=20.0->14.096 hero=20.0 seq=1
+RIPOSTE 85 match=true remaining=8 slow=effect.minecraft.slowness, Duration: 18, Particles: false, Show Icon: false consumed=true
+STRIKE 0 115 hp=14.096->8.191999 hero=20.0 seq=2
+STRIKE 0 132 hp=8.191999->2.2879992 hero=20.0 seq=3
+STRIKE 0 156 hp=2.2879992->0.0 hero=20.0 seq=1
+RESULT 0 hits=4 heroMin=20.0 enemy=0.0 shield=0 survived=true
+ROUND 1 white_hand_vanguard SURVIVAL invulnerable=false god=false abs=0.0 hp=20.0 BLADE
+GUARD 396 0 blocked=false damage=4.0 cost=0.0
+LOSS 396 1.76 hp=18.24
+STRIKE 1 91 hp=30.0->24.215 hero=19.906668 seq=1
+STRIKE 1 110 hp=24.215->18.43 hero=20.0 seq=2
+STRIKE 1 129 hp=18.43->12.645 hero=20.0 seq=3
+STRIKE 1 154 hp=12.645->6.8600006 hero=20.0 seq=1
+STRIKE 1 173 hp=6.8600006->1.0750008 hero=20.0 seq=2
+STRIKE 1 192 hp=1.0750008->0.0 hero=20.0 seq=3
+RESULT 1 hits=6 heroMin=18.24 enemy=0.0 shield=0 survived=true
+ROUND 2 mordor_uruk SURVIVAL invulnerable=false god=false abs=0.0 hp=20.0 HEAVY
+GUARD 630 0 blocked=false damage=6.0 cost=0.0
+LOSS 630 2.6399999 hp=17.36
+STRIKE 2 85 hp=26.0->17.36 hero=19.026669 seq=1
+STRIKE 2 108 hp=17.36->8.720001 hero=20.0 seq=2
+STRIKE 2 137 hp=8.720001->0.08000183 hero=20.0 seq=3
+STRIKE 2 164 hp=0.08000183->0.0 hero=20.0 seq=1
+RESULT 2 hits=4 heroMin=17.36 enemy=0.0 shield=0 survived=true
+ROUND 3 rhun_axeman SURVIVAL invulnerable=false god=false abs=0.0 hp=20.0 REACH
+GUARD 892 0 blocked=false damage=7.0 cost=0.0
+LOSS 892 4.0600004 hp=15.94
+STRIKE 3 91 hp=26.0->20.775 hero=16.773333 seq=1
+STRIKE 3 120 hp=20.775->15.549999 hero=18.77333 seq=2
+STRIKE 3 149 hp=15.549999->10.324999 hero=20.0 seq=3
+STRIKE 3 178 hp=10.324999->5.099999 hero=20.0 seq=1
+STRIKE 3 220 hp=5.099999->0.0 hero=20.0 seq=1
+RESULT 3 hits=5 heroMin=15.94 enemy=0.0 shield=0 survived=true
+ROUND 4 morgul_stalker SURVIVAL invulnerable=false god=false abs=0.0 hp=20.0 FIST
+GUARD 1123 0 blocked=false damage=4.0 cost=0.0
+LOSS 1123 2.08 hp=17.92
+STRIKE 4 98 hp=20.0->19.06 hero=20.0 seq=1
+STRIKE 4 115 hp=19.06->18.119999 hero=20.0 seq=2
+STRIKE 4 132 hp=18.119999->17.179998 hero=20.0 seq=3
+STRIKE 4 155 hp=17.179998->16.239998 hero=20.0 seq=1
+STRIKE 4 172 hp=16.239998->15.299998 hero=20.0 seq=2
+STRIKE 4 189 hp=15.299998->14.359999 hero=20.0 seq=3
+STRIKE 4 211 hp=14.359999->13.419999 hero=20.0 seq=1
+STRIKE 4 228 hp=13.419999->12.48 hero=20.0 seq=2
+RESULT 4 hits=8 heroMin=17.92 enemy=12.48 shield=0 survived=true
+ROUND 5 mordor_uruk SURVIVAL invulnerable=false god=false abs=0.0 hp=20.0 GUARD
+GUARD 1364 48 blocked=true damage=6.0 cost=6.0
+LOSS 1364 0.0 hp=20.0
+GUARD 1385 69 blocked=true damage=5.0 cost=5.0
+LOSS 1385 0.0 hp=20.0
+STRIKE 5 87 hp=26.0->20.48 hero=20.0 seq=1
+STRIKE 5 101 hp=20.48->14.959999 hero=20.0 seq=2
+STRIKE 5 115 hp=14.959999->9.439999 hero=20.0 seq=3
+STRIKE 5 140 hp=9.439999->3.9199986 hero=20.0 seq=1
+STRIKE 5 161 hp=3.9199986->0.0 hero=20.0 seq=2
+RESULT 5 hits=5 heroMin=20.0 enemy=0.0 shield=8 survived=true

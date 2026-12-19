@@ -1,5 +1,7 @@
 package ru.middleearth.marches;
 
+import ru.middleearth.marches.routes.RoadNet;
+
 import java.util.*;
 import static ru.middleearth.marches.Realm.*;
 
@@ -223,20 +225,31 @@ final class WorldEconomy {
     private static void autoRoute(Realm r) {
         // Select an affordable surplus with the largest difference in reserves.
         Town bestFrom=null,bestTo=null; Good bestGood=null; int best=6;
+        Set<String> villages=new HashSet<>();
+        for(var player:r.citizens.values())if(!player.founded.isEmpty())villages.add(player.founded);
         Map<String,Set<String>> inTransit=new HashMap<>();
-        for(Trip j:r.trips) inTransit.computeIfAbsent(j.from,key->new HashSet<>()).add(j.to);
+        Set<String> breadInTransit=new HashSet<>();
+        for(Trip j:r.trips){
+            inTransit.computeIfAbsent(j.from,key->new HashSet<>()).add(j.to);
+            if(j.good==Good.BREAD)breadInTransit.add(j.to);
+        }
         Good[] goods=Good.values();
         for(Town from:r.towns.values()) for(Town to:r.towns.values()) {
             if(Delving.CITY.equals(from.id)||Delving.CITY.equals(to.id)||NorthTrade.pair(from,to)||RiverTrade.pair(from,to))continue;
             if(from==to || r.relations(from.ruler,to.ruler)<0 || inTransit.getOrDefault(from.id,Set.of()).contains(to.id)) continue;
+            boolean governed=to.external&&villages.contains(to.id);
+            if(governed&&(!to.estate.importFood||to.get(Good.BREAD)>=4||to.publicGrain>=6
+                    ||breadInTransit.contains(to.id)))continue;
+            int reserve=governed?to.estate.marketReserve():0;
             for(Good g:goods) {
+                if(governed&&g!=Good.BREAD)continue;
                 if(g.specialty())continue;
                 if(g==Good.BREAD&&from.get(g)<20)continue;
                 if(from.grows()&&from.get(g)<switch(g){
                     case WOOD -> 20;case STONE -> 16;case GRAIN -> from.granaryOperating?16:72;default -> 0;
                 })continue;
                 int diff=from.get(g)-to.get(g);
-                if(diff>best && from.get(g)>12 && to.treasury>=8*to.quote(g,0,false,r.hour)) {
+                if(diff>best && from.get(g)>12 && to.treasury>=reserve+8*to.quote(g,0,false,r.hour)) {
                     best=diff; bestFrom=from; bestTo=to; bestGood=g;
                 }
             }

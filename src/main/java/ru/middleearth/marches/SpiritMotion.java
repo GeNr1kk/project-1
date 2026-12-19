@@ -33,7 +33,12 @@ final class SpiritMotion {
     static SpiritMotion pose(Entity e,int k,float partial){
         var c=cues.get(e);
         long t=e.level().getGameTime();
-        return new SpiritMotion(k,t%6000+partial,c==null?0:c.art%3,c==null?100:t-c.impact+partial);
+        var pose=new SpiritMotion(k,t%6000+partial,c==null?0:c.art%3,c==null?100:t-c.impact+partial);
+        if(e instanceof net.minecraft.world.entity.LivingEntity actor){
+            int shock=ru.middleearth.marches.steel.Steel.pose(actor,3);
+            if(shock>0)pose.base.rotateX((float)sin((shock-partial)*PI/9)*(k==3||k==9?.04f:.095f));
+        }
+        return pose;
     }
     final int kind,move;
     final float time,wind,hit,follow,wave;

@@ -16,10 +16,15 @@ final class Hero {
     }
     static final int CAP=50,MAX=20;
     Paths paths=new Paths();
+    Careers.Record career=new Careers.Record();
     int level=1,xp,points=6,skills=4;
     long nextTrade;
     int[] spent=new int[Stat.values().length];
-    static int need(int level){return 80+20*level;}
+    static int need(int level){
+        // Ease the middle stretch, then restore the original cost at level 40.
+        int relief=Math.max(0,Math.min(level-5,40-level));
+        return 80+20*level-5*relief;
+    }
     int gain(int amount){
         if(amount<=0||level>=CAP)return 0;
         int before=level;
@@ -45,7 +50,7 @@ final class Hero {
     static Stat school(int school){
         return switch(school){case 0,2 -> Stat.INTELLIGENCE;case 1,3 -> Stat.WISDOM;default -> Stat.WILLPOWER;};
     }
-    int magic(String race,int school){return 2+mod(race,school(school));}
+    int magic(String race,int school){return 2+mod(race,school(school))+(career.trained(Mastery.Perk.WILL)?1:0)+(career.has(Careers.Trait.WILL)?1:0);}
     boolean allocate(String race,int[] plan){
         if(plan.length!=spent.length)return false;
         int cost=0;

@@ -36,6 +36,9 @@ final class FateMenu extends ChestMenu {
     static int percent(Realm.Citizen c,ServerPlayer p){
         return c.dealUntil>p.server.overworld().getGameTime()?c.dealPercent:0;
     }
+    static int purchase(ServerPlayer p,Realm.Citizen c,Realm.Town t,Realm.Good g,int hour){
+        return Math.max(t.resaleFloor(g,c.skill),quote(p,c,t,t.retail(g,c,hour)));
+    }
     static int quote(ServerPlayer p,Realm.Citizen c,Realm.Town t,int base){
         return Check.price(base,t.id.equals(c.dealTown)?percent(c,p):0);
     }

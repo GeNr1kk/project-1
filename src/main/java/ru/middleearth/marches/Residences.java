@@ -40,7 +40,12 @@ final class Residences {
         try(var in=Residences.class.getResourceAsStream("/marches/residences.tsv");
             var reader=new BufferedReader(new InputStreamReader(Objects.requireNonNull(in),StandardCharsets.UTF_8))){
             var ids=new HashSet<BuildingId>();
-            for(String row:reader.lines().toList()){
+            var addresses=new ArrayList<>(reader.lines().toList());
+            try(var extra=new BufferedReader(new InputStreamReader(Objects.requireNonNull(
+                    Residences.class.getResourceAsStream("/marches/alcoves.tsv")),StandardCharsets.UTF_8))){
+                addresses.addAll(extra.lines().toList());
+            }
+            for(String row:addresses){
                 if(row.isBlank()||row.startsWith("#"))continue;
                 String[] a=row.split(" ");
                 var beds=new ArrayList<BlockPos>();
@@ -72,7 +77,7 @@ final class Residences {
     static List<House> houses(String town){return atlas.getOrDefault(town,List.of());}
     static House current(Town t,House h){
         if(h.beds.isEmpty()&&t.interiors.contains(h.anchor.asLong())){
-            var fit=Quarters.plans.get(h.anchor);
+            var fit=Quarters.selected(t,h.anchor);
             if(fit!=null&&fit.bed()!=null&&t.id.equals(fit.town())){
                 var suite=t.apartments.contains(h.anchor.asLong())?Apartments.suites.get(h.anchor):null;
                 var beds=suite!=null&&suite.fit().bed()!=null?List.of(fit.bed(),suite.fit().bed()):List.of(fit.bed());

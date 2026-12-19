@@ -143,7 +143,7 @@ final class WestMarkets {
         for(var g:List.of(LEAF,ALE)){
             int slot=g==LEAF?11:15;
             var item=Marches.item(g.item);
-            w.icon(slot,item,"Купить · "+g.label+" · "+FateMenu.quote(p,c,t,t.retail(g,c,r.hour))+" · остаток "+t.get(g),()->w.transact(r,g,true));
+            w.icon(slot,item,"Купить · "+g.label+" · "+FateMenu.purchase(p,c,t,g,r.hour)+" · остаток "+t.get(g),()->w.transact(r,g,true));
             w.icon(slot+9,item,"Продать · "+g.label+" · "+t.quote(g,c.skill,false,r.hour),()->w.transact(r,g,false));
         }
         w.icon(13,Items.BELL,t.fairUntil>r.hour?"Ярмарка · осталось "+t.fairStock+" · 12 серебра":"Ярмарки · день 3 в Хоббитоне, день 7 в Бри",

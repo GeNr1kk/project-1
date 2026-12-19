@@ -1,0 +1,18 @@
+# town floor_x y floor_z inward_x inward_z sideways_sign
+fornost 11072 56 -9863 0 -1 -1
+helms_deep 40904 105 49149 0 1 1
+helms_deep 40916 105 49148 0 1 -1
+helms_deep 40928 105 49153 -1 0 -1
+helms_deep 40942 115 49173 0 1 1
+helms_deep 40910 93 49095 1 0 1
+helms_deep 40906 93 49084 -1 0 1
+minas_morgul 83416 70 65276 0 1 1
+minas_morgul 83406 89 65277 0 -1 -1
+minas_morgul 83426 70 65282 0 -1 1
+minas_morgul 83366 70 65276 0 1 -1
+minas_morgul 83376 89 65277 0 -1 1
+minas_morgul 83392 78 65307 0 -1 1
+minas_morgul 83356 70 65282 0 -1 -1
+rivendell 46834 124 -1197 0 1 1
+rivendell 46854 124 -1188 0 -1 -1
+rivendell 46846 118 -1211 1 0 1

@@ -1,0 +1,23 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "lotr"
+    }
+  ],
+  "type": "neoforge:add_spawns",
+  "biomes": [
+    "lotr:rhun_land",
+    "lotr:rhun_land_hills",
+    "lotr:rhun_land_steppe",
+    "lotr:rhun_forest"
+  ],
+  "spawners": [
+    {
+      "type": "marches:rhun_axeman",
+      "weight": 7,
+      "minCount": 1,
+      "maxCount": 1
+    }
+  ]
+}

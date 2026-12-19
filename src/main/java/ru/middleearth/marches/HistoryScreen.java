@@ -16,10 +16,10 @@ import static ru.middleearth.marches.Chronicle.*;
 
 @EventBusSubscriber(modid="marches",value=Dist.CLIENT)
 public final class HistoryScreen extends Screen {
-    private static final ResourceLocation PAPER=ResourceLocation.parse("marches:textures/gui/origin.png");
+    private static final ResourceLocation PAPER=ResourceLocation.parse("marches:textures/gui/past.png");
     private static final ResourceLocation BOOK=ResourceLocation.parse("marches:book");
-    private static final int INK=0xff382312,WINE=0xff792518,GOLD=0xff855221,GREEN=0xff205238,CREAM=0xffffe6b6;
-    private static final String[] HEAD={"Прошлое","Достижения","Титулы"};
+    private static final int INK=0xffe4d8c4,WINE=0xffee967b,GOLD=0xffddb369,GREEN=0xffcad997,CREAM=0xffffe6b6;
+    private static final String[] HEAD={"Предыстория","Достижения","Титулы"};
     private final ChestMenu menu;
     private int left,right,span,tab,selection,offset,asked=-1;
     private final Key[] rows=new Key[8];
@@ -44,7 +44,7 @@ public final class HistoryScreen extends Screen {
         selection=i==0?Math.max(0,num(0)):i==2?Math.max(0,num(3)):0;
     }
     @Override protected void init(){
-        left=Math.round(width*.32f);right=width-left;span=Math.round(width*.278f);
+        left=Math.round(width*.179f);right=Math.round(width*.511f);span=Math.round(width*.294f);
         int a=left-span/2,b=right-span/2;
         for(int i=0;i<8;i++){
             int j=i;
@@ -55,7 +55,7 @@ public final class HistoryScreen extends Screen {
         }
         prev=key(a,.705,span/3,.05,"Назад",-1,()->{offset=selection=0;});
         next=key(a+span*2/3,.705,span/3,.05,"Далее",-1,()->{offset=selection=6;});
-        action=key(b,.712,span,.061,"",-1,()->{
+        action=key(b,.712,span,.073,"",-1,()->{
             if(tab==0){
                 if(num(6)==0)click(39);
                 else if(num(0)>=0)click(num(2)==1?40:37);
@@ -81,7 +81,7 @@ public final class HistoryScreen extends Screen {
         g.drawString(font,text,-len/2,-4,color,false);g.pose().popPose();
     }
     private void note(GuiGraphics g,String s,double cy,int color){
-        ink(g,s,right,y(cy),span,.00365,color);
+        ink(g,s,right,y(cy),span,.00355,color);
     }
     private void para(GuiGraphics g,String s,double center,double area){
         float k=Math.min(height*.00365f,span/110f);
@@ -94,14 +94,14 @@ public final class HistoryScreen extends Screen {
         }
     }
     private void rule(GuiGraphics g,int x,double at){
-        int cy=y(at);g.fill(x-span/3,cy,x+span/3,cy+1,0x99885522);
+        int cy=y(at);g.fill(x-span/3,cy,x+span/3,cy+1,0xffb19364);
         for(int j=-2;j<=2;j++)g.fill(x-2+Math.abs(j),cy+j,x+3-Math.abs(j),cy+j+1,WINE);
     }
     private void row(int i,String text){rows[i].setMessage(Component.literal(text));}
     @Override public void render(GuiGraphics g,int mx,int my,float delta){
         g.blit(PAPER,0,0,width,height,0,0,1672,941,1672,941);
         if(line(7).isEmpty())return;
-        ink(g,HEAD[tab],left,y(.13),span,.0058,WINE);
+        ink(g,HEAD[tab],left,y(.128),span,.0064,CREAM);
         ink(g,line(7)+"  ·  "+num(8)+" / "+Deed.values().length,left,y(.189),span,.0037,GREEN);
         rule(g,left,.226);rule(g,right,.225);
         for(int i=0;i<8;i++){rows[i].visible=tab==0||i<6;rows[i].active=true;}
@@ -115,17 +115,19 @@ public final class HistoryScreen extends Screen {
             }
             var p=Past.values()[selection];
             heading=p.label;caption=chosen<0?"Единственный выбор":"Моя история";
-            para(g,p.story,.301,.13);
-            note(g,p.strength+"  ·  +25% опыта за "+p.plus.label,.406,GREEN);
-            note(g,p.weakness+"  ·  −20% опыта за "+p.minus.label,.46,WINE);
+            para(g,p.story,.296,.114);
+            note(g,"◆  "+p.strength,.392,GREEN);
+                note(g,"+25% опыта за "+p.plus.label,.426,INK);
+            note(g,"◆  "+p.weakness,.465,WINE);
+                note(g,"−20% опыта за "+p.minus.label,.499,INK);
             if(chosen<0){
-                note(g,"При выборе · "+itemName(p.gift)+" ×"+p.amount,.512,GOLD);
-                para(g,p.promise,.576,.072);note(g,"Обещание · "+itemName(p.due)+" ×"+p.need,.642,INK);
-                button=num(6)==0?"Выбрать родину":asked==selection&&num(1)==selection?"Подтвердить навсегда":"Выбрать прошлое";
+                note(g,"При выборе · "+itemName(p.gift)+" ×"+p.amount,.546,GOLD);
+                para(g,p.promise,.602,.069);note(g,"Обещание · "+itemName(p.due)+" ×"+p.need,.66,INK);
+                button=num(6)==0?"Выбрать родину":asked==selection&&num(1)==selection?"Подтвердить навсегда":"Выбрать";
             }else{
-                para(g,p.promise,.533,.083);
-                note(g,num(2)==1?"Обещание исполнено":itemName(p.due)+" · "+num(5)+" / "+p.need+" у рынка",.601,GREEN);
-                note(g,num(2)==1?"Получено очко навыков":"Награда · опыт, доверие и очко навыков",.651,GOLD);
+                para(g,p.promise,.555,.067);
+                note(g,num(2)==1?"Обещание исполнено":itemName(p.due)+" · "+num(5)+" / "+p.need+" у рынка",.611,GREEN);
+                note(g,num(2)==1?"Получено очко навыков":"Награда · опыт, доверие и очко навыков",.657,GOLD);
                 button=num(2)==1?"Первые шаги":"Передать припасы";
             }
         }else if(tab==1){
@@ -158,7 +160,7 @@ public final class HistoryScreen extends Screen {
             }
             button=on?"Снять титул":available?"Носить титул":"Пока закрыто";action.active=available;
         }
-        ink(g,heading,right,y(.13),span,.0055,WINE);note(g,caption,.19,GOLD);
+        ink(g,heading,right,y(.13),span,.0061,CREAM);note(g,caption,.19,GOLD);
         action.setMessage(Component.literal(button));
         if(tab==0)note(g,line(4),.765,WINE);
         super.render(g,mx,my,delta);
@@ -173,15 +175,15 @@ public final class HistoryScreen extends Screen {
         }
         @Override protected void renderWidget(GuiGraphics g,int mx,int my,float delta){
             int x=getX(),y=getY();boolean hot=active&&isHoveredOrFocused(),pick=row>=0&&selection==row+offset;
-            int tone=pick?GREEN:hot?WINE:INK;
+            int tone=pick||hot?CREAM:INK;
             if(row>=0){
-                if(hot||pick)g.fill(x,y,x+width,y+height,pick?0x35215136:0x23792518);
-                if(pick)g.fill(x,y,x+2,y+height,GREEN);
+                MenuArt.plaque(g,pick?5:hot?3:4,x,y,width,height);
             }else{
-                g.fill(x,y,x+width,y+height,active?(hot?GREEN:WINE):0x24663316);
-                g.renderOutline(x,y,width,height,0x99935827);tone=active?CREAM:GOLD;
+                MenuArt.plaque(g,!active?2:this==HistoryScreen.this.action||hot?5:4,x,y,width,height);
+                tone=active?CREAM:0xffad9c8b;
             }
-            ink(g,getMessage().getString(),x+width/2,y+height/2,width-6,.00385,tone);
+            int shift=pick||this==HistoryScreen.this.action?width/18:0;
+            ink(g,getMessage().getString(),x+width/2+shift,y+height/2,width*(shift==0?78:61)/100,row>=0?.0045:.0038,tone);
         }
     }
 }

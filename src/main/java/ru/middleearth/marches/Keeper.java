@@ -213,8 +213,7 @@ final class Keeper {
             if(beat>=period){
                 l.broadcastEntityEvent(mob,(byte)4);
                 for(var p:players)if(!p.isCreative()&&cast.hit(p.getX(),p.getZ())){
-                    p.hurt(l.damageSources().mobAttack(mob),EncounterBalance.of(0).damage(cast.art().strength(),phase));
-                    Echo.impact(p,cast,false);
+                    Duel.impact(p,mob,cast,phase);
                 }
                 beat=0;cast=null;
             }

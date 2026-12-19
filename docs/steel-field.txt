@@ -1,0 +1,68 @@
+TRIAL FIELD SURVIVAL invulnerable=false
+TRIAL SCHOOL 0 1
+TRIAL SCHOOL 1 2
+TRIAL PHOTO School-2
+TRIAL SCHOOL 2 3
+TRIAL SCHOOL 3 4
+TRIAL SCHOOL 4 5
+TRIAL SCHOOL 5 6
+TRIAL PHOTO School-6
+TRIAL SCHOOL 6 7
+TRIAL PHOTO School-7
+TRIAL SCHOOL 7 8
+TRIAL PASS active mordor_uruk
+TRIAL DRAW 23 hp=26.0
+TRIAL PHOTO Draw
+TRIAL SHOT energy=88 arrows=1
+TRIAL PHOTO Release
+TRIAL ARCHERY hp=18.32 arrowsLeft=11
+TRIAL DODGE 1 true energy=74
+TRIAL PHOTO Dodge
+TRIAL DIST 1.3948336267785635
+TRIAL DODGE 2 true energy=62
+TRIAL DIST 1.3948336267785635
+TRIAL DODGE via key key.keyboard.v
+TRIAL DIST 1.3948336267785635
+TRIAL PASS active morgul_stalker
+TRIAL PARRY 531 true
+TRIAL KEY parry remaining=4
+TRIAL PHOTO Parry
+TRIAL PARRY 575 true
+TRIAL PARRY 597 true
+TRIAL PASS active mordor_uruk
+TRIAL PRESSURE 703 hp=20.0 energy=74 blocked=true loss=false
+TRIAL PRESSURE 722 hp=20.0 energy=48 blocked=true loss=false
+TRIAL PRESSURE 741 hp=20.0 energy=2 blocked=true loss=false
+TRIAL PRESSURE 760 hp=17.152 energy=0 blocked=false loss=true
+TRIAL BREAK 760 cooldown=true
+TRIAL PHOTO Break
+TRIAL RECOVER 74 alive=true armor=18
+TRIAL DONE
+TRIAL PASS night
+TRIAL NIGHT SURVIVAL god=false hp=860.0
+TRIAL DRAW 0 25 energy=100
+TRIAL SHOT Archer-0
+TRIAL SHOT Hit-0
+TRIAL BOW 0 enemy=851.0 hero=20.0 energy=88
+TRIAL SHOT Archer-1
+TRIAL DRAW 1 25 energy=100
+TRIAL SHOT Hit-1
+TRIAL BOW 1 enemy=840.0 hero=20.0 energy=88
+TRIAL DRAW 2 25 energy=100
+TRIAL BOW 2 enemy=829.0 hero=20.0 energy=88
+TRIAL DRAW 3 25 energy=100
+TRIAL BOW 3 enemy=819.0 hero=20.0 energy=88
+TRIAL DRAW 4 25 energy=100
+TRIAL BOW 4 enemy=811.0 hero=20.0 energy=88
+TRIAL DRAW 5 25 energy=100
+TRIAL BOW 5 enemy=803.0 hero=20.0 energy=88
+TRIAL DRAW 6 25 energy=100
+TRIAL BOW 6 enemy=796.0 hero=20.0 energy=88
+TRIAL DRAW 7 25 energy=100
+TRIAL BOW 7 enemy=786.0 hero=19.25408 energy=88
+TRIAL DRAW 8 25 energy=100
+TRIAL BOW 8 enemy=779.0 hero=20.0 energy=88
+TRIAL DRAW 9 25 energy=100
+TRIAL BOW 9 enemy=771.0 hero=20.0 energy=88
+TRIAL END hp=771.0 min=19.25408 energy=89 arrows=22
+TRIAL DONE

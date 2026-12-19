@@ -66,6 +66,7 @@ final class Realm {
         String spouse="",secondParent="",apprenticeship="";
         Set<String> ancestry=new HashSet<>();
         int born=-1, wedding=-1, lastBirth=-1;
+        boolean councilAdult;
         boolean minor(){return "child".equals(job);}
         Society.Trait trait;
         int outfit=-1;
@@ -75,7 +76,14 @@ final class Realm {
         Lodging lodging;
         Parcel parcel;
         int lastSupperDay=-1, lastDeliveryDay=-1;
+        int lastVisitSlot=-1;
+        String lastCompanion="";
         transient String activity;
+        transient long shelterUntil,visitRetry,nextGesture;
+        transient Place missedVisit;
+        transient CivicDay.Act dayAction;
+        transient long activeAt;
+        int lastMarketDay=-1;
         transient long retryDelivery;
         void relocate(Town source){
             if(parcel!=null)parcel.returnTo(source,this);
@@ -108,6 +116,9 @@ final class Realm {
         int reign,guildClosedUntil;
         long settleUntil;
         int civicGuard, publicGrain, lastLevy, levyDay=-1;
+        Stewardship estate=new Stewardship();
+        int councilPolicy, lastCouncilSpend;
+        String councilReport="Совет ещё не заседал";
         int x,z, guards=8, treasury=600, projects, built, garrisonBonus, tax=1, housing=6;
         int floodUntil, fairUntil, harvest=0, mine, unrest, truceUntil, beaconUntil, localSupport;
         int bannerY=Integer.MIN_VALUE; boolean riverside, external, fixedCity, cityCache; int warehouseX, warehouseY=Integer.MIN_VALUE, warehouseZ; int lastExchange=-1, restoration, fairStock, mounts;
@@ -137,11 +148,15 @@ final class Realm {
         List<Resident> visitors=new ArrayList<>();
         int socialDay=-1,familyDay=-1;
         Place meeting, inn, innDoor;
+        transient Place alarmAt;
+        transient long alarmUntil;
         transient long nextSurvey;
         transient Lodging newWorkshopBed;
         int newCitizens;
         Set<Long> restored=new HashSet<>();
         Set<Long> interiors=new HashSet<>();
+        Set<Long> compactHalls=new HashSet<>();
+        Set<Long> workshopDetails=new HashSet<>();
         Set<Long> apartments=new HashSet<>();
         Set<Long> citadel=new HashSet<>();
         transient Object boundHouses;
@@ -166,15 +181,22 @@ final class Realm {
         }
         int guildDay=-1,guildCount;
         int retail(Good g,Citizen c,int hour){
-            int base=quote(g,c.skill,true,hour);
-            int cut=c.guild.discount(c,this);
-            if(cut==0)return base;
-            int scarcity=Math.clamp(36-get(g),-24,36);
-            int resale=Math.max(1,Math.max(2,g.base+g.base*scarcity/48)-2+Math.min(1,c.skill/20));
-            return Math.min(base,Math.max(resale+1,base-cut));
+            return Math.max(resaleFloor(g,c.skill),quote(g,c.skill,true,hour)-c.guild.discount(c,this));
+        }
+        int resaleFloor(Good g,int skill){
+            // Trading itself can increase skill before an immediate resale.
+            return priceAt(g,Math.min(60,skill+1),false,0,get(g)-1)+1;
+        }
+        int supplyCost(Good g,int count,int hour){
+            int cost=0;
+            for(int i=0;i<count;i++)cost+=priceAt(g,0,true,hour,Math.max(0,get(g)-i));
+            return cost;
         }
         int quote(Good g,int skill,boolean buy,int hour) {
-            int scarcity=Math.clamp(35-get(g),-24,36);
+            return priceAt(g,skill,buy,hour,get(g));
+        }
+        private int priceAt(Good g,int skill,boolean buy,int hour,int stock){
+            int scarcity=Math.clamp(35-stock,-24,36);
             int price=Math.max(2,g.base+(g.base*scarcity)/48);
             if(buy) return Math.max(2,price+2+tax-Math.min(2,skill/20)-(fairUntil>hour?1:0));
             return Math.max(1,price-2+Math.min(1,skill/20));
@@ -190,6 +212,7 @@ final class Realm {
         require(t.distance(x,z)>=18 && t.distance(x,z)<=54,"Выберите участок в 18–54 блоках от центра.");
         for(Citizen other:citizens.values()) for(Plot q:other.plots)
             require(Math.abs(q.x-x)>12 || Math.abs(q.z-z)>12,"Участки пересекаются.");
+        require(!t.estate.reserved(x,z,6),"Участок пересекается с общинной постройкой.");
         require(c.coins>=45,"Не хватает серебра."); c.coins-=45; t.treasury+=45;
         Plot p=new Plot(); p.town=t.id; p.x=x; p.y=y; p.z=z; c.plots.add(p); c.select(p);
         c.note("Получена земля в "+t.name+" у "+x+", "+z+".");
@@ -201,6 +224,7 @@ final class Realm {
         boolean selected;
         Trade blueprint;
         boolean openDoors;
+        Map<String,String> granteeNames=new HashMap<>();
         Map<String,Domain.Role> grants=new HashMap<>();
         Trade trade;
         boolean manager;
@@ -243,6 +267,9 @@ final class Realm {
         RedBook.Pages pages=new RedBook.Pages();
         Justice.Record law=new Justice.Record();
         int coins=100, skill, sorties;
+        Craft.Journal craft=new Craft.Journal();
+        Tales.Log tales=new Tales.Log();
+        Wild.Journal wild=new Wild.Journal();
         Hero hero=new Hero();
         Chronicle history=new Chronicle();
         String dealTown="";

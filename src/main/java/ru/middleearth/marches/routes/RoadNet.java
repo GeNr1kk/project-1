@@ -1,22 +1,22 @@
-package ru.middleearth.marches;
+package ru.middleearth.marches.routes;
 
 import java.util.*;
 import java.io.*;
 import com.google.gson.Gson;
 
 /** Waypoint graph in block coordinates. A transfer is a coach link, never a paving instruction. */
-final class RoadNet {
-    record P(int x,int z){
-        int dist(P p){return (int)Math.round(Math.hypot((double)x-p.x,(double)z-p.z));}
-        P towards(P b,double t){return new P((int)Math.round(x+(b.x-x)*t),(int)Math.round(z+(b.z-z)*t));}
+public final class RoadNet {
+    public record P(int x,int z){
+        public int dist(P p){return (int)Math.round(Math.hypot((double)x-p.x,(double)z-p.z));}
+        public P towards(P b,double t){return new P((int)Math.round(x+(b.x-x)*t),(int)Math.round(z+(b.z-z)*t));}
     }
-    record Edge(P a,P b){
-        int length(){return a.dist(b);}
-        double fraction(P p){
+    public record Edge(P a,P b){
+        public int length(){return a.dist(b);}
+        public double fraction(P p){
             double x=b.x-a.x,z=b.z-a.z;
             return Math.clamp(((p.x-a.x)*x+(p.z-a.z)*z)/(x*x+z*z),0,1);
         }
-        P project(P p){return a.towards(b,fraction(p));}
+        public P project(P p){return a.towards(b,fraction(p));}
         P cross(Edge e){
             double x=b.x-a.x,z=b.z-a.z,u=e.b.x-e.a.x,v=e.b.z-e.a.z;
             double d=x*v-z*u;
@@ -26,15 +26,15 @@ final class RoadNet {
             return t>=0&&t<=1&&s>=0&&s<=1?a.towards(b,t):null;
         }
     }
-    record Path(int distance,int transfers,P next){}
+    public record Path(int distance,int transfers,P next){}
     record Line(int[][] points){}
-    final Map<String,P> stops;
+    public final Map<String,P> stops;
     final Map<P,Map<P,Boolean>> graph=new LinkedHashMap<>();
-    final List<Edge> tracks=new ArrayList<>();
+    public final List<Edge> tracks=new ArrayList<>();
     final Map<String,Map<P,Path>> paths=new HashMap<>();
-    int transfers;
-    static RoadNet active;
-    static RoadNet read(Reader in,Map<String,P> stops){
+    public int transfers;
+    public static RoadNet active;
+    public static RoadNet read(Reader in,Map<String,P> stops){
         var edges=new ArrayList<Edge>();
         for(var line:new Gson().fromJson(in,Line[].class)){
             P last=null;
@@ -55,7 +55,7 @@ final class RoadNet {
         if(transfer)transfers++;
         else tracks.add(new Edge(a,b));
     }
-    RoadNet(List<Edge> lines,Map<String,P> towns){
+    public RoadNet(List<Edge> lines,Map<String,P> towns){
         stops=new TreeMap<>(towns);
         if(lines.isEmpty())throw new IllegalArgumentException("Missing road lines");
         var cuts=new LinkedHashMap<Edge,Set<P>>();
@@ -122,10 +122,10 @@ final class RoadNet {
         }
         return dist;
     }
-    Path between(String from,String to){
+    public Path between(String from,String to){
         return paths.containsKey(to)?paths.get(to).get(stops.get(from)):null;
     }
-    P position(String from,String to,double progress){
+    public P position(String from,String to,double progress){
         Path path=between(from,to);
         if(path==null)return null;
         P at=stops.get(from);
@@ -139,8 +139,8 @@ final class RoadNet {
         }
         return at;
     }
-    record Guide(String id,int distance,P next,int transfers){}
-    Guide towards(P pos,Edge edge,String id){
+    public record Guide(String id,int distance,P next,int transfers){}
+    public Guide towards(P pos,Edge edge,String id){
         var tree=paths.get(id);
         if(tree==null)return null;
         P foot=edge.project(pos);
@@ -153,7 +153,7 @@ final class RoadNet {
         }
         return best;
     }
-    List<Guide> directions(P pos,Edge e){
+    public List<Guide> directions(P pos,Edge e){
         List<Guide> list=new ArrayList<>();
         P foot=e.project(pos);
         for(var endpoint:List.of(e.a,e.b)){
@@ -170,7 +170,7 @@ final class RoadNet {
         }
         return list;
     }
-    Edge nearest(P p){
+    public Edge nearest(P p){
         return tracks.stream().min(Comparator.comparingInt(e->e.project(p).dist(p))).orElseThrow();
     }
 }

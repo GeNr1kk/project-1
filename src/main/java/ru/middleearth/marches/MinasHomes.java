@@ -10,14 +10,6 @@ import static ru.middleearth.marches.Realm.*;
 import static ru.middleearth.marches.Workplaces.*;
 
 final class MinasHomes {
-    static void legacyActor(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e){
-        if(!e.loadedFromDisk()||!(e.getLevel() instanceof ServerLevel l))return;
-        var mob=e.getEntity();
-        var tags=mob.getTags();
-        if(tags.contains("marches_town_minas_tirith")&&tags.contains("marches_actor")
-                &&tags.stream().anyMatch(k->k.startsWith("mar_local_"))&&l.getEntity(mob.getUUID())!=null)
-            e.setCanceled(true);
-    }
     static void releaseEmptyBed(ServerLevel l,Bed bed){
         var p=bed.rest;
         if(!l.hasChunkAt(p)||!l.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.asLong(p)))return;

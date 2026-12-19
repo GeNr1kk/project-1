@@ -1,0 +1,18 @@
+Контрольный обход перед исправлением прохода через дверь
+IDS 0 12 repeated=0
+DUP accepted=false retained=true
+IDS 1 9 repeated=0
+IDS 2 6 repeated=0
+IDS 3 6 repeated=0
+IDS 4 8 repeated=0
+IDS 5 8 repeated=0
+IDS 6 7 repeated=0
+IDS 7 12 repeated=0
+IDS 8 12 repeated=0
+IDS 9 12 repeated=0
+IDS 10 8 repeated=0
+IDS 11 8 repeated=0
+IDS 12 4 repeated=0
+IDS 13 12 repeated=0
+IDS 14 12 repeated=0
+BLOCK 14 settled_gulf_city_27 BlockPos{x=106332, y=68, z=152637} -> BlockPos{x=106334, y=68, z=152635} HOME p true
