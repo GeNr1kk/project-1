@@ -19,6 +19,10 @@ final class MarketCommands {
     static void register(RegisterCommandsEvent e) {
         e.getDispatcher().register(Commands.literal("marches")
             .executes(c->run(c.getSource().getPlayerOrException(),""))
+            .then(Commands.literal("gondor").requires(s->s.hasPermission(2)).executes(c->Gondor.visit(c.getSource().getPlayerOrException(),Gondor.KEY)))
+            .then(Commands.literal("houses").requires(s->s.hasPermission(2)).executes(c->Gondor.gallery(c.getSource().getPlayerOrException())))
+            .then(Commands.literal("westlands").requires(s->s.hasPermission(2)).executes(c->Gondor.visit(c.getSource().getPlayerOrException(),Gondor.WEST)))
+            .then(Commands.literal("arda").requires(s->s.hasPermission(2)).executes(c->Gondor.visit(c.getSource().getPlayerOrException(),Gondor.ARDA)))
             .then(Commands.literal("atlas").executes(c->SettlementAtlas.describe(c.getSource(),""))
                 .then(Commands.argument("waypoint",StringArgumentType.word())
                     .suggests((c,b)->net.minecraft.commands.SharedSuggestionProvider.suggest(SettlementAtlas.index().byId().keySet(),b))
