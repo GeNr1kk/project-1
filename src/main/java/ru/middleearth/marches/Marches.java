@@ -34,6 +34,7 @@ public final class Marches {
     static final DeferredRegister<net.minecraft.world.level.levelgen.feature.Feature<?>> FEATURES=
             DeferredRegister.create(net.minecraft.core.registries.Registries.FEATURE,"marches");
     static {
+        FEATURES.register("gondor",GondorFeature::new);
         FEATURES.register("atlas_settlement",AtlasFeature::new);
         for(var drink:Cellar.Drink.values())ITEMS.register(drink.id(),()->new Vintage(drink));
         ITEMS.register("flour",()->new Item(new Item.Properties()));
@@ -76,6 +77,8 @@ public final class Marches {
         NeoForge.EVENT_BUS.addListener(Keeper::hurt);
         NeoForge.EVENT_BUS.addListener(Keeper::credit);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,Keeper::died);
+        NeoForge.EVENT_BUS.addListener(Gondor::tick);
+        NeoForge.EVENT_BUS.addListener(Gondor::serve);
         NeoForge.EVENT_BUS.addListener(MarketCommands::register);
         NeoForge.EVENT_BUS.addListener(Marches::tick);
         NeoForge.EVENT_BUS.addListener(Moria::walk);

@@ -1051,6 +1051,8 @@ public final class EconomyTest {
         System.out.println("PASS 24 recipes and 6 vintages, ranks, saved queue, time gates, treasury, duplicate");
     }
     public static void main(String[] args) {
+        GondorTest.run();
+        ReliefTest.run();
         EstateTest.run();
         craft();
         tales();

@@ -1,0 +1,30 @@
+{
+  "has_precipitation": true,
+  "temperature": 0.7,
+  "downfall": 0.55,
+  "effects": {
+    "fog_color": 11585994,
+    "sky_color": 11585994,
+    "water_color": 3299705,
+    "water_fog_color": 329011,
+    "grass_color": 6722633,
+    "foliage_color": 5404983
+  },
+  "spawners": {},
+  "spawn_costs": {},
+  "carvers": {},
+  "features": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      "marches:gondor"
+    ]
+  ]
+}
