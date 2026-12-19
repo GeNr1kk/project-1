@@ -33,7 +33,7 @@ if ($Modules -or $ExtendedModules) {
     if($LASTEXITCODE){Get-Content $moduleRoot/compiler.log -Head 36;throw 'Compilation failed'}
     python -X utf8 tools/modules/split.py pack @flags
     if($LASTEXITCODE){throw 'Packaging failed'}
-    $pathsJar = (Get-ChildItem $moduleRoot/jars/0.20.1-alpha.2/LOTR-Paths-of-Heroes-*.jar | Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName
+    $pathsJar = (Get-ChildItem $moduleRoot/jars/0.20.2-alpha.1/LOTR-Paths-of-Heroes-*.jar | Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName
     & "$bin/java.exe" -cp $pathsJar tools/modules/PathsTest.java
     if($LASTEXITCODE){throw 'Standalone Paths test failed'}
     return
@@ -50,10 +50,10 @@ function Compile-Sources($src, $dest, $cp) {
     if ($LASTEXITCODE) { throw 'Java compilation failed' }
 }
 Compile-Sources 'src/main/java' $out $classpath
-& "$Jdk/bin/jar.exe" --create --file build/libs/middle-earth-marches-0.20.1-alpha.2.jar -C $out . -C src/main/resources .
+& "$Jdk/bin/jar.exe" --create --file build/libs/middle-earth-marches-0.20.2-alpha.1.jar -C $out . -C src/main/resources .
 if ($LASTEXITCODE) { throw 'JAR packaging failed' }
 if (!$WithoutAtlas -and (Test-Path 'build/atlas/marches/atlas/manifest.tsv')) {
-    & "$Jdk/bin/jar.exe" --update --file build/libs/middle-earth-marches-0.20.1-alpha.2.jar -C build/atlas marches
+    & "$Jdk/bin/jar.exe" --update --file build/libs/middle-earth-marches-0.20.2-alpha.1.jar -C build/atlas marches
     if ($LASTEXITCODE) { throw 'City snapshot packaging failed' }
 }
 if (Test-Path 'src/test/java/ru/middleearth/marches/EconomyTest.java') {
