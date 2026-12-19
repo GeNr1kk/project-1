@@ -1,5 +1,10 @@
 package ru.middleearth.marches;
 
+import ru.middleearth.marches.steel.Steel;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.server.level.ServerPlayer;
+
 import com.google.gson.Gson;
 import com.mojang.logging.LogUtils;
 import java.nio.charset.StandardCharsets;
@@ -30,6 +35,7 @@ public final class Marches {
             DeferredRegister.create(net.minecraft.core.registries.Registries.FEATURE,"marches");
     static {
         FEATURES.register("atlas_settlement",AtlasFeature::new);
+        for(var drink:Cellar.Drink.values())ITEMS.register(drink.id(),()->new Vintage(drink));
         ITEMS.register("flour",()->new Item(new Item.Properties()));
         ITEMS.register("ledger",()->new Item(new Item.Properties().stacksTo(1)) {
             @Override public net.minecraft.world.InteractionResultHolder<net.minecraft.world.item.ItemStack> use(
@@ -40,13 +46,36 @@ public final class Marches {
         });
     }
     public Marches(IEventBus bus) {
+        LoadProfile.register();
         Spellcraft.register();
+        AshWildlife.register(bus);
+        NeoForge.EVENT_BUS.addListener(WildServer::tick);
+        NeoForge.EVENT_BUS.addListener(WildServer::death);
+        NeoForge.EVENT_BUS.addListener(Adventure::hunt);
+        NeoForge.EVENT_BUS.addListener(Range::horses);
+        InnDecor.BLOCKS.register(bus);
         ITEMS.register(bus);
         bus.addListener(Spellcraft::network);
+        bus.addListener(SpiritMotion::network);
+        bus.addListener(Duel::network);Duel.install();
+        bus.addListener(ru.middleearth.marches.steel.Steel::network);
         NeoForge.EVENT_BUS.addListener(Spellcraft::tick);
-        NeoForge.EVENT_BUS.addListener(FateMenu::touch);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST,Wards::touch);
+        NeoForge.EVENT_BUS.addListener(Wards::broken);
+        NeoForge.EVENT_BUS.addListener(Wards::place);
+        NeoForge.EVENT_BUS.addListener(Wards::blast);
+        NeoForge.EVENT_BUS.addListener(Wards::piston);
         FEATURES.register(bus);
         NeoForge.EVENT_BUS.addListener(CitySnapshot::install);
+        NeoForge.EVENT_BUS.addListener(SpiritHits::before);
+        NeoForge.EVENT_BUS.addListener(SpiritHits::after);
+        NeoForge.EVENT_BUS.addListener(GuardianHealth::join);
+        NeoForge.EVENT_BUS.addListener(Keeper::prepare);
+        NeoForge.EVENT_BUS.addListener(Keeper::stop);
+        NeoForge.EVENT_BUS.addListener(Echo::discardSaved);
+        NeoForge.EVENT_BUS.addListener(Keeper::hurt);
+        NeoForge.EVENT_BUS.addListener(Keeper::credit);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,Keeper::died);
         NeoForge.EVENT_BUS.addListener(MarketCommands::register);
         NeoForge.EVENT_BUS.addListener(Marches::tick);
         NeoForge.EVENT_BUS.addListener(Moria::walk);
@@ -54,12 +83,27 @@ public final class Marches {
         NeoForge.EVENT_BUS.addListener(HallsRepair::tick);
         NeoForge.EVENT_BUS.addListener(Marches::registerCity);
         NeoForge.EVENT_BUS.addListener(Marches::interact);
+        NeoForge.EVENT_BUS.addListener(Watch::patrol);
+        NeoForge.EVENT_BUS.addListener(Watch::protect);
+        NeoForge.EVENT_BUS.addListener(Watch::target);
         NeoForge.EVENT_BUS.addListener(Marches::fight);
+        Steel.install(new Steel.Host(){
+            public boolean casting(ServerPlayer p){return Duel.casting(p);}
+            public boolean guardian(Mob m){return Duel.guardian(m);}
+            public void hit(ServerPlayer p,Steel.Style style,int count,boolean counter,Mob target){
+                Duel.hit(p,style,count,counter,target);
+            }
+            public int school(LivingEntity e){return Duel.school(e);}
+            public boolean animated(LivingEntity e){return e instanceof MordorHost;}
+        });
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,HeroProgress::slain);
         NeoForge.EVENT_BUS.addListener(HeroProgress::respawn);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST,Lords::access);
         NeoForge.EVENT_BUS.addListener(Marches::fire);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST,Marches::login);
-        NeoForge.EVENT_BUS.addListener(MinasHomes::legacyActor);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,Scenery::joining);
+        NeoForge.EVENT_BUS.addListener(Scenery::leaving);
+        NeoForge.EVENT_BUS.addListener(Scenery::unloading);
         NeoForge.EVENT_BUS.addListener(Scenery::breakBlock);
         NeoForge.EVENT_BUS.addListener(Scenery::placeBlock);
         LogUtils.getLogger().info("Marches {} loaded",ModList.get().getModContainerById("marches").orElseThrow().getModInfo().getVersion());
@@ -102,11 +146,37 @@ public final class Marches {
     }
     private static void tick(ServerTickEvent.Post e) {
         MinecraftServer s=e.getServer();
+        if(s.getTickCount()%5==0){Watch.tick(s);Streets.tick(s);}
+        Keeper.pulse(s);
         if(s.getTickCount()%20!=0) return;
+        long begin=LoadProfile.now();
         Ledger d=ledger(s); Realm r=d.realm;
         long time=s.overworld().getGameTime();
-        while(time-r.lastTick>=1000) { WorldEconomy.advance(r); r.lastTick+=1000; d.setDirty(); }
+        if(ModList.get().isLoaded("lotr"))for(var l:s.getAllLevels())if(StaticMap.middleEarth(l)){
+            Roadside.expire(l,d);
+            if(ModList.get().isLoaded("millenaire"))VillageDuties.dispatch(l,d);
+        }
+        if(r.book.expire(r,time))d.setDirty();
+        if(!r.justice.closing.isEmpty())for(var level:s.getAllLevels())
+            if(level.dimension().location().toString().equals(r.dimension))Wards.closeDoors(level,d,time);
+        while(time-r.lastTick>=1000) { long econ=LoadProfile.now(); WorldEconomy.advance(r); LoadProfile.record(LoadProfile.ECONOMY,econ); r.lastTick+=1000; d.setDirty(); }
+        long scenery=LoadProfile.now();
         Scenery.update(s,d,(time-r.lastTick)/1000.0);
+        LoadProfile.record(LoadProfile.SCENERY,scenery);
+        for(var player:s.getPlayerList().getPlayers()){
+            var c=r.citizens.get(player.getStringUUID());
+            Roads.tick(player,d);
+            if(c!=null&&c.craft.cellar.load>0&&Adventure.eligible(player))Vintage.effects(player,c.craft.cellar,time);
+            if(c!=null)Adventure.tick(player,d,c,time);
+            if(c!=null)PostOffice.tick(player,d,c,time);
+            if(c!=null)InnNetwork.tick(player,d);
+            if(c!=null&&c.guest.stay!=null)WaysideInn.checkOut(player,c);
+            if(c!=null&&c.law.seconds>0)Court.custody(player,d,c);
+            if(c!=null&&c.rings.tracking!=null)BookMenu.guide(player,r,c);
+            else if(c!=null&&!c.pages.pin.isEmpty())BookMenu.track(player,r,c,time);
+            if(c!=null&&c.history.record(c,r.hour))d.setDirty();
+        }
+        LoadProfile.record(LoadProfile.MARCHES,begin);
     }
     static Item item(String id) { return BuiltInRegistries.ITEM.get(ResourceLocation.parse(id)); }
     static void login(PlayerEvent.PlayerLoggedInEvent e) {
@@ -117,7 +187,11 @@ public final class Marches {
                 MarketCommands.link(p,"Открыть путеводитель по трактам Средиземья","/marches");
             }
             var citizen=d.realm.citizen(p.getStringUUID());
+            PostOffice.login(p,d,citizen);
+            WaysideInn.checkOut(p,citizen);
             HeroProgress.apply(p,citizen);
+            if(!citizen.origin.isEmpty()&&citizen.history.past==null)
+                MarketCommands.link(p,"Выбрать прошлое героя · прогресс сохранится","/marches history");
             if(!citizen.origin.isEmpty() && !citizen.originFactionSynced) {
                 Origins.restoreFaction(p,citizen);
                 if(citizen.originFactionSynced) d.setDirty();
@@ -126,6 +200,7 @@ public final class Marches {
         }
     }
     private static void registerCity(net.neoforged.neoforge.event.server.ServerStartedEvent event) {
+        if(ModList.get().isLoaded("lotr"))Roads.load(event.getServer());
         if(!ModList.get().isLoaded("millenaire") || !ModList.get().isLoaded("lotr")) return;
         var server=event.getServer();
         for(var level:server.getAllLevels()) if(StaticMap.middleEarth(level)) {
@@ -143,9 +218,33 @@ public final class Marches {
     static void interact(PlayerInteractEvent.EntityInteract e) {
         if(e.getHand()!=InteractionHand.MAIN_HAND || !(e.getEntity() instanceof ServerPlayer p)) return;
         var tags=e.getTarget().getTags();
-        if(!tags.contains("marches_actor")) return;
+        if(tags.contains(Roadside.TAG)){
+            e.setCancellationResult(InteractionResult.SUCCESS);e.setCanceled(true);
+            Roadside.talk(p,e.getTarget());return;
+        }
+        if(tags.contains("marches_inn_guest")){
+            e.setCancellationResult(InteractionResult.SUCCESS);e.setCanceled(true);
+            if(!p.isSpectator()&&p.isAlive()&&p.containerMenu==p.inventoryMenu&&ledger(p.server).realm.citizen(p.getStringUUID()).law.seconds==0)
+                InnGuests.talk(p,tags);
+            return;
+        }
+        if(!tags.contains("marches_actor")){
+            if(!p.isSpectator()&&e.getTarget().hasCustomName()){
+                var realm=ledger(p.server).realm;
+                for(var inn:realm.inns.values())if(inn.host.equals(e.getTarget().getStringUUID())){
+                    e.setCanceled(true);e.setCancellationResult(InteractionResult.SUCCESS);
+                    BookMenu.inn(p,inn);return;
+                }
+            }
+            return;
+        }
         e.setCancellationResult(InteractionResult.SUCCESS); e.setCanceled(true);
         var d=ledger(p.server);
+        if(p.isShiftKeyDown()&&p.getMainHandItem().isEmpty()&&MarketCommands.here(p,d.realm)){
+            if(!p.isSpectator()&&p.isAlive()&&p.containerMenu==p.inventoryMenu&&d.realm.citizen(p.getStringUUID()).law.seconds==0)
+                CourtMenu.open(p,null,e.getTarget());
+            return;
+        }
         for(String tag:tags) if(tag.startsWith("marches_trip_")) {
             int id=Integer.parseInt(tag.substring("marches_trip_".length()));
             TownWindow.open(p,TownWindow.Page.TRIPS); return;
@@ -160,6 +259,11 @@ public final class Marches {
     static void fire(PlayerInteractEvent.RightClickBlock e) {
         if(!(e.getEntity() instanceof ServerPlayer p) || e.getHand()!=InteractionHand.MAIN_HAND) return;
         var level=p.serverLevel();
+        if(Roads.open(p,e.getPos())||SevenLevels.open(p,e.getPos())){
+            e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
+            e.setCanceled(true);
+            return;
+        }
         if(!level.getBlockState(e.getPos()).is(net.minecraft.world.level.block.Blocks.CAMPFIRE)
                 || !e.getItemStack().is(net.minecraft.world.item.Items.FLINT_AND_STEEL)) return;
         var d=ledger(p.server); var t=d.realm.nearest(e.getPos().getX(),e.getPos().getZ());

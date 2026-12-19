@@ -1,5 +1,7 @@
 package ru.middleearth.marches;
 
+import ru.middleearth.marches.routes.RoadNet;
+
 import java.util.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -25,7 +27,9 @@ final class Scenery {
         for(ServerLevel level:s.getAllLevels()) {
             if(!level.dimension().location().toString().equals(r.dimension) || level.players().isEmpty()) continue;
             Map<String,Actor> actors=new HashMap<>();
+            long atlasStart=LoadProfile.now();
             if(s.getTickCount()%100==0) for(ServerPlayer p:level.players()) SettlementAtlas.visit(p,d);
+            LoadProfile.record(LoadProfile.ATLAS,atlasStart);
             int localHour=Routine.clock(r.hour,level.getDayTime());
             for(var t:r.towns.values())if(!t.external){
                 boolean changed=Society.seed(t);
@@ -33,19 +37,25 @@ final class Scenery {
             }
             boolean millenaire=net.neoforged.fml.ModList.get().isLoaded("millenaire");
             if(millenaire&&StaticMap.middleEarth(level)){
+                long housingStart=LoadProfile.now();
                 Restoration.visit(level,d);
                 MinasDistricts.tick(level,d);
                 Edoras.tick(level,d);
                 RiverPorts.populate(level,d,actors);
+                LoadProfile.record(LoadProfile.HOUSING,housingStart);
             }
             if(s.getTickCount()%100==0){
                 if(StaticMap.middleEarth(level))Regions.scan(level,d);
                 if(millenaire){
+                    long millStart=LoadProfile.now();
                     if(StaticMap.middleEarth(level))AtlasVillages.reconcile(level,d);
                     MillenaireTrade.discoverAll(level,d);
+                    LoadProfile.record(LoadProfile.MILL,millStart);
                 }
             }
+            long residentsStart=LoadProfile.now();
             if(StaticMap.middleEarth(level))for(var route:Moria.values())route.populate(level,d,actors,millenaire);
+            var selected=millenaire&&StaticMap.middleEarth(level)?Restoration.nearbyResidents(level,d,localHour):null;
             for(Town t:r.towns.values()) {
                 if(Moria.of(t.id)!=null||Delving.CITY.equals(t.id))continue;
                 if(t.id.equals(MinasBakery.CITY) && near(level,MinasBakery.GATE.getX(),MinasBakery.GATE.getZ(),64))
@@ -54,6 +64,7 @@ final class Scenery {
                 boolean bakery=t.id.equals(MinasBakery.CITY) && MinasBakery.near(level);
                 if(!atKeep && !bakery && !near(level,t.x,t.z,112)) continue;
                 if(t.external) {
+                    Watch.roster(level,r,t,actors);
                     if(millenaire && t.lastExchange<r.hour) { MillenaireTrade.exchange(level,r,t); d.setDirty(); }
                     continue;
                 }
@@ -139,6 +150,7 @@ final class Scenery {
                 add(actors,"merchant_"+t.id,localType(t,"smith"),"Купец · "+t.name,cx+3,cz,"town_"+t.id);
                 if(t.fixedCity) add(actors,"leader_"+t.id,guardType(t.ruler),"Наместник · "+t.name,cx-3,cz,"town_"+t.id);
                 for(Resident v:t.residents) {
+                    if(selected!=null&&Restoration.managed(v)&&!selected.containsKey(v))continue;
                     if(millenaire&&CityCourts.assigned(t,v)&&v.employer.isEmpty())continue;
                     int dx=(v.home%4)*3-6, dz=4+(v.home/4)*4;
                     if(r.hour%24>=19 || r.hour%24<6) dz+=5;
@@ -222,11 +234,14 @@ final class Scenery {
                             c.companion+" · спутник",p.getBlockX()-2,p.getBlockZ()+1,"companion");
                 }
             }
+            LoadProfile.record(LoadProfile.RESIDENTS,residentsStart);
+            long dutyStart=LoadProfile.now();
             var duties=Workplaces.prepare(level,d,actors,millenaire);
             var city=r.towns.get(MinasBakery.CITY);
             if(millenaire&&city!=null&&StaticMap.middleEarth(level)){
                 if(s.getTickCount()%100==0)MinasHomes.assign(level,d,city);
                 for(var v:city.residents){
+                    if(Restoration.managed(v)&&!selected.containsKey(v))continue;
                     if(CityCourts.MINAS.sites.containsKey(v.id)&&v.employer.isEmpty()){
                         CityCourts.MINAS.schedule(level,d,city,v,localHour,actors,duties);
                         continue;
@@ -250,14 +265,26 @@ final class Scenery {
                     courts.schedule(level,d,edoras,v,localHour,actors,duties);
             }
             if(millenaire&&StaticMap.middleEarth(level))DeepHalls.populate(level,d,actors,duties,localHour);
-            if(millenaire&&StaticMap.middleEarth(level))Restoration.residents(level,d,localHour,actors,duties);
+            if(selected!=null){
+                Restoration.residents(level,d,localHour,actors,duties,selected);
+                People.schedule(level,d,localHour,actors,duties,selected);
+                trimCrowd(level,actors,selected);
+            }
+            LoadProfile.record(LoadProfile.DUTIES,dutyStart);
+            LoadProfile.count(actors.size());
+            long actorsStart=LoadProfile.now();
             reconcile(level,actors,duties,r);
+            LoadProfile.record(LoadProfile.ACTORS,actorsStart);
         }
     }
     static int[] position(Realm r,Trip j,double fraction) {
         var a=r.towns.get(j.from); var b=r.towns.get(j.to);
         double f=j.progress(r.hour+fraction);
         if(RiverPorts.crossing(r,j))return RiverPorts.position(j,f);
+        if(j.kind==Passage.ROAD&&RoadNet.active!=null&&"lotr:middle_earth".equals(r.dimension)){
+            var pos=RoadNet.active.position(j.from,j.to,f);
+            if(pos!=null)return new int[]{pos.x(),pos.z()};
+        }
         if(j.kind==Passage.ROAD && j.to.equals(MinasBakery.CITY)) {
             var gate=MinasBakery.GATE;
             if(f>=0.98) return new int[]{gate.getX()+(int)Math.round(64*(1-f)/0.02),gate.getZ()};
@@ -349,6 +376,21 @@ final class Scenery {
     private static void add(Map<String,Actor> map,String key,String type,String name,int x,int z,String group) {
         map.put("mar_"+key,new Actor("mar_"+key,type,name,x,z,"marches_"+group,null));
     }
+    // Prefer named residents to anonymous extras. Keep guards and the special Moria floors.
+    private static void trimCrowd(ServerLevel l,Map<String,Actor> actors,Map<Resident,Restoration.Local> selected){
+        if(selected.isEmpty())return;
+        var extras=actors.values().stream().filter(a->a.key.startsWith("mar_crowd_")&&a.anchor==null
+                &&a.name.equals("Горожанин")).toList();
+        var keep=new HashSet<String>();
+        for(var player:l.players()){
+            var at=player.blockPosition();
+            long locals=selected.values().stream().filter(v->v.at().distSqr(at)<=64*64).count();
+            extras.stream().filter(a->Math.hypot(a.x-at.getX(),a.z-at.getZ())<=60)
+                .sorted(Comparator.<Actor>comparingDouble(a->Math.hypot(a.x-at.getX(),a.z-at.getZ())).thenComparing(Actor::key))
+                .limit(Math.max(0,Restoration.STREET_BUDGET-locals)).forEach(a->keep.add(a.key));
+        }
+        for(var a:extras)if(!keep.contains(a.key))actors.remove(a.key);
+    }
     private static void cityCrowd(ServerLevel level,ServerPlayer player,Map<String,Actor> actors) {
         int px=player.getBlockX(),pz=player.getBlockZ();
         for(int gx=Math.floorDiv(px-55,20);gx<=Math.floorDiv(px+55,20);gx++)
@@ -424,6 +466,39 @@ final class Scenery {
     static UUID residentId(String town,String key){
         return UUID.nameUUIDFromBytes(("marches:"+town+"/resident/"+key).getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
+    // An actor may arrive from a neighbouring chunk after the district
+    // has already materialised its resident. Do not change persistent IDs.
+    private static final Map<ServerLevel,Map<UUID,java.lang.ref.WeakReference<Entity>>> live=new WeakHashMap<>();
+    private static boolean citizenActor(Entity e){
+        if(!e.getTags().contains("marches_actor"))return false;
+        for(var key:e.getTags())if(key.startsWith("mar_local_")||key.startsWith("mar_watch_"))return true;
+        return false;
+    }
+    static void joining(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent event){
+        if(!(event.getLevel() instanceof ServerLevel level)||event.isCanceled())return;
+        var e=event.getEntity();
+        if(!citizenActor(e))return;
+        var id=e.getUUID();
+        var index=live.computeIfAbsent(level,x->new HashMap<>());
+        var previous=level.getEntity(id);
+        if(previous==null&&index.containsKey(id))previous=index.get(id).get();
+        if(previous!=null&&previous!=e&&!previous.isRemoved()){
+            event.setCanceled(true);
+            return;
+        }
+        index.put(id,new java.lang.ref.WeakReference<>(e));
+    }
+    static void leaving(net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent event){
+        if(!(event.getLevel() instanceof ServerLevel level))return;
+        var index=live.get(level);
+        if(index==null)return;
+        var e=event.getEntity();
+        var ref=index.get(e.getUUID());
+        if(ref!=null&&ref.get()==e)index.remove(e.getUUID());
+    }
+    static void unloading(net.neoforged.neoforge.event.level.LevelEvent.Unload event){
+        if(event.getLevel() instanceof ServerLevel level)live.remove(level);
+    }
     private static void reconcile(ServerLevel level,Map<String,Actor> desired,Map<String,Workplaces.Duty> duties,Realm realm) {
         Set<Entity> visible=new HashSet<>();
         for(ServerPlayer p:level.players()) visible.addAll(level.getEntities((Entity)null,p.getBoundingBox().inflate(112,300,112),e->e.getTags().contains("marches_actor")));
@@ -458,15 +533,25 @@ final class Scenery {
             boolean sentry=a.key.startsWith(Hornburg.PREFIX);
             boolean quay=a.key.startsWith("mar_local_wharf_");
             boolean vessel=a.key.startsWith("mar_trip_")&&a.key.endsWith("_boat");
-            if(!vessel&&!quay&&!sentry&&duty==null&&a.anchor!=null&&!a.key.startsWith("mar_guide_in_")&&!Moria.floor(level,at))continue;
+            if(!a.key.startsWith("mar_watch_")&&!vessel&&!quay&&!sentry&&duty==null&&a.anchor!=null&&!a.key.startsWith("mar_guide_in_")){
+                // Local children use a surveyed play tile on a Gondorian floor.
+                boolean local=town.equals(MinasBakery.CITY)&&a.key.startsWith("mar_local_");
+                if(!(local?Workplaces.safe(level,at):Moria.floor(level,at)))continue;
+            }
             Entity e=existing.get(a.key);
             var type=BuiltInRegistries.ENTITY_TYPE.getOptional(ResourceLocation.parse(a.type)).orElse(null);
             if(type==null) continue;
-            UUID residentId=!town.isEmpty()&&a.key.startsWith("mar_local_")?residentId(town,a.key):null;
+            UUID residentId=!town.isEmpty()&&(a.key.startsWith("mar_local_")||a.key.startsWith("mar_watch_"))?residentId(town,a.key):null;
             if(residentId!=null&&e==null){
                 e=level.getEntity(residentId);
                 // Old saves may still be loading the original actor in a neighbouring chunk.
-                if(e==null&&!level.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.asLong(at)))continue;
+                if(e==null){
+                    if(!level.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.asLong(at)))continue;
+                    var index=live.get(level);
+                    var ref=index==null?null:index.get(residentId);
+                    var pending=ref==null?null:ref.get();
+                    if(pending!=null&&!pending.isRemoved())continue;
+                }
             }
             if(e!=null && residentId!=null && residentId.equals(e.getUUID()) && e.getType()!=type) {
                 // Release the old pilot actor's UUID before recreating it on the next update.
@@ -494,10 +579,15 @@ final class Scenery {
             }
             if((residentId!=null||a.anchor!=null)&&!a.name.equals(e.getName().getString()))e.setCustomName(Component.literal(a.name));
             if(a.anchor!=null){
-                boolean show=quay||vessel||guide||a.key.startsWith("mar_merchant_");
+                boolean show=a.key.startsWith("mar_watch_")||quay||vessel||guide||a.key.startsWith("mar_merchant_");
                 if(e.isCustomNameVisible()!=show)e.setCustomNameVisible(show);
             }
             if(e instanceof Mob mob) {
+                if(a.key.startsWith("mar_watch_")||a.key.startsWith("mar_guard_")
+                    ||(a.key.startsWith("mar_street_")&&a.name.startsWith("Дозор · "))){
+                    Watch.enlist(mob,town,at,a.key.hashCode());
+                    continue;
+                }
                 if(quay){
                     mob.setNoAi(true);
                     if(mob.blockPosition().distSqr(at)>1)mob.teleportTo(at.getX()+.5,at.getY(),at.getZ()+.5);
@@ -553,6 +643,11 @@ final class Scenery {
                         }
                     }else{
                         if(mob.isNoAi())mob.setNoAi(false);
+                        if(town.equals(MinasBakery.CITY)&&a.key.startsWith("mar_local_")){
+                            if(mob.getTarget()==null&&mob.getNavigation().isDone()&&mob.blockPosition().distSqr(at)>4)
+                                mob.getNavigation().moveTo(at.getX()+.5,at.getY(),at.getZ()+.5,1);
+                            continue;
+                        }
                         var route=Moria.of(town);
                         int step=((level.getGameTime()/120+a.key.hashCode())&1)==0?0:4;
                         BlockPos dest=at.offset(route.dx*step,0,route.dz*step);
@@ -701,6 +796,6 @@ final class Scenery {
     }
     static boolean protectedAt(ServerPlayer p,BlockPos pos) {
         Realm r=Marches.ledger(p.server).realm;
-        return p.serverLevel().dimension().location().toString().equals(r.dimension) && claimed(r,pos,p.getStringUUID());
+        return MarketCommands.here(p,r)&&Lords.denied(r,p.getStringUUID(),pos,Domain.Use.BUILD);
     }
 }

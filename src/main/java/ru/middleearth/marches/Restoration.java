@@ -57,14 +57,16 @@ final class Restoration {
             var p=new BlockPos(Integer.parseInt(a[0]),Integer.parseInt(a[1]),Integer.parseInt(a[2]));
             foliage.computeIfAbsent(ChunkPos.asLong(p),k->new ArrayList<>()).add(new Change(p,block(a[3]),Blocks.AIR.defaultBlockState()));
         }
-        for(var id:SettlementAtlas.index().byId().keySet())for(var h:Residences.houses(id))
-            if(!h.beds().isEmpty())districts.computeIfAbsent(ChunkPos.asLong(h.anchor()),k->new ArrayList<>()).add(h);
+        var cities=new LinkedHashSet<>(SettlementAtlas.index().byId().keySet());
+        cities.add(Delving.CITY); // The underground city has its own registry.
+        for(var id:cities)for(var h:Residences.houses(id))
+            districts.computeIfAbsent(ChunkPos.asLong(h.anchor()),k->new ArrayList<>()).add(h);
     }
     static boolean loaded(ServerLevel l,BlockPos p){return l.getChunkSource().getChunkNow(p.getX()>>4,p.getZ()>>4)!=null;}
     static boolean protectedAt(ServerLevel l,Realm r,BlockPos p){
         return Households.reserved(l,r,p)||l.getBlockEntity(p)!=null&&!(l.getBlockState(p).getBlock() instanceof BedBlock);
     }
-    private static boolean bedReady(ServerLevel l,BlockPos p){
+    static boolean bedReady(ServerLevel l,BlockPos p){
         return loaded(l,p)&&l.getBlockState(p).getBlock() instanceof BedBlock&&
             loaded(l,p.relative(l.getBlockState(p).getValue(BedBlock.FACING).getOpposite()))&&Households.head(l,p);
     }
@@ -118,6 +120,17 @@ final class Restoration {
             for(int radius=0;radius<=5;radius++)for(int i=-radius;i<=radius;i++)for(int j=-radius;j<=radius;j++)
                 if(Math.max(Math.abs(i),Math.abs(j))==radius)nearby.add(ChunkPos.asLong(c.x+i,c.z+j));
         }
+        // Outer districts can lie hundreds of blocks from the discovery marker.
+        // Register their fixed settlement without granting a discovery or quest
+        // reward. Leave the 112-block player discovery rule in SettlementAtlas.
+        for(long k:nearby)for(var h:districts.getOrDefault(k,List.of())){
+            if(data.realm.towns.containsKey(h.town())||!loaded(l,h.anchor())
+                    ||!Quarters.plans.containsKey(h.anchor()))continue;
+            var site=SettlementAtlas.index().byId().get(h.town());
+            if(site==null||!SettlementAtlas.fixed(site))continue;
+            SettlementAtlas.register(site,data);
+            if(data.realm.towns.containsKey(h.town()))data.setDirty();
+        }
         for(long k:nearby)clean(l,data,k);
         int budget=24;
         for(long k:nearby)for(var p:areas.getOrDefault(k,List.of())){
@@ -126,36 +139,74 @@ final class Restoration {
         }
         Quarters.visit(l,data,nearby);
         // A save may happen before the next five-second reconciliation.
-        if(settle(l,data,nearby)>0)AtlasVillages.reconcile(l,data);
+        int moved=settle(l,data,nearby);
+        for(String id:InnStaff.TOWNS)if(InnStaff.visit(l,data,data.realm.towns.get(id)))moved++;
+        if(moved>0)AtlasVillages.reconcile(l,data);
+    }
+    // A pass may inspect hundreds of adjacent rooms. Index occupied points only once per town.
+    private static final class Occupancy {
+        final Set<BlockPos> beds=new HashSet<>(), jobs=new HashSet<>();
+        Occupancy(Town town){
+            for(var person:town.residents){
+                if(person.lodging!=null)beds.add(pos(person.lodging.rest()));
+                if(person.workplace!=null)jobs.add(pos(person.workplace));
+            }
+        }
     }
     static int settle(ServerLevel l,Marches.Ledger data,Set<Long> nearby){
         int moved=0;
+        var occupied=new HashMap<Town,Occupancy>();
         for(long k:nearby)for(var original:districts.getOrDefault(k,List.of())){
             var t=data.realm.towns.get(original.town());
-            if(t==null||!t.fixedCity||t.external||t.residents.size()>=40||!loaded(l,original.anchor()))continue;
+            if(t==null||!t.fixedCity||t.external||t.residents.size()>=Quarters.capacity(t.id)||!loaded(l,original.anchor()))continue;
             int limit=Math.min(12,Math.max(2,Residences.houses(t.id).size()/4));
-            var fit=Quarters.plans.get(original.anchor());
+            var fit=Quarters.selected(t,original.anchor());
+            if(original.beds().isEmpty()&&(fit==null||fit.bed()==null))continue;
             if(fit!=null&&!t.interiors.contains(original.anchor().asLong()))continue;
             String trade=fit==null?null:Quarters.trade(fit);
-            if(t.newCitizens>=limit+(trade==null?0:12))continue;
+            // Street-level workshops add one specialist slot each, still subject to the city cap.
+            if((fit==null||fit.bed()==null&&!fit.terrace()&&!fit.cityRoom())&&t.newCitizens>=limit+(trade==null?0:12))continue;
             if(trade!=null&&(!loaded(l,fit.station())||
                     !l.getBlockState(fit.station()).is(fit.blocks().get(fit.station()).getBlock())))continue;
             var h=Residences.current(t,original);
             var door=h.entrance();
             if(Residences.issue(h)!=null||!safe(l,door)||protectedAt(l,data.realm,door))continue;
-            if(t.residents.stream().anyMatch(v->v.lodging!=null&&h.beds().contains(pos(v.lodging.rest()))))continue;
+            var suite=Apartments.suites.get(original.anchor());
+            if(suite!=null&&Apartments.join(l,data,t,fit,suite)){
+                occupied.remove(t);
+                if(++moved>=4)return moved;
+                continue;
+            }
+            var used=occupied.computeIfAbsent(t,Occupancy::new);
+            if(!Collections.disjoint(used.beds,h.beds()))continue;
             for(var bed:h.beds()){
+                if(suite!=null&&!bed.equals(fit.bed()))continue;
                 if(!bedReady(l,bed)||protectedAt(l,data.realm,bed)||bed.distSqr(door)>121||
                         l.getBlockState(bed).getValue(BedBlock.OCCUPIED))continue;
+                var floor=fit!=null&&fit.hall()?Quarters.hallFloor(l,fit):null;
+                if(floor!=null&&Direction.Plane.HORIZONTAL.stream().map(bed::relative).noneMatch(floor::contains))continue;
                 var bench=Direction.Plane.HORIZONTAL.stream().map((trade==null?door:fit.station())::relative)
                     .filter(p->loaded(l,p)&&safe(l,p)&&!protectedAt(l,data.realm,p))
-                    .filter(p->t.residents.stream().noneMatch(v->place(p).equals(v.workplace))).findFirst();
+                    .filter(p->floor==null||floor.contains(p))
+                    .filter(p->!used.jobs.contains(p)).findFirst();
+                // Two adjoining workshops can share their only aisle. Leave
+                // the first worker in place and find a reachable second spot.
+                if(bench.isEmpty()&&floor!=null){
+                    bench=Direction.Plane.HORIZONTAL.stream().map(fit.station()::relative)
+                        .filter(floor::contains)
+                        .flatMap(q->Direction.Plane.HORIZONTAL.stream().map(q::relative))
+                        .filter(floor::contains)
+                        .filter(q->!q.equals(door)&&!used.jobs.contains(q)&&!protectedAt(l,data.realm,q))
+                        .findFirst();
+                }
                 if(bench.isEmpty())continue;
                 int n=t.newCitizens++;
                 String job=trade!=null?trade:switch(n%4){case 0->"farmer";case 1->"cook";case 2->"builder";default->"smith";};
                 var v=new Resident("settled_"+t.id+"_"+n,name(t,n),job,t.residents.size());
                 v.origin=t.culture;v.lodging=new Lodging(place(door),place(bed),true);v.workplace=place(bench.get());
                 t.residents.add(v);t.housing=Math.max(t.housing,t.residents.size());
+                used.beds.add(bed);
+                used.jobs.add(bench.get());
                 t.linked=false;data.setDirty();Society.seed(t);
                 if(++moved>=4)return moved;
                 break;
@@ -174,21 +225,57 @@ final class Restoration {
             case "harad","jungle","east"->"Рашид Надира Фаррух Зара Самир Лейла Тарик Амира Кадир Нури Рамиз Айла";
             default->"Эллиот Мара Хальд Рута Фенрик Агнес Тарн Эдна Отто Ида Виллем Ханна";
         };
-        if(i>=12)names=t.id.equals("nogrod")
+        if(i>=12&&(t.culture.equals("gondor")||t.culture.equals("dwarves")))names=t.culture.equals("dwarves")
                 ?"Борин Фрейдис Трорин Диса Бреннир Эйдис Гроин Сигрун Нарви Урса Хедин Брунна"
                 :"Альфир Лотириэль Хиргон Мириэль Эльфир Брианна Артас Нинель Эдрахиль Лириэль Дамрод Нимрия";
         return names.split(" ")[i%12];
     }
-    static void residents(ServerLevel l,Marches.Ledger data,int hour,Map<String,Scenery.Actor> actors,Map<String,Duty> duties){
+    static final int ACTIVE_SETTLERS=8;
+    static final int STREET_BUDGET=14;
+    record Local(Town town, Resident person, BlockPos at) {}
+    static boolean managed(Resident v){
+        return Citadel.play(v)!=null||v.id.startsWith("settled_")&&v.employer.isEmpty()&&v.lodging!=null&&v.workplace!=null;
+    }
+    // Limit the cost of pathfinding independently of the size of the saved registry.
+    // Select for each player, then union by identity so distant players each get a neighbourhood.
+    private static boolean nearby(ServerLevel level,Place p){
+        for(var player:level.players()){
+            var at=player.blockPosition();
+            if(at.distToCenterSqr(p.x()+0.5,p.y()+0.5,p.z()+0.5)<=64*64)return true;
+        }
+        return false;
+    }
+    static Map<Resident,Local> nearbyResidents(ServerLevel l,Marches.Ledger data,int hour){
+        var selected=new IdentityHashMap<Resident,Local>();
+        var candidates=new ArrayList<Local>();
         for(var t:data.realm.towns.values())if(t.newCitizens>0)for(var v:t.residents){
-            if(!v.id.startsWith("settled_")||!v.employer.isEmpty()||v.lodging==null||v.workplace==null)continue;
+            if(!managed(v))continue;
+            if(!nearby(l,v.lodging.entrance())&&(v.workplace==null||!nearby(l,v.workplace)))continue;
+            var routine=Routine.plan(v,Profession.of(t,v),hour);
+            var at=pos(routine==Routine.WORK?v.workplace:v.lodging.entrance());
+            if(routine==Routine.FREE&&Citadel.play(v)!=null)at=Citadel.play(v);
+            if(loaded(l,at))candidates.add(new Local(t,v,at));
+        }
+        for(var player:l.players()){
+            var center=player.blockPosition();
+            candidates.stream().filter(c->center.distSqr(c.at)<=64*64)
+                .sorted(Comparator.<Local>comparingDouble(c->center.distSqr(c.at)).thenComparing(c->c.person.id))
+                .filter(c->safe(l,c.at)).limit(ACTIVE_SETTLERS).forEach(c->selected.put(c.person,c));
+        }
+        return selected;
+    }
+    static void residents(ServerLevel l,Marches.Ledger data,int hour,Map<String,Scenery.Actor> actors,Map<String,Duty> duties,
+                          Map<Resident,Local> selected){
+        for(var local:selected.values()){
+            var v=local.person;
+            var t=local.town;
             String key="mar_local_"+v.id;
             if(duties.containsKey(key))continue;
             var job=Profession.of(t,v);
             var routine=Routine.plan(v,job,hour);
-            var at=pos(routine==Routine.WORK?v.workplace:v.lodging.entrance());
-            if(!loaded(l,at)||!safe(l,at)||l.players().stream().noneMatch(p->p.distanceToSqr(at.getCenter())<=80*80))continue;
-            actors.put(key,new Scenery.Actor(key,Scenery.residentType(t,v),v.name+" · "+job.title,at.getX(),at.getZ(),"marches_town_"+t.id,null));
+            var at=local.at;
+            var title=v.minor()?Lineage.stage(v,data.realm.hour/24):job.title;
+            actors.put(key,new Scenery.Actor(key,Scenery.residentType(t,v),v.name+" · "+title,at.getX(),at.getZ(),"marches_town_"+t.id,v.minor()?at:null));
             if(routine==Routine.WORK||routine==Routine.SLEEP)duties.put(key,new Duty(data,t,v,job,at,routine));
         }
     }

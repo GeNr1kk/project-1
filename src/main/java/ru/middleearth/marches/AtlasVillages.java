@@ -149,7 +149,7 @@ public final class AtlasVillages {
             if(defaultHome!=null&&MinasHomes.home(person)!=null)home=room(t.id,MinasHomes.home(person).key());
             if(CityCourts.assigned(t,person))
                 home=room(t.id,CityCourts.of(t.id).sites.get(person.id).key()+"_home");
-            if(Delving.CITY.equals(t.id))home=room(t.id,DeepHalls.home(person.home));
+            if(Delving.CITY.equals(t.id)&&person.id.startsWith("kd_"))home=room(t.id,DeepHalls.home(person.home));
             var type=ResourceLocation.parse("marches:"+person.job);
             var record=village.getVillagerRecord(uuid);
             if(record==null)village.addVillager(uuid,type,home);

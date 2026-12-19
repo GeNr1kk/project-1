@@ -1,0 +1,361 @@
+branch	type	parents	id	name	cost	description
+Свет эльдар	Чары		Eldar:0	Star of Elbereth	1	Луч звёздного света наносит врагу 6 ед. урона.
+Свет эльдар	Усиление	Eldar:0	Eldar:1	Star Lore	2	Все заклинания этой школы получают +1 к броску D20.
+Свет эльдар	Усиление	Eldar:0	Eldar:2	Silver Thread	2	Все заклинания этой школы восстанавливаются на 20% быстрее.
+Свет эльдар	Чары	Eldar:1	Eldar:3	Lamp of Fëanor	3	Дарует ночное зрение на 45 секунд.
+Свет эльдар	Чары	Eldar:2	Eldar:4	Dawn of the West	3	На 12 секунд отмечает светом врагов в радиусе 16 блоков.
+Свет эльдар	Усиление	Eldar:3	Eldar:5	Eyes of Varda	4	Ночное зрение также позволяет дышать под водой.
+Свет эльдар	Усиление	Eldar:4	Eldar:6	Sunlit Path	4	Рассвет дополнительно ослабляет отмеченных врагов.
+Свет эльдар	Усиление	Eldar:5,Eldar:6	Eldar:7	Song of Valinor	5	Мастерство школы даёт ещё +2 к броску D20 и открывает путь к высшему заклинанию.
+Свет эльдар	Чары	Eldar:7	Eldar:8	Light of the Two Trees	7	Вспышка в радиусе 10 блоков ранит врагов и ослепляет их на 8 секунд.
+Дома исцеления	Чары		Healing:0	Hands of the King	1	Восстанавливает 5 единиц здоровья.
+Дома исцеления	Усиление	Healing:0	Healing:1	Herbal Lore	2	Все заклинания этой школы получают +1 к броску D20.
+Дома исцеления	Усиление	Healing:0	Healing:2	Gentle Hands	2	Все заклинания этой школы восстанавливаются на 20% быстрее.
+Дома исцеления	Чары	Healing:1	Healing:3	Athelas	3	Снимает отравление, иссушение и слабость. Возвращает 2 ед. здоровья.
+Дома исцеления	Чары	Healing:2	Healing:4	Haven of Imladris	3	Восстанавливает здоровье постепенно на протяжении 12 секунд.
+Дома исцеления	Усиление	Healing:3	Healing:5	White Blossom	4	Ателас также снимает слепоту и замедление.
+Дома исцеления	Усиление	Healing:4	Healing:6	Elven Rest	4	Haven of Imladris также утоляет голод.
+Дома исцеления	Усиление	Healing:5,Healing:6	Healing:7	The King's Return	5	Мастерство школы даёт ещё +2 к броску D20 и открывает путь к высшему заклинанию.
+Дома исцеления	Чары	Healing:7	Healing:8	Gift of Estel	7	Лечит вас и союзных игроков рядом на 8 единиц и дарует поглощение.
+Руны гномов	Чары		Khazad:0	Veil of Mithril	1	Даёт сопротивление урону на 6 секунд.
+Руны гномов	Усиление	Khazad:0	Khazad:1	Runes of Stone	2	Все заклинания этой школы получают +1 к броску D20.
+Руны гномов	Усиление	Khazad:0	Khazad:2	Deep Rhythm	2	Все заклинания этой школы восстанавливаются на 20% быстрее.
+Руны гномов	Чары	Khazad:1	Khazad:3	Heart of the Forge	3	Гасит пламя и защищает от огня на 30 секунд.
+Руны гномов	Чары	Khazad:2	Khazad:4	Durin's Craft	3	Ускоряет добычу руды и обработку камня на 35 секунд.
+Руны гномов	Усиление	Khazad:3	Khazad:5	Ember Ward	4	Защита горна также дарует поглощение.
+Руны гномов	Усиление	Khazad:4	Khazad:6	Miner's Sight	4	Во время добычи руды вы видите в темноте.
+Руны гномов	Усиление	Khazad:5,Khazad:6	Khazad:7	Oath of Durin	5	Мастерство школы даёт ещё +2 к броску D20 и открывает путь к высшему заклинанию.
+Руны гномов	Чары	Khazad:7	Khazad:8	Stone of Khazad-dûm	7	Укрепляет тело на 14 секунд и отталкивает врагов в радиусе 7 блоков.
+Песни леса	Чары		Yavanna:0	Binding Roots	1	Оплетает ноги врага корнями на 6 секунд.
+Песни леса	Усиление	Yavanna:0	Yavanna:1	Root Lore	2	Все заклинания этой школы получают +1 к броску D20.
+Песни леса	Усиление	Yavanna:0	Yavanna:2	Leaf Dance	2	Все заклинания этой школы восстанавливаются на 20% быстрее.
+Песни леса	Чары	Yavanna:1	Yavanna:3	Green Road	3	Ускоряет шаг и усиливает прыжок на 18 секунд.
+Песни леса	Чары	Yavanna:2	Yavanna:4	Thorns of Fangorn	3	Шипы ранят и замедляют врагов в радиусе 7 блоков.
+Песни леса	Усиление	Yavanna:3	Yavanna:5	Forest Shelter	4	Зелёная дорога также дарует плавное падение.
+Песни леса	Усиление	Yavanna:4	Yavanna:6	Briar Crown	4	Шипы дополнительно ослабляют врагов.
+Песни леса	Усиление	Yavanna:5,Yavanna:6	Yavanna:7	Shepherd of Trees	5	Мастерство школы даёт ещё +2 к броску D20 и открывает путь к высшему заклинанию.
+Песни леса	Чары	Yavanna:7	Yavanna:8	Last March of the Ents	7	Сковывает врагов в радиусе 12 блоков и восстанавливает ваше здоровье.
+Владыка ветров	Чары		Manwë:0	Eagle's Grace	1	Замедляет падение на 15 секунд и защищает от удара о землю.
+Владыка ветров	Усиление	Manwë:0	Manwë:1	High Skies	2	Все заклинания этой школы получают +1 к броску D20.
+Владыка ветров	Усиление	Manwë:0	Manwë:2	Swift Current	2	Все заклинания этой школы восстанавливаются на 20% быстрее.
+Владыка ветров	Чары	Manwë:1	Manwë:3	Breath of Manwë	3	Порыв ветра отбрасывает врагов в радиусе 8 блоков.
+Владыка ветров	Чары	Manwë:2	Manwë:4	East Wind	3	Рывок по направлению взгляда с защитой от падения на 8 секунд.
+Владыка ветров	Усиление	Manwë:3	Manwë:5	Northern Gale	4	Порыв ветра также замедляет отброшенных врагов.
+Владыка ветров	Усиление	Manwë:4	Manwë:6	Wind Rider	4	Рывок дарует ускорение на 8 секунд.
+Владыка ветров	Усиление	Manwë:5,Manwë:6	Manwë:7	Lord of Eagles	5	Мастерство школы даёт ещё +2 к броску D20 и открывает путь к высшему заклинанию.
+Владыка ветров	Чары	Manwë:7	Manwë:8	Storm over Caradhras	7	Буря ранит и отбрасывает врагов в радиусе 12 блоков.
+Тени Ангмара	Чары		Angmar:0	Whisper of Angmar	1	Ослабляет врага и замедляет его на 9 секунд.
+Тени Ангмара	Усиление	Angmar:0	Angmar:1	Dark Counsel	2	Все заклинания этой школы получают +1 к броску D20.
+Тени Ангмара	Усиление	Angmar:0	Angmar:2	Silent Steps	2	Все заклинания этой школы восстанавливаются на 20% быстрее.
+Тени Ангмара	Чары	Angmar:1	Angmar:3	Shroud of Mist	3	На 12 секунд скрывает вас от глаз. Доспехи остаются видны.
+Тени Ангмара	Чары	Angmar:2	Angmar:4	Pale Touch	3	Отнимает у врага до 6 ед. здоровья. Половина утраченного здоровья возвращается вам.
+Тени Ангмара	Усиление	Angmar:3	Angmar:5	Night Walker	4	Туман также дарует ночное зрение.
+Тени Ангмара	Усиление	Angmar:4	Angmar:6	Cold Grasp	4	Прикосновение дополнительно замедляет поражённого врага.
+Тени Ангмара	Усиление	Angmar:5,Angmar:6	Angmar:7	Iron Crown	5	Мастерство школы даёт ещё +2 к броску D20 и открывает путь к высшему заклинанию.
+Тени Ангмара	Чары	Angmar:7	Angmar:8	Night of the Witch-king	7	Насылает слабость и замедление на врагов в радиусе 12 блоков на 15 секунд.
+Звёздная стража	Чары	Eldar:3	weave:SILVER_WATCH	Silver Watch	2	На себя · ночное зрение и сопротивление.
+Звёздная стража	Усиление	weave:SILVER_WATCH	weave:SILVER_WATCH:FOCUS	Silver Watch · Focus	1	+1 к броску d20.
+Звёздная стража	Усиление	weave:SILVER_WATCH	weave:SILVER_WATCH:PACE	Silver Watch · Rhythm	1	Перезарядка короче на 20%.
+Звёздная стража	Чары	weave:SILVER_WATCH:FOCUS	weave:MOON_COMPASS	Moon Compass	2	Радиус 12 м · подсветка и скорость II.
+Звёздная стража	Усиление	weave:SILVER_WATCH:PACE	weave:SILVER_WATCH:ECHO	Silver Watch · Echo	1	При успехе на себя · спешка II на 6 с
+Звёздная стража	Усиление	weave:MOON_COMPASS	weave:MOON_COMPASS:FOCUS	Moon Compass · Focus	1	+1 к броску d20.
+Звёздная стража	Усиление	weave:SILVER_WATCH:ECHO	weave:SILVER_WATCH:LENGTH	Silver Watch · Vigil	1	Длительность эффектов +50%.
+Звёздная стража	Усиление	weave:MOON_COMPASS:FOCUS,weave:SILVER_WATCH:LENGTH	weave:MOON_COMPASS:PACE	Moon Compass · Rhythm	1	Перезарядка короче на 20%.
+Звёздная стража	Усиление	weave:MOON_COMPASS:PACE	weave:MOON_COMPASS:ECHO	Moon Compass · Echo	1	При успехе на себя · сопротивление на 6 с
+Глашатаи зари	Чары	Eldar:4	weave:FIRST_RAY	First Ray	2	Цель до 24 м · 6 урона и подсветка.
+Глашатаи зари	Усиление	weave:FIRST_RAY	weave:FIRST_RAY:FOCUS	First Ray · Focus	1	+1 к броску d20.
+Глашатаи зари	Усиление	weave:FIRST_RAY	weave:FIRST_RAY:PACE	First Ray · Rhythm	1	Перезарядка короче на 20%.
+Глашатаи зари	Чары	weave:FIRST_RAY:FOCUS	weave:SUNBREAK	Sunbreak	2	Радиус 8 м · 6 урона и слабость II.
+Глашатаи зари	Усиление	weave:FIRST_RAY:PACE	weave:FIRST_RAY:ECHO	First Ray · Echo	1	При успехе на себя · скорость II на 6 с
+Глашатаи зари	Усиление	weave:SUNBREAK	weave:SUNBREAK:FOCUS	Sunbreak · Focus	1	+1 к броску d20.
+Глашатаи зари	Усиление	weave:FIRST_RAY:ECHO	weave:FIRST_RAY:LENGTH	First Ray · Vigil	1	Длительность эффектов +50%.
+Глашатаи зари	Усиление	weave:SUNBREAK:FOCUS,weave:FIRST_RAY:LENGTH	weave:SUNBREAK:PACE	Sunbreak · Rhythm	1	Перезарядка короче на 20%.
+Глашатаи зари	Усиление	weave:SUNBREAK:PACE	weave:SUNBREAK:ECHO	Sunbreak · Echo	1	При успехе на себя · сопротивление на 6 с
+Травники	Чары	Healing:3	weave:KINGSFOIL	Kingsfoil	2	На себя · очищение и регенерация II.
+Травники	Усиление	weave:KINGSFOIL	weave:KINGSFOIL:FOCUS	Kingsfoil · Focus	1	+1 к броску d20.
+Травники	Усиление	weave:KINGSFOIL	weave:KINGSFOIL:PACE	Kingsfoil · Rhythm	1	Перезарядка короче на 20%.
+Травники	Чары	weave:KINGSFOIL:FOCUS	weave:HEARTH_TEA	Hearth Tea	2	На себя · +6 здоровья и спешка II.
+Травники	Усиление	weave:KINGSFOIL:PACE	weave:KINGSFOIL:ECHO	Kingsfoil · Echo	1	При успехе на себя · поглощение II на 6 с
+Травники	Усиление	weave:HEARTH_TEA	weave:HEARTH_TEA:FOCUS	Hearth Tea · Focus	1	+1 к броску d20.
+Травники	Усиление	weave:KINGSFOIL:ECHO	weave:KINGSFOIL:LENGTH	Kingsfoil · Vigil	1	Длительность эффектов +50%.
+Травники	Усиление	weave:HEARTH_TEA:FOCUS,weave:KINGSFOIL:LENGTH	weave:HEARTH_TEA:PACE	Hearth Tea · Rhythm	1	Перезарядка короче на 20%.
+Травники	Усиление	weave:HEARTH_TEA:PACE	weave:HEARTH_TEA:ECHO	Hearth Tea · Echo	1	При успехе на себя · сопротивление на 6 с
+Белые целители	Чары	Healing:4	weave:QUIET_PULSE	Quiet Pulse	2	На себя · поглощение II и регенерация II.
+Белые целители	Усиление	weave:QUIET_PULSE	weave:QUIET_PULSE:FOCUS	Quiet Pulse · Focus	1	+1 к броску d20.
+Белые целители	Усиление	weave:QUIET_PULSE	weave:QUIET_PULSE:PACE	Quiet Pulse · Rhythm	1	Перезарядка короче на 20%.
+Белые целители	Чары	weave:QUIET_PULSE:FOCUS	weave:MERCY_BELL	Mercy Bell	2	Радиус 8 м · очищение и +6 здоровья.
+Белые целители	Усиление	weave:QUIET_PULSE:PACE	weave:QUIET_PULSE:ECHO	Quiet Pulse · Echo	1	При успехе на себя · скорость II на 6 с
+Белые целители	Усиление	weave:MERCY_BELL	weave:MERCY_BELL:FOCUS	Mercy Bell · Focus	1	+1 к броску d20.
+Белые целители	Усиление	weave:QUIET_PULSE:ECHO	weave:QUIET_PULSE:LENGTH	Quiet Pulse · Vigil	1	Длительность эффектов +50%.
+Белые целители	Усиление	weave:MERCY_BELL:FOCUS,weave:QUIET_PULSE:LENGTH	weave:MERCY_BELL:PACE	Mercy Bell · Rhythm	1	Перезарядка короче на 20%.
+Белые целители	Усиление	weave:MERCY_BELL:PACE	weave:MERCY_BELL:ECHO	Mercy Bell · Echo	1	При успехе на себя · поглощение II на 6 с
+Мастера углей	Чары	Khazad:3	weave:CINDER_CLOAK	Cinder Cloak	2	На себя · огнестойкость и поглощение II.
+Мастера углей	Усиление	weave:CINDER_CLOAK	weave:CINDER_CLOAK:FOCUS	Cinder Cloak · Focus	1	+1 к броску d20.
+Мастера углей	Усиление	weave:CINDER_CLOAK	weave:CINDER_CLOAK:PACE	Cinder Cloak · Rhythm	1	Перезарядка короче на 20%.
+Мастера углей	Чары	weave:CINDER_CLOAK:FOCUS	weave:RED_BELLOWS	Red Bellows	2	Радиус 7 м · отбрасывание и поджог.
+Мастера углей	Усиление	weave:CINDER_CLOAK:PACE	weave:CINDER_CLOAK:ECHO	Cinder Cloak · Echo	1	При успехе на себя · спешка II на 6 с
+Мастера углей	Усиление	weave:RED_BELLOWS	weave:RED_BELLOWS:FOCUS	Red Bellows · Focus	1	+1 к броску d20.
+Мастера углей	Усиление	weave:CINDER_CLOAK:ECHO	weave:CINDER_CLOAK:LENGTH	Cinder Cloak · Vigil	1	Длительность эффектов +50%.
+Мастера углей	Усиление	weave:RED_BELLOWS:FOCUS,weave:CINDER_CLOAK:LENGTH	weave:RED_BELLOWS:PACE	Red Bellows · Rhythm	1	Перезарядка короче на 20%.
+Мастера углей	Усиление	weave:RED_BELLOWS:PACE	weave:RED_BELLOWS:ECHO	Red Bellows · Echo	1	При успехе на себя · огнестойкость на 6 с
+Камнерезы	Чары	Khazad:4	weave:DEEP_DELVER	Deep Delver	2	На себя · спешка II и дыхание под водой.
+Камнерезы	Усиление	weave:DEEP_DELVER	weave:DEEP_DELVER:FOCUS	Deep Delver · Focus	1	+1 к броску d20.
+Камнерезы	Усиление	weave:DEEP_DELVER	weave:DEEP_DELVER:PACE	Deep Delver · Rhythm	1	Перезарядка короче на 20%.
+Камнерезы	Чары	weave:DEEP_DELVER:FOCUS	weave:SLATE_STEP	Slate Step	2	На себя · скорость II и спешка II.
+Камнерезы	Усиление	weave:DEEP_DELVER:PACE	weave:DEEP_DELVER:ECHO	Deep Delver · Echo	1	При успехе на себя · ночное зрение на 6 с
+Камнерезы	Усиление	weave:SLATE_STEP	weave:SLATE_STEP:FOCUS	Slate Step · Focus	1	+1 к броску d20.
+Камнерезы	Усиление	weave:DEEP_DELVER:ECHO	weave:DEEP_DELVER:LENGTH	Deep Delver · Vigil	1	Длительность эффектов +50%.
+Камнерезы	Усиление	weave:SLATE_STEP:FOCUS,weave:DEEP_DELVER:LENGTH	weave:SLATE_STEP:PACE	Slate Step · Rhythm	1	Перезарядка короче на 20%.
+Камнерезы	Усиление	weave:SLATE_STEP:PACE	weave:SLATE_STEP:ECHO	Slate Step · Echo	1	При успехе на себя · плавное падение на 6 с
+Хранители рощ	Чары	Yavanna:3	weave:MOSS_MANTLE	Moss Mantle	2	На себя · невидимость и регенерация II.
+Хранители рощ	Усиление	weave:MOSS_MANTLE	weave:MOSS_MANTLE:FOCUS	Moss Mantle · Focus	1	+1 к броску d20.
+Хранители рощ	Усиление	weave:MOSS_MANTLE	weave:MOSS_MANTLE:PACE	Moss Mantle · Rhythm	1	Перезарядка короче на 20%.
+Хранители рощ	Чары	weave:MOSS_MANTLE:FOCUS	weave:OAK_SHELTER	Oak Shelter	2	Радиус 6 м · поглощение II и сопротивление.
+Хранители рощ	Усиление	weave:MOSS_MANTLE:PACE	weave:MOSS_MANTLE:ECHO	Moss Mantle · Echo	1	При успехе на себя · дыхание под водой на 6 с
+Хранители рощ	Усиление	weave:OAK_SHELTER	weave:OAK_SHELTER:FOCUS	Oak Shelter · Focus	1	+1 к броску d20.
+Хранители рощ	Усиление	weave:MOSS_MANTLE:ECHO	weave:MOSS_MANTLE:LENGTH	Moss Mantle · Vigil	1	Длительность эффектов +50%.
+Хранители рощ	Усиление	weave:OAK_SHELTER:FOCUS,weave:MOSS_MANTLE:LENGTH	weave:OAK_SHELTER:PACE	Oak Shelter · Rhythm	1	Перезарядка короче на 20%.
+Хранители рощ	Усиление	weave:OAK_SHELTER:PACE	weave:OAK_SHELTER:ECHO	Oak Shelter · Echo	1	При успехе на себя · регенерация II на 6 с
+Терновники	Чары	Yavanna:4	weave:BRIAR_HOOK	Briar Hook	2	Цель до 24 м · оковы и 6 урона.
+Терновники	Усиление	weave:BRIAR_HOOK	weave:BRIAR_HOOK:FOCUS	Briar Hook · Focus	1	+1 к броску d20.
+Терновники	Усиление	weave:BRIAR_HOOK	weave:BRIAR_HOOK:PACE	Briar Hook · Rhythm	1	Перезарядка короче на 20%.
+Терновники	Чары	weave:BRIAR_HOOK:FOCUS	weave:SAP_OF_WINTER	Sap of Winter	2	Радиус 7 м · замедление III и слабость II.
+Терновники	Усиление	weave:BRIAR_HOOK:PACE	weave:BRIAR_HOOK:ECHO	Briar Hook · Echo	1	При успехе на себя · регенерация II на 6 с
+Терновники	Усиление	weave:SAP_OF_WINTER	weave:SAP_OF_WINTER:FOCUS	Sap of Winter · Focus	1	+1 к броску d20.
+Терновники	Усиление	weave:BRIAR_HOOK:ECHO	weave:BRIAR_HOOK:LENGTH	Briar Hook · Vigil	1	Длительность эффектов +50%.
+Терновники	Усиление	weave:SAP_OF_WINTER:FOCUS,weave:BRIAR_HOOK:LENGTH	weave:SAP_OF_WINTER:PACE	Sap of Winter · Rhythm	1	Перезарядка короче на 20%.
+Терновники	Усиление	weave:SAP_OF_WINTER:PACE	weave:SAP_OF_WINTER:ECHO	Sap of Winter · Echo	1	При успехе на себя · плавное падение на 6 с
+Орлиные тропы	Чары	Manwë:3	weave:HAWK_LEAP	Hawk Leap	2	На себя · прыгучесть II и плавное падение.
+Орлиные тропы	Усиление	weave:HAWK_LEAP	weave:HAWK_LEAP:FOCUS	Hawk Leap · Focus	1	+1 к броску d20.
+Орлиные тропы	Усиление	weave:HAWK_LEAP	weave:HAWK_LEAP:PACE	Hawk Leap · Rhythm	1	Перезарядка короче на 20%.
+Орлиные тропы	Чары	weave:HAWK_LEAP:FOCUS	weave:CLOUD_RUNNER	Cloud Runner	2	На себя · скорость II и плавное падение.
+Орлиные тропы	Усиление	weave:HAWK_LEAP:PACE	weave:HAWK_LEAP:ECHO	Hawk Leap · Echo	1	При успехе на себя · ночное зрение на 6 с
+Орлиные тропы	Усиление	weave:CLOUD_RUNNER	weave:CLOUD_RUNNER:FOCUS	Cloud Runner · Focus	1	+1 к броску d20.
+Орлиные тропы	Усиление	weave:HAWK_LEAP:ECHO	weave:HAWK_LEAP:LENGTH	Hawk Leap · Vigil	1	Длительность эффектов +50%.
+Орлиные тропы	Усиление	weave:CLOUD_RUNNER:FOCUS,weave:HAWK_LEAP:LENGTH	weave:CLOUD_RUNNER:PACE	Cloud Runner · Rhythm	1	Перезарядка короче на 20%.
+Орлиные тропы	Усиление	weave:CLOUD_RUNNER:PACE	weave:CLOUD_RUNNER:ECHO	Cloud Runner · Echo	1	При успехе на себя · прыгучесть II на 6 с
+Буревестники	Чары	Manwë:4	weave:SQUALL	Squall	2	Радиус 7 м · отбрасывание и замедление III.
+Буревестники	Усиление	weave:SQUALL	weave:SQUALL:FOCUS	Squall · Focus	1	+1 к броску d20.
+Буревестники	Усиление	weave:SQUALL	weave:SQUALL:PACE	Squall · Rhythm	1	Перезарядка короче на 20%.
+Буревестники	Чары	weave:SQUALL:FOCUS	weave:THUNDERHEAD	Thunderhead	2	Цель до 24 м · 6 урона и слабость II.
+Буревестники	Усиление	weave:SQUALL:PACE	weave:SQUALL:ECHO	Squall · Echo	1	При успехе на себя · скорость II на 6 с
+Буревестники	Усиление	weave:THUNDERHEAD	weave:THUNDERHEAD:FOCUS	Thunderhead · Focus	1	+1 к броску d20.
+Буревестники	Усиление	weave:SQUALL:ECHO	weave:SQUALL:LENGTH	Squall · Vigil	1	Длительность эффектов +50%.
+Буревестники	Усиление	weave:THUNDERHEAD:FOCUS,weave:SQUALL:LENGTH	weave:THUNDERHEAD:PACE	Thunderhead · Rhythm	1	Перезарядка короче на 20%.
+Буревестники	Усиление	weave:THUNDERHEAD:PACE	weave:THUNDERHEAD:ECHO	Thunderhead · Echo	1	При успехе на себя · плавное падение на 6 с
+Сумеречники	Чары	Angmar:3	weave:GREY_MANTLE	Grey Mantle	2	На себя · невидимость и скорость II.
+Сумеречники	Усиление	weave:GREY_MANTLE	weave:GREY_MANTLE:FOCUS	Grey Mantle · Focus	1	+1 к броску d20.
+Сумеречники	Усиление	weave:GREY_MANTLE	weave:GREY_MANTLE:PACE	Grey Mantle · Rhythm	1	Перезарядка короче на 20%.
+Сумеречники	Чары	weave:GREY_MANTLE:FOCUS	weave:HOLLOW_STEP	Hollow Step	2	На себя · невидимость и плавное падение.
+Сумеречники	Усиление	weave:GREY_MANTLE:PACE	weave:GREY_MANTLE:ECHO	Grey Mantle · Echo	1	При успехе на себя · ночное зрение на 6 с
+Сумеречники	Усиление	weave:HOLLOW_STEP	weave:HOLLOW_STEP:FOCUS	Hollow Step · Focus	1	+1 к броску d20.
+Сумеречники	Усиление	weave:GREY_MANTLE:ECHO	weave:GREY_MANTLE:LENGTH	Grey Mantle · Vigil	1	Длительность эффектов +50%.
+Сумеречники	Усиление	weave:HOLLOW_STEP:FOCUS,weave:GREY_MANTLE:LENGTH	weave:HOLLOW_STEP:PACE	Hollow Step · Rhythm	1	Перезарядка короче на 20%.
+Сумеречники	Усиление	weave:HOLLOW_STEP:PACE	weave:HOLLOW_STEP:ECHO	Hollow Step · Echo	1	При успехе на себя · сопротивление на 6 с
+Морозные клятвы	Чары	Angmar:4	weave:ICE_BRAND	Ice Brand	2	Цель до 24 м · замедление III и 6 урона.
+Морозные клятвы	Усиление	weave:ICE_BRAND	weave:ICE_BRAND:FOCUS	Ice Brand · Focus	1	+1 к броску d20.
+Морозные клятвы	Усиление	weave:ICE_BRAND	weave:ICE_BRAND:PACE	Ice Brand · Rhythm	1	Перезарядка короче на 20%.
+Морозные клятвы	Чары	weave:ICE_BRAND:FOCUS	weave:COLD_HUNGER	Cold Hunger	2	Цель до 24 м · слабость II и 4 урона и отток сил.
+Морозные клятвы	Усиление	weave:ICE_BRAND:PACE	weave:ICE_BRAND:ECHO	Ice Brand · Echo	1	При успехе на себя · поглощение II на 6 с
+Морозные клятвы	Усиление	weave:COLD_HUNGER	weave:COLD_HUNGER:FOCUS	Cold Hunger · Focus	1	+1 к броску d20.
+Морозные клятвы	Усиление	weave:ICE_BRAND:ECHO	weave:ICE_BRAND:LENGTH	Ice Brand · Vigil	1	Длительность эффектов +50%.
+Морозные клятвы	Усиление	weave:COLD_HUNGER:FOCUS,weave:ICE_BRAND:LENGTH	weave:COLD_HUNGER:PACE	Cold Hunger · Rhythm	1	Перезарядка короче на 20%.
+Морозные клятвы	Усиление	weave:COLD_HUNGER:PACE	weave:COLD_HUNGER:ECHO	Cold Hunger · Echo	1	При успехе на себя · сопротивление на 6 с
+Затмение	Чары	Eldar:0,Angmar:0	weave:TWILIGHT_VEIL	Twilight Veil	2	На себя · ночное зрение и невидимость.
+Затмение	Усиление	weave:TWILIGHT_VEIL	weave:TWILIGHT_VEIL:FOCUS	Twilight Veil · Focus	1	+1 к броску d20.
+Затмение	Усиление	weave:TWILIGHT_VEIL:FOCUS	weave:TWILIGHT_VEIL:PACE	Twilight Veil · Rhythm	1	Перезарядка короче на 20%.
+Северный ветер	Чары	Angmar:0,Manwë:0	weave:COLD_FRONT	Cold Front	2	Радиус 7 м · замедление III и скорость II.
+Северный ветер	Усиление	weave:COLD_FRONT	weave:COLD_FRONT:FOCUS	Cold Front · Focus	1	+1 к броску d20.
+Северный ветер	Усиление	weave:COLD_FRONT:FOCUS	weave:COLD_FRONT:PACE	Cold Front · Rhythm	1	Перезарядка короче на 20%.
+Горный ветер	Чары	Manwë:0,Khazad:0	weave:STONEWING	Stonewing	2	На себя · плавное падение и сопротивление.
+Горный ветер	Усиление	weave:STONEWING	weave:STONEWING:FOCUS	Stonewing · Focus	1	+1 к броску d20.
+Горный ветер	Усиление	weave:STONEWING:FOCUS	weave:STONEWING:PACE	Stonewing · Rhythm	1	Перезарядка короче на 20%.
+Живая сталь	Чары	Khazad:0,Healing:0	weave:WARM_HEARTH	Warm Hearth	2	На себя · огнестойкость и регенерация II.
+Живая сталь	Усиление	weave:WARM_HEARTH	weave:WARM_HEARTH:FOCUS	Warm Hearth · Focus	1	+1 к броску d20.
+Живая сталь	Усиление	weave:WARM_HEARTH:FOCUS	weave:WARM_HEARTH:PACE	Warm Hearth · Rhythm	1	Перезарядка короче на 20%.
+Цветение	Чары	Healing:0,Yavanna:0	weave:DEW_OF_LIFE	Dew of Life	2	На себя · дыхание под водой и регенерация II.
+Цветение	Усиление	weave:DEW_OF_LIFE	weave:DEW_OF_LIFE:FOCUS	Dew of Life · Focus	1	+1 к броску d20.
+Цветение	Усиление	weave:DEW_OF_LIFE:FOCUS	weave:DEW_OF_LIFE:PACE	Dew of Life · Rhythm	1	Перезарядка короче на 20%.
+Лунная роща	Чары	Yavanna:0,Eldar:0	weave:MOONLIT_TRAIL	Moonlit Trail	2	На себя · ночное зрение и скорость II.
+Лунная роща	Усиление	weave:MOONLIT_TRAIL	weave:MOONLIT_TRAIL:FOCUS	Moonlit Trail · Focus	1	+1 к броску d20.
+Лунная роща	Усиление	weave:MOONLIT_TRAIL:FOCUS	weave:MOONLIT_TRAIL:PACE	Moonlit Trail · Rhythm	1	Перезарядка короче на 20%.
+Свет двух древ	Чары	Eldar:8	weave:EVENING_STAR	Evening Star	2	Радиус 14 м · подсветка и +6 здоровья.
+Свет двух древ	Усиление	weave:EVENING_STAR	weave:EVENING_STAR:FOCUS	Evening Star · Focus	1	+1 к броску d20.
+Свет двух древ	Усиление	weave:EVENING_STAR	weave:EVENING_STAR:PACE	Evening Star · Rhythm	1	Перезарядка короче на 20%.
+Свет двух древ	Чары	weave:EVENING_STAR:FOCUS	weave:GOLD_AND_SILVER	Gold and Silver	2	Радиус 11 м · 6 урона и регенерация II.
+Свет двух древ	Усиление	weave:EVENING_STAR:PACE	weave:EVENING_STAR:ECHO	Evening Star · Echo	1	При успехе на себя · сопротивление на 6 с
+Свет двух древ	Усиление	weave:GOLD_AND_SILVER	weave:GOLD_AND_SILVER:FOCUS	Gold and Silver · Focus	1	+1 к броску d20.
+Свет двух древ	Усиление	weave:EVENING_STAR:ECHO	weave:EVENING_STAR:LENGTH	Evening Star · Vigil	1	Длительность эффектов +50%.
+Свет двух древ	Усиление	weave:GOLD_AND_SILVER:FOCUS,weave:EVENING_STAR:LENGTH	weave:GOLD_AND_SILVER:PACE	Gold and Silver · Rhythm	1	Перезарядка короче на 20%.
+Свет двух древ	Усиление	weave:GOLD_AND_SILVER:PACE	weave:GOLD_AND_SILVER:ECHO	Gold and Silver · Echo	1	При успехе на себя · ночное зрение на 6 с
+Песнь надежды	Чары	Healing:8	weave:BREATH_OF_SPRING	Breath of Spring	2	Радиус 10 м · очищение и поглощение II.
+Песнь надежды	Усиление	weave:BREATH_OF_SPRING	weave:BREATH_OF_SPRING:FOCUS	Breath of Spring · Focus	1	+1 к броску d20.
+Песнь надежды	Усиление	weave:BREATH_OF_SPRING	weave:BREATH_OF_SPRING:PACE	Breath of Spring · Rhythm	1	Перезарядка короче на 20%.
+Песнь надежды	Чары	weave:BREATH_OF_SPRING:FOCUS	weave:UNDYING_HOPE	Undying Hope	2	Радиус 14 м · +6 здоровья и регенерация II.
+Песнь надежды	Усиление	weave:BREATH_OF_SPRING:PACE	weave:BREATH_OF_SPRING:ECHO	Breath of Spring · Echo	1	При успехе на себя · сопротивление на 6 с
+Песнь надежды	Усиление	weave:UNDYING_HOPE	weave:UNDYING_HOPE:FOCUS	Undying Hope · Focus	1	+1 к броску d20.
+Песнь надежды	Усиление	weave:BREATH_OF_SPRING:ECHO	weave:BREATH_OF_SPRING:LENGTH	Breath of Spring · Vigil	1	Длительность эффектов +50%.
+Песнь надежды	Усиление	weave:UNDYING_HOPE:FOCUS,weave:BREATH_OF_SPRING:LENGTH	weave:UNDYING_HOPE:PACE	Undying Hope · Rhythm	1	Перезарядка короче на 20%.
+Песнь надежды	Усиление	weave:UNDYING_HOPE:PACE	weave:UNDYING_HOPE:ECHO	Undying Hope · Echo	1	При успехе на себя · огнестойкость на 6 с
+Сердце горы	Чары	Khazad:8	weave:RUNE_OF_THE_VAULT	Rune of the Vault	2	Радиус 11 м · сопротивление и огнестойкость.
+Сердце горы	Усиление	weave:RUNE_OF_THE_VAULT	weave:RUNE_OF_THE_VAULT:FOCUS	Rune of the Vault · Focus	1	+1 к броску d20.
+Сердце горы	Усиление	weave:RUNE_OF_THE_VAULT	weave:RUNE_OF_THE_VAULT:PACE	Rune of the Vault · Rhythm	1	Перезарядка короче на 20%.
+Сердце горы	Чары	weave:RUNE_OF_THE_VAULT:FOCUS	weave:ECHO_OF_THE_DEEP	Echo of the Deep	2	Радиус 12 м · отбрасывание и 6 урона.
+Сердце горы	Усиление	weave:RUNE_OF_THE_VAULT:PACE	weave:RUNE_OF_THE_VAULT:ECHO	Rune of the Vault · Echo	1	При успехе на себя · спешка II на 6 с
+Сердце горы	Усиление	weave:ECHO_OF_THE_DEEP	weave:ECHO_OF_THE_DEEP:FOCUS	Echo of the Deep · Focus	1	+1 к броску d20.
+Сердце горы	Усиление	weave:RUNE_OF_THE_VAULT:ECHO	weave:RUNE_OF_THE_VAULT:LENGTH	Rune of the Vault · Vigil	1	Длительность эффектов +50%.
+Сердце горы	Усиление	weave:ECHO_OF_THE_DEEP:FOCUS,weave:RUNE_OF_THE_VAULT:LENGTH	weave:ECHO_OF_THE_DEEP:PACE	Echo of the Deep · Rhythm	1	Перезарядка короче на 20%.
+Сердце горы	Усиление	weave:ECHO_OF_THE_DEEP:PACE	weave:ECHO_OF_THE_DEEP:ECHO	Echo of the Deep · Echo	1	При успехе на себя · поглощение II на 6 с
+Древний лес	Чары	Yavanna:8	weave:VERDANT_CIRCLE	Verdant Circle	2	Радиус 12 м · оковы и +6 здоровья.
+Древний лес	Усиление	weave:VERDANT_CIRCLE	weave:VERDANT_CIRCLE:FOCUS	Verdant Circle · Focus	1	+1 к броску d20.
+Древний лес	Усиление	weave:VERDANT_CIRCLE	weave:VERDANT_CIRCLE:PACE	Verdant Circle · Rhythm	1	Перезарядка короче на 20%.
+Древний лес	Чары	weave:VERDANT_CIRCLE:FOCUS	weave:AWAKENING	Awakening	2	Радиус 14 м · слабость II и регенерация II.
+Древний лес	Усиление	weave:VERDANT_CIRCLE:PACE	weave:VERDANT_CIRCLE:ECHO	Verdant Circle · Echo	1	При успехе на себя · скорость II на 6 с
+Древний лес	Усиление	weave:AWAKENING	weave:AWAKENING:FOCUS	Awakening · Focus	1	+1 к броску d20.
+Древний лес	Усиление	weave:VERDANT_CIRCLE:ECHO	weave:VERDANT_CIRCLE:LENGTH	Verdant Circle · Vigil	1	Длительность эффектов +50%.
+Древний лес	Усиление	weave:AWAKENING:FOCUS,weave:VERDANT_CIRCLE:LENGTH	weave:AWAKENING:PACE	Awakening · Rhythm	1	Перезарядка короче на 20%.
+Древний лес	Усиление	weave:AWAKENING:PACE	weave:AWAKENING:ECHO	Awakening · Echo	1	При успехе на себя · сопротивление на 6 с
+Повелители неба	Чары	Manwë:8	weave:SKY_PASSAGE	Sky Passage	2	Радиус 10 м · прыгучесть II и плавное падение.
+Повелители неба	Усиление	weave:SKY_PASSAGE	weave:SKY_PASSAGE:FOCUS	Sky Passage · Focus	1	+1 к броску d20.
+Повелители неба	Усиление	weave:SKY_PASSAGE	weave:SKY_PASSAGE:PACE	Sky Passage · Rhythm	1	Перезарядка короче на 20%.
+Повелители неба	Чары	weave:SKY_PASSAGE:FOCUS	weave:THUNDER_OF_TANIQUETIL	Thunder of Taniquetil	2	Радиус 14 м · 6 урона и замедление III.
+Повелители неба	Усиление	weave:SKY_PASSAGE:PACE	weave:SKY_PASSAGE:ECHO	Sky Passage · Echo	1	При успехе на себя · скорость II на 6 с
+Повелители неба	Усиление	weave:THUNDER_OF_TANIQUETIL	weave:THUNDER_OF_TANIQUETIL:FOCUS	Thunder of Taniquetil · Focus	1	+1 к броску d20.
+Повелители неба	Усиление	weave:SKY_PASSAGE:ECHO	weave:SKY_PASSAGE:LENGTH	Sky Passage · Vigil	1	Длительность эффектов +50%.
+Повелители неба	Усиление	weave:THUNDER_OF_TANIQUETIL:FOCUS,weave:SKY_PASSAGE:LENGTH	weave:THUNDER_OF_TANIQUETIL:PACE	Thunder of Taniquetil · Rhythm	1	Перезарядка короче на 20%.
+Повелители неба	Усиление	weave:THUNDER_OF_TANIQUETIL:PACE	weave:THUNDER_OF_TANIQUETIL:ECHO	Thunder of Taniquetil · Echo	1	При успехе на себя · плавное падение на 6 с
+Чёрная корона	Чары	Angmar:8	weave:FADING_WILL	Fading Will	2	Радиус 12 м · слабость II и замедление III.
+Чёрная корона	Усиление	weave:FADING_WILL	weave:FADING_WILL:FOCUS	Fading Will · Focus	1	+1 к броску d20.
+Чёрная корона	Усиление	weave:FADING_WILL	weave:FADING_WILL:PACE	Fading Will · Rhythm	1	Перезарядка короче на 20%.
+Чёрная корона	Чары	weave:FADING_WILL:FOCUS	weave:ENDLESS_DUSK	Endless Dusk	2	Радиус 12 м · 4 урона и отток сил и оковы.
+Чёрная корона	Усиление	weave:FADING_WILL:PACE	weave:FADING_WILL:ECHO	Fading Will · Echo	1	При успехе на себя · невидимость на 6 с
+Чёрная корона	Усиление	weave:ENDLESS_DUSK	weave:ENDLESS_DUSK:FOCUS	Endless Dusk · Focus	1	+1 к броску d20.
+Чёрная корона	Усиление	weave:FADING_WILL:ECHO	weave:FADING_WILL:LENGTH	Fading Will · Vigil	1	Длительность эффектов +50%.
+Чёрная корона	Усиление	weave:ENDLESS_DUSK:FOCUS,weave:FADING_WILL:LENGTH	weave:ENDLESS_DUSK:PACE	Endless Dusk · Rhythm	1	Перезарядка короче на 20%.
+Чёрная корона	Усиление	weave:ENDLESS_DUSK:PACE	weave:ENDLESS_DUSK:ECHO	Endless Dusk · Echo	1	При успехе на себя · скорость II на 6 с
+Звёздная стража	Чары	weave:MOON_COMPASS:ECHO	weave:SEVEN_LAMPS	Seven Lamps	4	Радиус 16 м · подсветка и слабость II.
+Звёздная стража	Усиление	weave:SEVEN_LAMPS	weave:SEVEN_LAMPS:FOCUS	Seven Lamps · Focus	1	+1 к броску d20.
+Звёздная стража	Усиление	weave:SEVEN_LAMPS	weave:SEVEN_LAMPS:PACE	Seven Lamps · Rhythm	1	Перезарядка короче на 20%.
+Звёздная стража	Усиление	weave:SEVEN_LAMPS:FOCUS	weave:SEVEN_LAMPS:LENGTH	Seven Lamps · Vigil	1	Длительность эффектов +50%.
+Звёздная стража	Усиление	weave:SEVEN_LAMPS:PACE	weave:SEVEN_LAMPS:ECHO	Seven Lamps · Echo	1	При успехе на себя · регенерация II на 6 с
+Звёздная стража	Усиление	weave:SEVEN_LAMPS:LENGTH,weave:SEVEN_LAMPS:ECHO	weave:SEVEN_LAMPS:RESOLVE	Seven Lamps · Resolve	1	+2 к d20 при здоровье до половины.
+Глашатаи зари	Чары	weave:SUNBREAK:ECHO	weave:CROWN_OF_NOON	Crown of Noon	4	Радиус 12 м · 6 урона и оковы.
+Глашатаи зари	Усиление	weave:CROWN_OF_NOON	weave:CROWN_OF_NOON:FOCUS	Crown of Noon · Focus	1	+1 к броску d20.
+Глашатаи зари	Усиление	weave:CROWN_OF_NOON	weave:CROWN_OF_NOON:PACE	Crown of Noon · Rhythm	1	Перезарядка короче на 20%.
+Глашатаи зари	Усиление	weave:CROWN_OF_NOON:FOCUS	weave:CROWN_OF_NOON:LENGTH	Crown of Noon · Vigil	1	Длительность эффектов +50%.
+Глашатаи зари	Усиление	weave:CROWN_OF_NOON:PACE	weave:CROWN_OF_NOON:ECHO	Crown of Noon · Echo	1	При успехе на себя · ночное зрение на 6 с
+Глашатаи зари	Усиление	weave:CROWN_OF_NOON:LENGTH,weave:CROWN_OF_NOON:ECHO	weave:CROWN_OF_NOON:RESOLVE	Crown of Noon · Resolve	1	+2 к d20 при здоровье до половины.
+Травники	Чары	weave:HEARTH_TEA:ECHO	weave:GARDEN_OF_PEACE	Garden of Peace	4	Радиус 9 м · регенерация II и огнестойкость.
+Травники	Усиление	weave:GARDEN_OF_PEACE	weave:GARDEN_OF_PEACE:FOCUS	Garden of Peace · Focus	1	+1 к броску d20.
+Травники	Усиление	weave:GARDEN_OF_PEACE	weave:GARDEN_OF_PEACE:PACE	Garden of Peace · Rhythm	1	Перезарядка короче на 20%.
+Травники	Усиление	weave:GARDEN_OF_PEACE:FOCUS	weave:GARDEN_OF_PEACE:LENGTH	Garden of Peace · Vigil	1	Длительность эффектов +50%.
+Травники	Усиление	weave:GARDEN_OF_PEACE:PACE	weave:GARDEN_OF_PEACE:ECHO	Garden of Peace · Echo	1	При успехе на себя · поглощение II на 6 с
+Травники	Усиление	weave:GARDEN_OF_PEACE:LENGTH,weave:GARDEN_OF_PEACE:ECHO	weave:GARDEN_OF_PEACE:RESOLVE	Garden of Peace · Resolve	1	+2 к d20 при здоровье до половины.
+Белые целители	Чары	weave:MERCY_BELL:ECHO	weave:SONG_OF_THE_HOUSES	Song of the Houses	4	Радиус 12 м · +6 здоровья и сопротивление.
+Белые целители	Усиление	weave:SONG_OF_THE_HOUSES	weave:SONG_OF_THE_HOUSES:FOCUS	Song of the Houses · Focus	1	+1 к броску d20.
+Белые целители	Усиление	weave:SONG_OF_THE_HOUSES	weave:SONG_OF_THE_HOUSES:PACE	Song of the Houses · Rhythm	1	Перезарядка короче на 20%.
+Белые целители	Усиление	weave:SONG_OF_THE_HOUSES:FOCUS	weave:SONG_OF_THE_HOUSES:LENGTH	Song of the Houses · Vigil	1	Длительность эффектов +50%.
+Белые целители	Усиление	weave:SONG_OF_THE_HOUSES:PACE	weave:SONG_OF_THE_HOUSES:ECHO	Song of the Houses · Echo	1	При успехе на себя · регенерация II на 6 с
+Белые целители	Усиление	weave:SONG_OF_THE_HOUSES:LENGTH,weave:SONG_OF_THE_HOUSES:ECHO	weave:SONG_OF_THE_HOUSES:RESOLVE	Song of the Houses · Resolve	1	+2 к d20 при здоровье до половины.
+Мастера углей	Чары	weave:RED_BELLOWS:ECHO	weave:SECRET_ANVIL	Secret Anvil	4	Радиус 9 м · поджог и слабость II.
+Мастера углей	Усиление	weave:SECRET_ANVIL	weave:SECRET_ANVIL:FOCUS	Secret Anvil · Focus	1	+1 к броску d20.
+Мастера углей	Усиление	weave:SECRET_ANVIL	weave:SECRET_ANVIL:PACE	Secret Anvil · Rhythm	1	Перезарядка короче на 20%.
+Мастера углей	Усиление	weave:SECRET_ANVIL:FOCUS	weave:SECRET_ANVIL:LENGTH	Secret Anvil · Vigil	1	Длительность эффектов +50%.
+Мастера углей	Усиление	weave:SECRET_ANVIL:PACE	weave:SECRET_ANVIL:ECHO	Secret Anvil · Echo	1	При успехе на себя · поглощение II на 6 с
+Мастера углей	Усиление	weave:SECRET_ANVIL:LENGTH,weave:SECRET_ANVIL:ECHO	weave:SECRET_ANVIL:RESOLVE	Secret Anvil · Resolve	1	+2 к d20 при здоровье до половины.
+Камнерезы	Чары	weave:SLATE_STEP:ECHO	weave:PILLAR_OF_IRON	Pillar of Iron	4	Радиус 10 м · оковы и спешка II.
+Камнерезы	Усиление	weave:PILLAR_OF_IRON	weave:PILLAR_OF_IRON:FOCUS	Pillar of Iron · Focus	1	+1 к броску d20.
+Камнерезы	Усиление	weave:PILLAR_OF_IRON	weave:PILLAR_OF_IRON:PACE	Pillar of Iron · Rhythm	1	Перезарядка короче на 20%.
+Камнерезы	Усиление	weave:PILLAR_OF_IRON:FOCUS	weave:PILLAR_OF_IRON:LENGTH	Pillar of Iron · Vigil	1	Длительность эффектов +50%.
+Камнерезы	Усиление	weave:PILLAR_OF_IRON:PACE	weave:PILLAR_OF_IRON:ECHO	Pillar of Iron · Echo	1	При успехе на себя · сопротивление на 6 с
+Камнерезы	Усиление	weave:PILLAR_OF_IRON:LENGTH,weave:PILLAR_OF_IRON:ECHO	weave:PILLAR_OF_IRON:RESOLVE	Pillar of Iron · Resolve	1	+2 к d20 при здоровье до половины.
+Хранители рощ	Чары	weave:OAK_SHELTER:ECHO	weave:SONG_OF_THE_GROVE	Song of the Grove	4	Радиус 10 м · оковы и регенерация II.
+Хранители рощ	Усиление	weave:SONG_OF_THE_GROVE	weave:SONG_OF_THE_GROVE:FOCUS	Song of the Grove · Focus	1	+1 к броску d20.
+Хранители рощ	Усиление	weave:SONG_OF_THE_GROVE	weave:SONG_OF_THE_GROVE:PACE	Song of the Grove · Rhythm	1	Перезарядка короче на 20%.
+Хранители рощ	Усиление	weave:SONG_OF_THE_GROVE:FOCUS	weave:SONG_OF_THE_GROVE:LENGTH	Song of the Grove · Vigil	1	Длительность эффектов +50%.
+Хранители рощ	Усиление	weave:SONG_OF_THE_GROVE:PACE	weave:SONG_OF_THE_GROVE:ECHO	Song of the Grove · Echo	1	При успехе на себя · поглощение II на 6 с
+Хранители рощ	Усиление	weave:SONG_OF_THE_GROVE:LENGTH,weave:SONG_OF_THE_GROVE:ECHO	weave:SONG_OF_THE_GROVE:RESOLVE	Song of the Grove · Resolve	1	+2 к d20 при здоровье до половины.
+Терновники	Чары	weave:SAP_OF_WINTER:ECHO	weave:WRATH_OF_THE_WOOD	Wrath of the Wood	4	Радиус 9 м · оковы и поджог.
+Терновники	Усиление	weave:WRATH_OF_THE_WOOD	weave:WRATH_OF_THE_WOOD:FOCUS	Wrath of the Wood · Focus	1	+1 к броску d20.
+Терновники	Усиление	weave:WRATH_OF_THE_WOOD	weave:WRATH_OF_THE_WOOD:PACE	Wrath of the Wood · Rhythm	1	Перезарядка короче на 20%.
+Терновники	Усиление	weave:WRATH_OF_THE_WOOD:FOCUS	weave:WRATH_OF_THE_WOOD:LENGTH	Wrath of the Wood · Vigil	1	Длительность эффектов +50%.
+Терновники	Усиление	weave:WRATH_OF_THE_WOOD:PACE	weave:WRATH_OF_THE_WOOD:ECHO	Wrath of the Wood · Echo	1	При успехе на себя · сопротивление на 6 с
+Терновники	Усиление	weave:WRATH_OF_THE_WOOD:LENGTH,weave:WRATH_OF_THE_WOOD:ECHO	weave:WRATH_OF_THE_WOOD:RESOLVE	Wrath of the Wood · Resolve	1	+2 к d20 при здоровье до половины.
+Орлиные тропы	Чары	weave:CLOUD_RUNNER:ECHO	weave:FLIGHT_OF_GWAIHIR	Flight of Gwaihir	4	Радиус 12 м · скорость II и плавное падение.
+Орлиные тропы	Усиление	weave:FLIGHT_OF_GWAIHIR	weave:FLIGHT_OF_GWAIHIR:FOCUS	Flight of Gwaihir · Focus	1	+1 к броску d20.
+Орлиные тропы	Усиление	weave:FLIGHT_OF_GWAIHIR	weave:FLIGHT_OF_GWAIHIR:PACE	Flight of Gwaihir · Rhythm	1	Перезарядка короче на 20%.
+Орлиные тропы	Усиление	weave:FLIGHT_OF_GWAIHIR:FOCUS	weave:FLIGHT_OF_GWAIHIR:LENGTH	Flight of Gwaihir · Vigil	1	Длительность эффектов +50%.
+Орлиные тропы	Усиление	weave:FLIGHT_OF_GWAIHIR:PACE	weave:FLIGHT_OF_GWAIHIR:ECHO	Flight of Gwaihir · Echo	1	При успехе на себя · поглощение II на 6 с
+Орлиные тропы	Усиление	weave:FLIGHT_OF_GWAIHIR:LENGTH,weave:FLIGHT_OF_GWAIHIR:ECHO	weave:FLIGHT_OF_GWAIHIR:RESOLVE	Flight of Gwaihir · Resolve	1	+2 к d20 при здоровье до половины.
+Буревестники	Чары	weave:THUNDERHEAD:ECHO	weave:WHITE_HURRICANE	White Hurricane	4	Радиус 13 м · отбрасывание и оковы.
+Буревестники	Усиление	weave:WHITE_HURRICANE	weave:WHITE_HURRICANE:FOCUS	White Hurricane · Focus	1	+1 к броску d20.
+Буревестники	Усиление	weave:WHITE_HURRICANE	weave:WHITE_HURRICANE:PACE	White Hurricane · Rhythm	1	Перезарядка короче на 20%.
+Буревестники	Усиление	weave:WHITE_HURRICANE:FOCUS	weave:WHITE_HURRICANE:LENGTH	White Hurricane · Vigil	1	Длительность эффектов +50%.
+Буревестники	Усиление	weave:WHITE_HURRICANE:PACE	weave:WHITE_HURRICANE:ECHO	White Hurricane · Echo	1	При успехе на себя · сопротивление на 6 с
+Буревестники	Усиление	weave:WHITE_HURRICANE:LENGTH,weave:WHITE_HURRICANE:ECHO	weave:WHITE_HURRICANE:RESOLVE	White Hurricane · Resolve	1	+2 к d20 при здоровье до половины.
+Сумеречники	Чары	weave:HOLLOW_STEP:ECHO	weave:SILENT_COMPANY	Silent Company	4	Радиус 8 м · невидимость и ночное зрение.
+Сумеречники	Усиление	weave:SILENT_COMPANY	weave:SILENT_COMPANY:FOCUS	Silent Company · Focus	1	+1 к броску d20.
+Сумеречники	Усиление	weave:SILENT_COMPANY	weave:SILENT_COMPANY:PACE	Silent Company · Rhythm	1	Перезарядка короче на 20%.
+Сумеречники	Усиление	weave:SILENT_COMPANY:FOCUS	weave:SILENT_COMPANY:LENGTH	Silent Company · Vigil	1	Длительность эффектов +50%.
+Сумеречники	Усиление	weave:SILENT_COMPANY:PACE	weave:SILENT_COMPANY:ECHO	Silent Company · Echo	1	При успехе на себя · скорость II на 6 с
+Сумеречники	Усиление	weave:SILENT_COMPANY:LENGTH,weave:SILENT_COMPANY:ECHO	weave:SILENT_COMPANY:RESOLVE	Silent Company · Resolve	1	+2 к d20 при здоровье до половины.
+Морозные клятвы	Чары	weave:COLD_HUNGER:ECHO	weave:WINTER_THRONE	Winter Throne	4	Радиус 10 м · замедление III и 4 урона и отток сил.
+Морозные клятвы	Усиление	weave:WINTER_THRONE	weave:WINTER_THRONE:FOCUS	Winter Throne · Focus	1	+1 к броску d20.
+Морозные клятвы	Усиление	weave:WINTER_THRONE	weave:WINTER_THRONE:PACE	Winter Throne · Rhythm	1	Перезарядка короче на 20%.
+Морозные клятвы	Усиление	weave:WINTER_THRONE:FOCUS	weave:WINTER_THRONE:LENGTH	Winter Throne · Vigil	1	Длительность эффектов +50%.
+Морозные клятвы	Усиление	weave:WINTER_THRONE:PACE	weave:WINTER_THRONE:ECHO	Winter Throne · Echo	1	При успехе на себя · невидимость на 6 с
+Морозные клятвы	Усиление	weave:WINTER_THRONE:LENGTH,weave:WINTER_THRONE:ECHO	weave:WINTER_THRONE:RESOLVE	Winter Throne · Resolve	1	+2 к d20 при здоровье до половины.
+Затмение	Чары	weave:TWILIGHT_VEIL:PACE	weave:PALE_BEACON	Pale Beacon	2	Радиус 9 м · подсветка и 4 урона и отток сил.
+Затмение	Усиление	weave:PALE_BEACON	weave:PALE_BEACON:FOCUS	Pale Beacon · Focus	1	+1 к броску d20.
+Затмение	Усиление	weave:PALE_BEACON	weave:PALE_BEACON:PACE	Pale Beacon · Rhythm	1	Перезарядка короче на 20%.
+Затмение	Чары	weave:PALE_BEACON:FOCUS	weave:MIDNIGHT_SUN	Midnight Sun	2	Радиус 11 м · подсветка и оковы.
+Затмение	Усиление	weave:PALE_BEACON:PACE	weave:PALE_BEACON:ECHO	Pale Beacon · Echo	1	При успехе на себя · сопротивление на 6 с
+Затмение	Усиление	weave:MIDNIGHT_SUN	weave:MIDNIGHT_SUN:FOCUS	Midnight Sun · Focus	1	+1 к броску d20.
+Затмение	Усиление	weave:PALE_BEACON:ECHO	weave:PALE_BEACON:LENGTH	Pale Beacon · Vigil	1	Длительность эффектов +50%.
+Затмение	Усиление	weave:MIDNIGHT_SUN:FOCUS,weave:PALE_BEACON:LENGTH	weave:MIDNIGHT_SUN:PACE	Midnight Sun · Rhythm	1	Перезарядка короче на 20%.
+Затмение	Усиление	weave:MIDNIGHT_SUN:PACE	weave:MIDNIGHT_SUN:ECHO	Midnight Sun · Echo	1	При успехе на себя · невидимость на 6 с
+Северный ветер	Чары	weave:COLD_FRONT:PACE	weave:GHOST_FLIGHT	Ghost Flight	2	На себя · невидимость и прыгучесть II.
+Северный ветер	Усиление	weave:GHOST_FLIGHT	weave:GHOST_FLIGHT:FOCUS	Ghost Flight · Focus	1	+1 к броску d20.
+Северный ветер	Усиление	weave:GHOST_FLIGHT	weave:GHOST_FLIGHT:PACE	Ghost Flight · Rhythm	1	Перезарядка короче на 20%.
+Северный ветер	Чары	weave:GHOST_FLIGHT:FOCUS	weave:HOWLING_PASS	Howling Pass	2	Радиус 10 м · отбрасывание и слабость II.
+Северный ветер	Усиление	weave:GHOST_FLIGHT:PACE	weave:GHOST_FLIGHT:ECHO	Ghost Flight · Echo	1	При успехе на себя · плавное падение на 6 с
+Северный ветер	Усиление	weave:HOWLING_PASS	weave:HOWLING_PASS:FOCUS	Howling Pass · Focus	1	+1 к броску d20.
+Северный ветер	Усиление	weave:GHOST_FLIGHT:ECHO	weave:GHOST_FLIGHT:LENGTH	Ghost Flight · Vigil	1	Длительность эффектов +50%.
+Северный ветер	Усиление	weave:HOWLING_PASS:FOCUS,weave:GHOST_FLIGHT:LENGTH	weave:HOWLING_PASS:PACE	Howling Pass · Rhythm	1	Перезарядка короче на 20%.
+Северный ветер	Усиление	weave:HOWLING_PASS:PACE	weave:HOWLING_PASS:ECHO	Howling Pass · Echo	1	При успехе на себя · невидимость на 6 с
+Горный ветер	Чары	weave:STONEWING:PACE	weave:SUMMIT_ROAD	Summit Road	2	Радиус 9 м · скорость II и спешка II.
+Горный ветер	Усиление	weave:SUMMIT_ROAD	weave:SUMMIT_ROAD:FOCUS	Summit Road · Focus	1	+1 к броску d20.
+Горный ветер	Усиление	weave:SUMMIT_ROAD	weave:SUMMIT_ROAD:PACE	Summit Road · Rhythm	1	Перезарядка короче на 20%.
+Горный ветер	Чары	weave:SUMMIT_ROAD:FOCUS	weave:AVALANCHE	Avalanche	2	Радиус 11 м · отбрасывание и замедление III.
+Горный ветер	Усиление	weave:SUMMIT_ROAD:PACE	weave:SUMMIT_ROAD:ECHO	Summit Road · Echo	1	При успехе на себя · огнестойкость на 6 с
+Горный ветер	Усиление	weave:AVALANCHE	weave:AVALANCHE:FOCUS	Avalanche · Focus	1	+1 к броску d20.
+Горный ветер	Усиление	weave:SUMMIT_ROAD:ECHO	weave:SUMMIT_ROAD:LENGTH	Summit Road · Vigil	1	Длительность эффектов +50%.
+Горный ветер	Усиление	weave:AVALANCHE:FOCUS,weave:SUMMIT_ROAD:LENGTH	weave:AVALANCHE:PACE	Avalanche · Rhythm	1	Перезарядка короче на 20%.
+Горный ветер	Усиление	weave:AVALANCHE:PACE	weave:AVALANCHE:ECHO	Avalanche · Echo	1	При успехе на себя · поглощение II на 6 с
+Живая сталь	Чары	weave:WARM_HEARTH:PACE	weave:SILVER_SALVE	Silver Salve	2	Радиус 8 м · поглощение II и +6 здоровья.
+Живая сталь	Усиление	weave:SILVER_SALVE	weave:SILVER_SALVE:FOCUS	Silver Salve · Focus	1	+1 к броску d20.
+Живая сталь	Усиление	weave:SILVER_SALVE	weave:SILVER_SALVE:PACE	Silver Salve · Rhythm	1	Перезарядка короче на 20%.
+Живая сталь	Чары	weave:SILVER_SALVE:FOCUS	weave:OATH_OF_GRANITE	Oath of Granite	2	Радиус 10 м · очищение и сопротивление.
+Живая сталь	Усиление	weave:SILVER_SALVE:PACE	weave:SILVER_SALVE:ECHO	Silver Salve · Echo	1	При успехе на себя · огнестойкость на 6 с
+Живая сталь	Усиление	weave:OATH_OF_GRANITE	weave:OATH_OF_GRANITE:FOCUS	Oath of Granite · Focus	1	+1 к броску d20.
+Живая сталь	Усиление	weave:SILVER_SALVE:ECHO	weave:SILVER_SALVE:LENGTH	Silver Salve · Vigil	1	Длительность эффектов +50%.
+Живая сталь	Усиление	weave:OATH_OF_GRANITE:FOCUS,weave:SILVER_SALVE:LENGTH	weave:OATH_OF_GRANITE:PACE	Oath of Granite · Rhythm	1	Перезарядка короче на 20%.
+Живая сталь	Усиление	weave:OATH_OF_GRANITE:PACE	weave:OATH_OF_GRANITE:ECHO	Oath of Granite · Echo	1	При успехе на себя · регенерация II на 6 с
+Цветение	Чары	weave:DEW_OF_LIFE:PACE	weave:ROSE_SANCTUARY	Rose Sanctuary	2	Радиус 8 м · оковы и очищение.
+Цветение	Усиление	weave:ROSE_SANCTUARY	weave:ROSE_SANCTUARY:FOCUS	Rose Sanctuary · Focus	1	+1 к броску d20.
+Цветение	Усиление	weave:ROSE_SANCTUARY	weave:ROSE_SANCTUARY:PACE	Rose Sanctuary · Rhythm	1	Перезарядка короче на 20%.
+Цветение	Чары	weave:ROSE_SANCTUARY:FOCUS	weave:WILD_RENEWAL	Wild Renewal	2	Радиус 11 м · +6 здоровья и скорость II.
+Цветение	Усиление	weave:ROSE_SANCTUARY:PACE	weave:ROSE_SANCTUARY:ECHO	Rose Sanctuary · Echo	1	При успехе на себя · поглощение II на 6 с
+Цветение	Усиление	weave:WILD_RENEWAL	weave:WILD_RENEWAL:FOCUS	Wild Renewal · Focus	1	+1 к броску d20.
+Цветение	Усиление	weave:ROSE_SANCTUARY:ECHO	weave:ROSE_SANCTUARY:LENGTH	Rose Sanctuary · Vigil	1	Длительность эффектов +50%.
+Цветение	Усиление	weave:WILD_RENEWAL:FOCUS,weave:ROSE_SANCTUARY:LENGTH	weave:WILD_RENEWAL:PACE	Wild Renewal · Rhythm	1	Перезарядка короче на 20%.
+Цветение	Усиление	weave:WILD_RENEWAL:PACE	weave:WILD_RENEWAL:ECHO	Wild Renewal · Echo	1	При успехе на себя · регенерация II на 6 с
+Лунная роща	Чары	weave:MOONLIT_TRAIL:PACE	weave:SILVER_BOUGH	Silver Bough	2	Цель до 24 м · оковы и подсветка.
+Лунная роща	Усиление	weave:SILVER_BOUGH	weave:SILVER_BOUGH:FOCUS	Silver Bough · Focus	1	+1 к броску d20.
+Лунная роща	Усиление	weave:SILVER_BOUGH	weave:SILVER_BOUGH:PACE	Silver Bough · Rhythm	1	Перезарядка короче на 20%.
+Лунная роща	Чары	weave:SILVER_BOUGH:FOCUS	weave:STARLIT_GLADE	Starlit Glade	2	Радиус 11 м · подсветка и регенерация II.
+Лунная роща	Усиление	weave:SILVER_BOUGH:PACE	weave:SILVER_BOUGH:ECHO	Silver Bough · Echo	1	При успехе на себя · поглощение II на 6 с
+Лунная роща	Усиление	weave:STARLIT_GLADE	weave:STARLIT_GLADE:FOCUS	Starlit Glade · Focus	1	+1 к броску d20.
+Лунная роща	Усиление	weave:SILVER_BOUGH:ECHO	weave:SILVER_BOUGH:LENGTH	Silver Bough · Vigil	1	Длительность эффектов +50%.
+Лунная роща	Усиление	weave:STARLIT_GLADE:FOCUS,weave:SILVER_BOUGH:LENGTH	weave:STARLIT_GLADE:PACE	Starlit Glade · Rhythm	1	Перезарядка короче на 20%.
+Лунная роща	Усиление	weave:STARLIT_GLADE:PACE	weave:STARLIT_GLADE:ECHO	Starlit Glade · Echo	1	При успехе на себя · дыхание под водой на 6 с

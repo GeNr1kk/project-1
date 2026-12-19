@@ -14,7 +14,10 @@ import static ru.middleearth.marches.Realm.*;
 /** A server-owned, read-only inventory window. Every selectable icon is a server action. */
 final class TownWindow extends ChestMenu {
     enum Page {
-        HOME("Путеводитель"), ORIGIN("Выбор происхождения"), TRADE("Торговые ряды"),
+        CITY_COUNCIL("Зал совета"), CITY_ARCHIVE("Архив цитадели"), CITY_REGISTRY("Палата семей"),
+        CITY_SCHOOL("Школа ремёсел"), CITY_SUPPLY("Палата снабжения"),
+        LORDS("Владения"), BUILD("Строительный двор"), RULE("Совет поселения"), RIGHTS("Права на владение"),
+        HOME("Путеводитель"), FIRST("Первые шаги"), ORIGIN("Выбор происхождения"), TRADE("Торговые ряды"),
         TRIPS("Караваны"), SHIP("Отправка груза"), FOUND("Основать поселение"),
         PEOPLE("Семьи и знакомства"), WORK("Мастера и ремёсла"), COUNCIL("Совет наместника"), ADDRESSES("Адресная книга"), DISTRICTS("Кварталы Белого города"), COURTS("Ремесленные дворы"), WEST("Шир и Бри · ярмарки"), RIVER("Лесная река · пристани"), NORTH("Дейл и Эребор · торговый путь"), DEPTHS("Кхазад-дум · подъёмник"), GARRISON("Гарнизон Хорнбурга"), HEARTHS("Очаги Эдораса"), TALK("Разговор"), DISCOVERY("Открытые места");
         final String title;
@@ -37,6 +40,7 @@ final class TownWindow extends ChestMenu {
     String speaker="",speech="",feedback="";
     static void open(ServerPlayer p,Page page) { show(p,page,"",""); }
     private Entity guide;
+    private int talkingTo=-1;
     private Town speakerTown;
     private Resident worker;
     static void talk(ServerPlayer p,Entity npc) {
@@ -47,7 +51,7 @@ final class TownWindow extends ChestMenu {
         if(npc.getTags().stream().anyMatch(tag->tag.startsWith("mar_guide_"))){
             show(p,Page.TALK,npc.getName().getString(),"Проведу вас через гору. Решайте, когда идти.");
             if(p.containerMenu instanceof TownWindow window){
-                window.guide=npc;window.draw();window.sendAllDataToRemote();
+                window.talkingTo=npc.getId();window.guide=npc;window.draw();window.sendAllDataToRemote();
             }
             return;
         }
@@ -81,7 +85,7 @@ final class TownWindow extends ChestMenu {
         }
         show(p,Page.TALK,name,pool.get(p.getRandom().nextInt(pool.size())));
         if(p.containerMenu instanceof TownWindow menu){
-            menu.lines=pool;menu.speakerTown=speakerTown;menu.worker=worker;menu.draw();
+            menu.talkingTo=npc.getId();menu.lines=pool;menu.speakerTown=speakerTown;menu.worker=worker;menu.draw();
         }
     }
     static List<String> residentLines(Town t,Resident person,int hour,List<String> fallback){
@@ -114,7 +118,7 @@ final class TownWindow extends ChestMenu {
     }
     private static void show(ServerPlayer p,Page page,String speaker,String speech) {
         p.openMenu(new SimpleMenuProvider((id,inventory,viewer)->new TownWindow(id,p,page,new SimpleContainer(54),speaker,speech),
-                page==Page.ORIGIN ? Component.translatableWithFallback("marches.screen.origin",page.title) : Component.literal(page.title)));
+                page==Page.TALK ? Component.translatableWithFallback("marches.screen.talk",page.title) : page==Page.ORIGIN ? Component.translatableWithFallback("marches.screen.origin",page.title) : Component.literal(page.title)));
     }
     private TownWindow(int id,ServerPlayer p,Page page,SimpleContainer icons,String speaker,String speech) {
         super(MenuType.GENERIC_9x6,id,p.getInventory(),icons,6);
@@ -144,13 +148,63 @@ final class TownWindow extends ChestMenu {
         if(player!=null && player.tickCount%20==0 && (page==Page.WORK || page==Page.TALK || page==Page.TRADE || page==Page.COUNCIL || page==Page.DISTRICTS || page==Page.WEST || page==Page.RIVER || page==Page.NORTH || page==Page.DEPTHS || page==Page.GARRISON || page==Page.HEARTHS || page==Page.TRIPS)) draw();
         super.broadcastChanges();
     }
+    private void firstSteps(Realm r,Citizen c){
+        var step=FirstSteps.step(c);
+        icon(4,Items.GOLD_NUGGET,c.coins+" серебра · уровень "+c.hero.level,null);
+        switch(step){
+            case ORIGIN -> link(22,Page.ORIGIN,Items.COMPASS);
+            case OFFER -> {
+                icon(11,Items.BREAD,"Хлеб для путников · принести "+FirstSteps.WHEAT+" пшеницы",null);
+                icon(15,Items.EXPERIENCE_BOTTLE,"Награда · "+FirstSteps.SILVER+" серебра и "+c.errandXp(FirstSteps.XP)+" опыта до предела уровня",null);
+                var town=MarketCommands.local(player,r);
+                icon(22,Items.PAPER,"Взять поручение · "+town.name,()->command("first accept"));
+            }
+            case DELIVERY -> {
+                var town=r.towns.get(c.firstTown);
+                require(town!=null,"Поселение пока недоступно.");
+                icon(11,Items.COMPASS,town.name+" · X "+town.x+" · Z "+town.z,null);
+                icon(15,Items.WHEAT,"Обычная пшеница · "+MarketCommands.count(player,Items.WHEAT)+" / "+FirstSteps.WHEAT,null);
+                icon(22,Items.BREAD,"Сдать зерно · "+town.name,()->command("first deliver"));
+                link(31,Page.TRADE,Items.EMERALD);
+            }
+            case TRAINING -> icon(22,Items.WRITABLE_BOOK,"Распределить хотя бы одно очко характеристики",()->HeroMenu.open(player));
+            case LAND -> {
+                icon(11,Items.OAK_SIGN,"Отойдите на 18–54 блока от центра рынка",null);
+                var town=MarketCommands.local(player,r);
+                int x=player.getBlockX(),z=player.getBlockZ();
+                icon(15,Items.COMPASS,town.name+" · X "+town.x+" · Z "+town.z+" · до центра "+town.distance(x,z),null);
+                icon(22,Items.OAK_FENCE,"Купить 13 × 13 за 45 серебра · X "+x+" · Z "+z,()->{
+                    require(player.getBlockX()==x&&player.getBlockZ()==z&&MarketCommands.local(player,r)==town,
+                            "Место изменилось. Проверьте координаты.");
+                    command("claim");
+                });
+            }
+            case DONE -> {
+                var land=c.plots.getFirst();
+                var town=r.towns.get(land.town);
+                icon(13,Items.BELL,"Первые шаги завершены · "+(town==null?land.town:town.name),null);
+                icon(22,Items.OAK_DOOR,"Мой участок · X "+land.x+" · Z "+land.z,()->{
+                    require(MarketCommands.local(player,r)==town,"Вернитесь к своему участку.");
+                    command("land");player.closeContainer();
+                });
+                icon(31,Items.WRITABLE_BOOK,"Книга героя",()->HeroMenu.open(player));
+            }
+        }
+    }
     void draw() {
         icons.clearContent(); actions.clear();
         var realm=Marches.ledger(player.server).realm;
         var citizen=realm.citizen(player.getStringUUID());
         try {
             switch(page) {
+                case LORDS, BUILD, RULE, RIGHTS -> Lords.draw(this,player,realm,citizen,page);
+                case FIRST -> firstSteps(realm,citizen);
                 case HOME -> {
+                    icon(29,Items.TRIPWIRE_HOOK,"Печати и правосудие",()->CourtMenu.open(player,null,null));
+                    icon(28,Items.FEATHER,"История героя · достижения и титулы",()->HistoryMenu.open(player));
+                    link(24,Page.LORDS,Items.GOLDEN_HELMET);
+                    icon(26,Items.BOOK,"Алая книга · журнал приключений",()->BookMenu.open(player));
+                    link(20,Page.FIRST,Items.WRITTEN_BOOK);
                     link(10,Page.TRADE,Items.EMERALD);link(12,Page.TRIPS,Items.LEAD);
                     link(14,Page.FOUND,Items.OAK_DOOR);link(16,Page.DISCOVERY,Items.MAP);
                     link(33,Page.PEOPLE,Items.PLAYER_HEAD);
@@ -174,14 +228,14 @@ final class TownWindow extends ChestMenu {
                     for(Good good:Good.values()) {
                         if(good.specialty())continue;
                         int i=good.ordinal(); Item item=Marches.item(good.item);
-                        icon(i,item,"Купить "+good.label+" · "+FateMenu.quote(player,citizen,town,town.quote(good,citizen.skill,true,realm.hour))+" серебра · в наличии "+town.get(good),
+                        icon(i,item,"Купить "+good.label+" · "+FateMenu.purchase(player,citizen,town,good,realm.hour)+" серебра · в наличии "+town.get(good),
                             ()->transact(realm,good,true));
                         icon(i+18,item,"Продать "+good.label+" · "+town.quote(good,citizen.skill,false,realm.hour)+" серебра",
                             ()->transact(realm,good,false));
                     }
                     if(NorthTrade.DALE.equals(town.id)){
                         var fish=Good.FISH;
-                        icon(10,Items.COD,"Купить рыбу · "+FateMenu.quote(player,citizen,town,town.quote(fish,citizen.skill,true,realm.hour))+" · запас "+town.get(fish),()->transact(realm,fish,true));
+                        icon(10,Items.COD,"Купить рыбу · "+FateMenu.purchase(player,citizen,town,fish,realm.hour)+" · запас "+town.get(fish),()->transact(realm,fish,true));
                         icon(16,Items.COD,"Продать рыбу · "+town.quote(fish,citizen.skill,false,realm.hour),()->transact(realm,fish,false));
                     }
                     if(WestRoad.town(town.id))link(37,Page.WEST,Items.BARREL);
@@ -236,6 +290,7 @@ final class TownWindow extends ChestMenu {
                     link(42,Page.TRIPS,Items.LEAD);
                 }
                 case FOUND -> {
+                    link(31,Page.LORDS,Items.GOLDEN_HELMET);
                     if(citizen.founded.isEmpty()) {
                         icon(12,Items.OAK_SIGN,"Оставьте 300 блоков до стен города и 256 до соседней деревни",null);
                         icon(22,Items.BELL,"Основать здесь управляемую норманнскую деревню Millénaire",()->{Origins.found(player);feedback="Деревня основана.";});
@@ -260,6 +315,19 @@ final class TownWindow extends ChestMenu {
                     if(worker==null||!people.contains(worker))worker=people.get(first);
                     icon(13,Items.WRITABLE_BOOK,worker.name+" · "+worker.surname+" · "+worker.trait.title,null);
                     icon(22,Items.PAPER,worker.trait.line,null);
+                    if(t.fixedCity&&!t.external){
+                        var custom=CivicDay.custom(t.culture);
+                        icon(10,Items.BELL,custom.meeting()+" · "+custom.gathering()+":00",null);
+                        icon(11,Items.EMERALD,"Рынок · "+custom.fair()+":00–"+(custom.fair()+2)+":00",null);
+                        icon(19,Items.COMPASS,worker.activity==null||player.serverLevel().getGameTime()-worker.activeAt>60?"Вне поля зрения":worker.activity,null);
+                        if(worker.lastCompanion!=null&&!worker.lastCompanion.isEmpty()){
+                            for(var partner:people)if(partner.id.equals(worker.lastCompanion)){
+                                icon(24,Items.SPRUCE_SIGN,"Последняя встреча · "+partner.name+" · "
+                                     +Society.relation(Society.affinity(worker,partner)),()->worker=partner);
+                                break;
+                            }
+                        }
+                    }
                     if(!t.external)icon(15,worker.minor()?Items.OAK_SAPLING:Items.CLOCK,Lineage.stage(worker,realm.hour/24),null);
                     var others=new ArrayList<>(people);others.remove(worker);
                     others.sort(Comparator.comparingInt((Resident v)->Society.kin(worker,v)?200:Society.affinity(worker,v)).reversed());
@@ -295,6 +363,8 @@ final class TownWindow extends ChestMenu {
                     require(plan!=null,"Доберитесь до Минас Тирита или Эдораса.");
                     plan.draw(this,t);
                 }
+                case CITY_ARCHIVE,CITY_COUNCIL,CITY_REGISTRY,CITY_SCHOOL,CITY_SUPPLY ->
+                    Citadel.draw(this,realm.towns.get(MinasBakery.CITY),realm.hour/24);
                 case DISTRICTS -> MinasDistricts.draw(this,player,MarketCommands.local(player,realm),realm.hour);
                 case ADDRESSES -> {
                     var t=Residences.local(player,realm);
@@ -383,6 +453,7 @@ final class TownWindow extends ChestMenu {
                 }
                 case TALK -> {
                     icon(4,Items.NAME_TAG,speaker,null);
+                    if(talkingTo>=0)icon(48,Items.PAPER,Integer.toString(talkingTo),null);
                     if(guide!=null){
                         boolean into=guide.getTags().stream().anyMatch(tag->tag.startsWith("mar_guide_in_"));
                         icon(20,Items.PAPER,speech,null);
@@ -404,6 +475,7 @@ final class TownWindow extends ChestMenu {
                         }
                         link(34,Page.WORK,Items.SMITHING_TABLE);
                     }
+                    icon(25,Items.BOOK,"Слухи и поручения",()->BookMenu.open(player));
                     icon(24,Items.MAP,"Расспросить о дороге · D20",()->FateMenu.rumor(player));
                     icon(22,Items.PAPER,speech,()->speech=lines.get(player.getRandom().nextInt(lines.size())));
                 }
@@ -435,7 +507,11 @@ final class TownWindow extends ChestMenu {
             case MINER -> Items.RAW_IRON;
             case BUILDER -> Items.OAK_PLANKS;
             case MASON -> Items.STONECUTTER;
-            case SMITH -> Items.ANVIL;
+            case SMITH,TOOLMAKER -> Items.ANVIL;
+            case CARPENTER -> Items.CRAFTING_TABLE;
+            case MILLHAND -> Items.WHEAT_SEEDS;
+            case OVENKEEPER -> Items.FURNACE;
+            case SADDLER -> Items.LEATHER;
             case MILLER -> Items.GRINDSTONE;
             case COOK -> Items.CAMPFIRE;
             case BAKER -> Items.BREAD;
@@ -472,7 +548,7 @@ final class TownWindow extends ChestMenu {
         icon(col+27,Items.PAPER,(job==Profession.BAKER?"Выпечка":"Заказ на день")+" · "+job.recipe(),null);
     }
     private boolean reviewOnly;
-    private int pageStart(int size,int step) {
+    int pageStart(int size,int step) {
         offset=Math.min(offset,Math.max(0,(size-1)/step*step));
         if(offset>0)icon(45,Items.ARROW,"Назад",()->offset-=step);
         if(offset+step<size)icon(51,Items.ARROW,"Далее",()->offset+=step);

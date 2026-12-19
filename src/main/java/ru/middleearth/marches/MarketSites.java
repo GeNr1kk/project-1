@@ -10,7 +10,7 @@ import static ru.middleearth.marches.Workplaces.*;
 
 /** Market and outdoor work positions surveyed on the shipped map. No tickets or chunk loads. */
 final class MarketSites {
-    private static final Map<String,List<Place>> sites=load();
+    static final Map<String,List<Place>> sites=load();
     private static Map<String,List<Place>> load(){
         Map<String,List<Place>> rows=new HashMap<>();
         try(var in=MarketSites.class.getResourceAsStream("/marches/markets.tsv");

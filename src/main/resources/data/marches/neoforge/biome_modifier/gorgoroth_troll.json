@@ -1,0 +1,21 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "lotr"
+    }
+  ],
+  "type": "neoforge:add_spawns",
+  "biomes": [
+    "lotr:gorgoroth",
+    "lotr:udun"
+  ],
+  "spawners": [
+    {
+      "type": "marches:gorgoroth_troll",
+      "weight": 2,
+      "minCount": 1,
+      "maxCount": 1
+    }
+  ]
+}

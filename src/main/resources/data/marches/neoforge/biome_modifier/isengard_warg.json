@@ -1,0 +1,21 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "lotr"
+    }
+  ],
+  "type": "neoforge:add_spawns",
+  "biomes": [
+    "lotr:rohan_uruk_highlands",
+    "lotr:dunland"
+  ],
+  "spawners": [
+    {
+      "type": "marches:isengard_warg",
+      "weight": 5,
+      "minCount": 1,
+      "maxCount": 1
+    }
+  ]
+}

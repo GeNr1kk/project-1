@@ -1,0 +1,22 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "lotr"
+    }
+  ],
+  "type": "neoforge:add_spawns",
+  "biomes": [
+    "lotr:mordor",
+    "lotr:mordor_mountains",
+    "lotr:udun"
+  ],
+  "spawners": [
+    {
+      "type": "marches:morgai_tracker",
+      "weight": 8,
+      "minCount": 1,
+      "maxCount": 2
+    }
+  ]
+}

@@ -30,7 +30,10 @@ final class Workplaces {
             case GROWER -> b==Blocks.COMPOSTER;
             case BREWER -> b==Blocks.BREWING_STAND;
             case FARMER -> b==Blocks.COMPOSTER||b==Blocks.HAY_BLOCK;
-            case BUILDER -> b==Blocks.CRAFTING_TABLE;
+            case BUILDER,CARPENTER,MILLHAND -> b==Blocks.CRAFTING_TABLE;
+            case OVENKEEPER -> b==Blocks.FURNACE;
+            case TOOLMAKER -> b==Blocks.ANVIL;
+            case SADDLER -> b==Blocks.CAULDRON;
             case MASON,MINER -> b==Blocks.STONECUTTER;
             case MILLER -> b==Blocks.GRINDSTONE;
             case COOK -> b==Blocks.SMOKER||b==Blocks.FURNACE;
@@ -181,7 +184,10 @@ final class Workplaces {
     private static String blockId(ServerLevel l,BlockPos p){
         return BuiltInRegistries.BLOCK.getKey(l.getBlockState(p).getBlock()).toString();
     }
-    record Duty(Marches.Ledger data,Town town,Resident person,Profession job,BlockPos at,Routine plan){
+    record Duty(Marches.Ledger data,Town town,Resident person,Profession job,BlockPos at,Routine plan,People.Visit visit){
+        Duty(Marches.Ledger data,Town town,Resident person,Profession job,BlockPos at,Routine plan){
+            this(data,town,person,job,at,plan,null);
+        }
         // Older villages used the heightmap for spawning. A worker can be trapped on
         // a roof or in a closed room. Try the street before recovering at the market.
         private BlockPos approach(ServerLevel l,Mob mob){
@@ -220,6 +226,8 @@ final class Workplaces {
             return mob.blockPosition().distSqr(street)>4?street:at;
         }
         void perform(ServerLevel l,Mob mob){
+            if(visit!=null){People.visit(l,mob,this);return;}
+            Streets.cancel(mob);
             int hour=Routine.clock(data.realm.hour,l.getDayTime());
             if(plan==Routine.SLEEP&&mob.isSleeping()&&mob.getSleepingPos().filter(pos(person.lodging.rest())::equals).isPresent()){
                 person.activity=person.lodging.bed()?"Спит дома":"Спит на ночлеге";return;
@@ -235,6 +243,7 @@ final class Workplaces {
             }
             if(!guest&&(mob.blockPosition().distSqr(at)>2||Math.abs(mob.getY()-at.getY())>.55
                     ||plan==Routine.WORK&&person.fixture!=null&&mob.blockPosition().distSqr(pos(person.fixture))>4)){
+                if(plan==Routine.WORK)person.activity="Идёт к рабочему месту";
                 if(plan==Routine.SLEEP)person.activity="Идёт домой";
                 if(plan==Routine.SUPPER)person.activity="Идёт в трактир";
                 Moria.schedule(mob,approach(l,mob));return;
@@ -287,6 +296,7 @@ final class Workplaces {
                 var target=pos(person.fixture);
                 mob.getLookControl().setLookAt(target.getX()+.5,target.getY()+.5,target.getZ()+.5);
             }
+            if(plan==Routine.WORK)People.craft(l,mob,this);
             person.atWorkHour=hour;
             if(!NorthTrade.city(town.id)&&!Delving.CITY.equals(town.id)&&job.order(town,person,hour)){
                 data.setDirty();

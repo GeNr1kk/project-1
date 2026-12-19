@@ -94,7 +94,7 @@ enum Moria {
         actor(actors,"leader_"+id,"blue_dwarf_warrior","Наместник · "+label,lane(14,-2),id);
         for(int i=0;i<town.residents.size();i++){
             var v=town.residents.get(i);
-            if(!v.employer.isEmpty())continue;
+            if(!v.employer.isEmpty()||Restoration.managed(v))continue;
             int along=2+3*(i%4);
             int side=i%2==0?1:-1;
             if((data.realm.hour+v.home)%24>=12)along++;

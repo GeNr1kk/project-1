@@ -1,0 +1,360 @@
+Eldar:0	aura@50,48,103 north@50,52,81
+Eldar:1	star@36,38,73 wand@59,60,76
+Eldar:2	star@61,62,72 comet@38,37,62,24
+Eldar:3	mist@50,48,103 lantern@50,52,81
+Eldar:4	sigil@50,48,103 sun@50,52,81
+Eldar:5	eye@38,49,75 star@72,54,57
+Eldar:6	rays@50,50,99,72 star@36,38,73 rays@59,60,76,0
+Eldar:7	lyre@50,57,86 star@50,23,48,-12
+Eldar:8	oak@38,49,75 star@72,54,57,-12
+Healing:0	rays@50,48,103 heart@50,52,81
+Healing:1	phial@51,40,82 grace@50,76,51
+Healing:2	sigil@29,55,58 grace@64,49,73
+Healing:3	sigil@50,48,103 leaf@50,52,81
+Healing:4	chalice@51,40,82 grace@50,76,51,-12
+Healing:5	grace@61,62,72 flower@38,37,62
+Healing:6	lotus@50,57,86 grace@50,23,48,-12
+Healing:7	crown@51,40,82 grace@50,76,51,0
+Healing:8	rays@50,48,103 palm@50,52,81
+Khazad:0	laurel@50,48,103 shield@50,52,81
+Khazad:1	rune@45,54,87 sigil@72,27,52,-12
+Khazad:2	hammer@50,57,86 rune@50,23,48
+Khazad:3	rune@50,45,93 furnace@50,61,64,0
+Khazad:4	flash@50,48,103 pick@50,52,81
+Khazad:5	flame@50,57,86 rune@50,23,48,-12
+Khazad:6	crystal@38,49,75 rune@72,54,57,-12
+Khazad:7	rune@36,38,73 anvil@59,60,76
+Khazad:8	laurel@50,48,103 hills@50,52,81
+Yavanna:0	root@38,49,75 leaf@72,54,57,0
+Yavanna:1	fern@50,57,86 leaf@50,23,48
+Yavanna:2	wind@38,49,75 leaf@72,54,57
+Yavanna:3	leaf@51,40,82 sigil@50,76,51,24
+Yavanna:4	leaf@36,38,73 thorn@59,60,76,0
+Yavanna:5	oak@51,40,82 leaf@50,76,51,0
+Yavanna:6	leaf@36,38,73 flower@59,60,76
+Yavanna:7	stag@50,57,86 leaf@50,23,48,0
+Yavanna:8	mist@50,48,103 pine@50,52,81
+Manwë:0	wing@61,62,72 feather@38,37,62,0
+Manwë:1	sigil@50,45,93 wing@50,61,64,0
+Manwë:2	wing@29,55,58 storm@64,49,73,-12
+Manwë:3	wing@36,38,73 boot@59,60,76,0
+Manwë:4	aura@50,48,103 wind@50,52,81
+Manwë:5	sigil@50,50,99,72 bird@50,57,86 wing@50,23,48,0
+Manwë:6	north@51,40,82 wing@50,76,51
+Manwë:7	crown@38,49,75 wing@72,54,57,0
+Manwë:8	sigil@50,48,103 frost@50,52,81
+Angmar:0	iris@51,40,82 moon@50,76,51,-12
+Angmar:1	moon@61,62,72 mask@38,37,62
+Angmar:2	moon@36,38,73 tracks@59,60,76,0
+Angmar:3	aura@50,48,103 hood@50,52,81
+Angmar:4	moon@61,62,72 hand@38,37,62,-12
+Angmar:5	moon@50,57,86 sigil@50,23,48,0
+Angmar:6	moon@29,55,58 drop@64,49,73
+Angmar:7	helm@50,57,86 moon@50,23,48
+Angmar:8	eclipse@51,40,82 moon@50,76,51,-12
+weave:SILVER_WATCH	flash@50,48,103 eye@50,52,81
+weave:SILVER_WATCH:FOCUS	eye@50,57,86 iris@50,23,48,-12
+weave:SILVER_WATCH:PACE	eye@45,54,87 hour@72,27,52
+weave:MOON_COMPASS	rays@50,48,103 compass@50,52,81
+weave:SILVER_WATCH:ECHO	eye@51,40,82 rings@50,76,51
+weave:MOON_COMPASS:FOCUS	iris@29,55,58 compass@64,49,73
+weave:SILVER_WATCH:LENGTH	ribbon@36,38,73 eye@59,60,76,-12
+weave:MOON_COMPASS:PACE	compass@38,49,75 hour@72,54,57
+weave:MOON_COMPASS:ECHO	rings@61,62,72 compass@38,37,62
+weave:FIRST_RAY	rings@50,48,103 sun@50,52,81
+weave:FIRST_RAY:FOCUS	sun@45,54,87 iris@72,27,52
+weave:FIRST_RAY:PACE	hour@61,62,72 sun@38,37,62,-12
+weave:SUNBREAK	laurel@50,48,103 rays@50,52,81
+weave:FIRST_RAY:ECHO	rings@29,55,58 sun@64,49,73
+weave:SUNBREAK:FOCUS	iris@36,38,73 rays@59,60,76,-12
+weave:FIRST_RAY:LENGTH	sun@38,49,75 ribbon@72,54,57
+weave:SUNBREAK:PACE	hour@29,55,58 rays@64,49,73,-12
+weave:SUNBREAK:ECHO	rings@50,45,93 rays@50,61,64
+weave:KINGSFOIL	phial@50,45,93 leaf@50,61,64,12
+weave:KINGSFOIL:FOCUS	iris@61,62,72 leaf@38,37,62,-12
+weave:KINGSFOIL:PACE	hour@50,45,93 leaf@50,61,64,-12
+weave:HEARTH_TEA	cup@45,54,87 grace@72,27,52,-12
+weave:KINGSFOIL:ECHO	rings@36,38,73 leaf@59,60,76,-12
+weave:HEARTH_TEA:FOCUS	cup@51,40,82 iris@50,76,51,-12
+weave:KINGSFOIL:LENGTH	ribbon@61,62,72 leaf@38,37,62
+weave:HEARTH_TEA:PACE	cup@50,57,86 hour@50,23,48,-12
+weave:HEARTH_TEA:ECHO	cup@38,49,75 rings@72,54,57,-12
+weave:QUIET_PULSE	shield@61,62,72 heart@38,37,62,-12
+weave:QUIET_PULSE:FOCUS	heart@51,40,82 iris@50,76,51
+weave:QUIET_PULSE:PACE	heart@50,57,86 hour@50,23,48,-24
+weave:MERCY_BELL	phial@61,62,72 bell@38,37,62,0
+weave:QUIET_PULSE:ECHO	heart@50,57,86 rings@50,23,48,12
+weave:MERCY_BELL:FOCUS	iris@29,55,58 bell@64,49,73,-12
+weave:QUIET_PULSE:LENGTH	ribbon@29,55,58 heart@64,49,73,24
+weave:MERCY_BELL:PACE	bell@38,49,75 hour@72,54,57,-12
+weave:MERCY_BELL:ECHO	sigil@50,50,99,72 bell@50,57,86 rings@50,23,48,0
+weave:CINDER_CLOAK	sigil@36,38,73 flame@59,60,76,12
+weave:CINDER_CLOAK:FOCUS	iris@29,55,58 flame@64,49,73
+weave:CINDER_CLOAK:PACE	hour@36,38,73 flame@59,60,76,-12
+weave:RED_BELLOWS	furnace@51,40,82 wave@50,76,51,-12
+weave:CINDER_CLOAK:ECHO	rings@29,55,58 flame@64,49,73,-12
+weave:RED_BELLOWS:FOCUS	iris@50,45,93 furnace@50,61,64
+weave:CINDER_CLOAK:LENGTH	flame@45,54,87 ribbon@72,27,52
+weave:RED_BELLOWS:PACE	hour@29,55,58 furnace@64,49,73,0
+weave:RED_BELLOWS:ECHO	rings@50,45,93 furnace@50,61,64,-12
+weave:DEEP_DELVER	mist@50,48,103 pick@50,52,81
+weave:DEEP_DELVER:FOCUS	iris@36,38,73 pick@59,60,76,-12
+weave:DEEP_DELVER:PACE	pick@38,49,75 hour@72,54,57
+weave:SLATE_STEP	stone@51,40,82 wind@50,76,51,24
+weave:DEEP_DELVER:ECHO	rings@61,62,72 pick@38,37,62,12
+weave:SLATE_STEP:FOCUS	stone@45,54,87 iris@72,27,52
+weave:DEEP_DELVER:LENGTH	ribbon@29,55,58 pick@64,49,73,0
+weave:SLATE_STEP:PACE	laurel@50,50,99,0 stone@51,40,82 hour@50,76,51,12
+weave:SLATE_STEP:ECHO	stone@51,40,82 rings@50,76,51,12
+weave:MOSS_MANTLE	hood@36,38,73 fern@59,60,76,-12
+weave:MOSS_MANTLE:FOCUS	fern@38,49,75 iris@72,54,57
+weave:MOSS_MANTLE:PACE	fern@51,40,82 hour@50,76,51,24
+weave:OAK_SHELTER	oak@50,57,86 shield@50,23,48,-12
+weave:MOSS_MANTLE:ECHO	fern@45,54,87 rings@72,27,52
+weave:OAK_SHELTER:FOCUS	iris@36,38,73 oak@59,60,76
+weave:MOSS_MANTLE:LENGTH	laurel@50,50,99,0 fern@51,40,82 ribbon@50,76,51,12
+weave:OAK_SHELTER:PACE	hour@29,55,58 oak@64,49,73
+weave:OAK_SHELTER:ECHO	rings@36,38,73 oak@59,60,76,-12
+weave:BRIAR_HOOK	thorn@51,40,82 root@50,76,51,-12
+weave:BRIAR_HOOK:FOCUS	iris@50,45,93 thorn@50,61,64,-24
+weave:BRIAR_HOOK:PACE	laurel@50,50,99,72 thorn@51,40,82 hour@50,76,51,0
+weave:SAP_OF_WINTER	drop@38,49,75 frost@72,54,57,-12
+weave:BRIAR_HOOK:ECHO	thorn@38,49,75 rings@72,54,57,24
+weave:SAP_OF_WINTER:FOCUS	drop@50,57,86 iris@50,23,48,0
+weave:BRIAR_HOOK:LENGTH	mist@50,50,99,0 ribbon@29,55,58 thorn@64,49,73,12
+weave:SAP_OF_WINTER:PACE	mist@50,50,99,72 hour@29,55,58 drop@64,49,73,-12
+weave:SAP_OF_WINTER:ECHO	aura@50,50,99,72 drop@45,54,87 rings@72,27,52,0
+weave:HAWK_LEAP	wing@50,57,86 sigil@50,23,48,-12
+weave:HAWK_LEAP:FOCUS	iris@61,62,72 wing@38,37,62,12
+weave:HAWK_LEAP:PACE	mist@50,50,99,72 hour@29,55,58 wing@64,49,73,0
+weave:CLOUD_RUNNER	rays@50,48,103 boot@50,52,81
+weave:HAWK_LEAP:ECHO	wing@50,57,86 rings@50,23,48,0
+weave:CLOUD_RUNNER:FOCUS	iris@29,55,58 boot@64,49,73
+weave:HAWK_LEAP:LENGTH	ribbon@36,38,73 wing@59,60,76,-12
+weave:CLOUD_RUNNER:PACE	boot@38,49,75 hour@72,54,57
+weave:CLOUD_RUNNER:ECHO	boot@51,40,82 rings@50,76,51,24
+weave:SQUALL	wind@50,57,86 wave@50,23,48,-12
+weave:SQUALL:FOCUS	wind@51,40,82 iris@50,76,51,0
+weave:SQUALL:PACE	wind@51,40,82 hour@50,76,51,-24
+weave:THUNDERHEAD	laurel@50,48,103 storm@50,52,81
+weave:SQUALL:ECHO	rings@29,55,58 wind@64,49,73
+weave:THUNDERHEAD:FOCUS	iris@36,38,73 storm@59,60,76,-12
+weave:SQUALL:LENGTH	ribbon@29,55,58 wind@64,49,73,-12
+weave:THUNDERHEAD:PACE	storm@38,49,75 hour@72,54,57,12
+weave:THUNDERHEAD:ECHO	laurel@50,50,99,72 storm@51,40,82 rings@50,76,51,0
+weave:GREY_MANTLE	hood@38,49,75 sigil@72,54,57,-12
+weave:GREY_MANTLE:FOCUS	iris@36,38,73 hood@59,60,76
+weave:GREY_MANTLE:PACE	hood@51,40,82 hour@50,76,51
+weave:HOLLOW_STEP	tracks@45,54,87 hood@72,27,52,-12
+weave:GREY_MANTLE:ECHO	hood@50,57,86 rings@50,23,48
+weave:HOLLOW_STEP:FOCUS	tracks@38,49,75 iris@72,54,57
+weave:GREY_MANTLE:LENGTH	ribbon@29,55,58 hood@64,49,73,-12
+weave:HOLLOW_STEP:PACE	hour@29,55,58 tracks@64,49,73,24
+weave:HOLLOW_STEP:ECHO	tracks@51,40,82 rings@50,76,51,0
+weave:ICE_BRAND	frost@61,62,72 shard@38,37,62,-12
+weave:ICE_BRAND:FOCUS	shard@50,57,86 iris@50,23,48,0
+weave:ICE_BRAND:PACE	shard@51,40,82 hour@50,76,51,12
+weave:COLD_HUNGER	rune@61,62,72 frost@38,37,62,0
+weave:ICE_BRAND:ECHO	wing@50,50,99,0 shard@38,49,75 rings@72,54,57,12
+weave:COLD_HUNGER:FOCUS	iris@29,55,58 frost@64,49,73,-12
+weave:ICE_BRAND:LENGTH	shard@45,54,87 ribbon@72,27,52,-24
+weave:COLD_HUNGER:PACE	frost@51,40,82 hour@50,76,51,0
+weave:COLD_HUNGER:ECHO	rings@36,38,73 frost@59,60,76
+weave:TWILIGHT_VEIL	eye@50,45,93 eclipse@50,61,64,-12
+weave:TWILIGHT_VEIL:FOCUS	iris@29,55,58 eclipse@64,49,73
+weave:TWILIGHT_VEIL:PACE	eclipse@50,57,86 hour@50,23,48
+weave:COLD_FRONT	frost@50,45,93 wind@50,61,64,0
+weave:COLD_FRONT:FOCUS	rays@50,50,99,72 iris@36,38,73 wind@59,60,76,0
+weave:COLD_FRONT:PACE	laurel@50,50,99,72 wind@51,40,82 hour@50,76,51,0
+weave:STONEWING	feather@36,38,73 wing@59,60,76,-24
+weave:STONEWING:FOCUS	iris@29,55,58 wing@64,49,73,0
+weave:STONEWING:PACE	laurel@50,50,99,0 wing@51,40,82 hour@50,76,51,12
+weave:WARM_HEARTH	furnace@38,49,75 flame@72,54,57,0
+weave:WARM_HEARTH:FOCUS	furnace@50,57,86 iris@50,23,48
+weave:WARM_HEARTH:PACE	aura@50,50,99,72 furnace@45,54,87 hour@72,27,52,0
+weave:DEW_OF_LIFE	flash@50,50,99,0 sigil@61,62,72 drop@38,37,62,12
+weave:DEW_OF_LIFE:FOCUS	iris@36,38,73 drop@59,60,76,0
+weave:DEW_OF_LIFE:PACE	aura@50,50,99,0 drop@45,54,87 hour@72,27,52,12
+weave:MOONLIT_TRAIL	rays@50,48,103 moon@50,52,81
+weave:MOONLIT_TRAIL:FOCUS	moon@51,40,82 iris@50,76,51
+weave:MOONLIT_TRAIL:PACE	mist@50,50,99,0 hour@29,55,58 moon@64,49,73,12
+weave:EVENING_STAR	north@36,38,73 star@59,60,76,-12
+weave:EVENING_STAR:FOCUS	aura@50,50,99,72 star@45,54,87 iris@72,27,52,0
+weave:EVENING_STAR:PACE	aura@50,50,99,48 star@45,54,87 hour@72,27,52,-24
+weave:GOLD_AND_SILVER	comet@61,62,72 oak@38,37,62,12
+weave:EVENING_STAR:ECHO	mist@50,50,99,72 rings@29,55,58 star@64,49,73,0
+weave:GOLD_AND_SILVER:FOCUS	iris@61,62,72 oak@38,37,62,-12
+weave:EVENING_STAR:LENGTH	laurel@50,50,99,0 star@51,40,82 ribbon@50,76,51,12
+weave:GOLD_AND_SILVER:PACE	oak@45,54,87 hour@72,27,52,-12
+weave:GOLD_AND_SILVER:ECHO	rings@29,55,58 oak@64,49,73,12
+weave:BREATH_OF_SPRING	flower@51,40,82 phial@50,76,51,-12
+weave:BREATH_OF_SPRING:FOCUS	iris@29,55,58 flower@64,49,73,-12
+weave:BREATH_OF_SPRING:PACE	rings@50,50,99,0 hour@50,45,93 flower@50,61,64,12
+weave:UNDYING_HOPE	mist@50,50,99,72 grace@29,55,58 heart@64,49,73,0
+weave:BREATH_OF_SPRING:ECHO	flower@45,54,87 rings@72,27,52,12
+weave:UNDYING_HOPE:FOCUS	iris@36,38,73 heart@59,60,76,12
+weave:BREATH_OF_SPRING:LENGTH	mist@50,50,99,0 ribbon@29,55,58 flower@64,49,73,12
+weave:UNDYING_HOPE:PACE	rays@50,50,99,24 hour@36,38,73 heart@59,60,76,24
+weave:UNDYING_HOPE:ECHO	laurel@50,50,99,24 heart@51,40,82 rings@50,76,51,24
+weave:RUNE_OF_THE_VAULT	shield@29,55,58 gem@64,49,73,-12
+weave:RUNE_OF_THE_VAULT:FOCUS	gem@50,57,86 iris@50,23,48,-12
+weave:RUNE_OF_THE_VAULT:PACE	gem@51,40,82 hour@50,76,51,0
+weave:ECHO_OF_THE_DEEP	wave@61,62,72 hills@38,37,62,-12
+weave:RUNE_OF_THE_VAULT:ECHO	gem@51,40,82 rings@50,76,51
+weave:ECHO_OF_THE_DEEP:FOCUS	hills@38,49,75 iris@72,54,57,0
+weave:RUNE_OF_THE_VAULT:LENGTH	gem@45,54,87 ribbon@72,27,52,24
+weave:ECHO_OF_THE_DEEP:PACE	hills@51,40,82 hour@50,76,51,-12
+weave:ECHO_OF_THE_DEEP:ECHO	hills@45,54,87 rings@72,27,52,0
+weave:VERDANT_CIRCLE	rings@50,48,103 leaf@50,52,81
+weave:VERDANT_CIRCLE:FOCUS	iris@50,45,93 leaf@50,61,64,12
+weave:VERDANT_CIRCLE:PACE	sigil@50,50,99,72 leaf@50,57,86 hour@50,23,48,0
+weave:AWAKENING	laurel@50,48,103 oak@50,52,81
+weave:VERDANT_CIRCLE:ECHO	flash@50,50,99,72 rings@61,62,72 leaf@38,37,62,0
+weave:AWAKENING:FOCUS	oak@45,54,87 iris@72,27,52,24
+weave:VERDANT_CIRCLE:LENGTH	aura@50,50,99,72 leaf@45,54,87 ribbon@72,27,52,0
+weave:AWAKENING:PACE	aura@50,50,99,48 oak@45,54,87 hour@72,27,52,-24
+weave:AWAKENING:ECHO	laurel@50,50,99,72 oak@51,40,82 rings@50,76,51,0
+weave:SKY_PASSAGE	aura@50,50,99,0 wing@45,54,87 sigil@72,27,52,12
+weave:SKY_PASSAGE:FOCUS	sigil@50,50,99,72 wing@50,57,86 iris@50,23,48,0
+weave:SKY_PASSAGE:PACE	sigil@50,50,99,48 wing@50,57,86 hour@50,23,48,-24
+weave:THUNDER_OF_TANIQUETIL	flash@50,50,99,72 comet@61,62,72 storm@38,37,62,0
+weave:SKY_PASSAGE:ECHO	rings@50,50,99,72 rings@50,45,93 wing@50,61,64,0
+weave:THUNDER_OF_TANIQUETIL:FOCUS	wing@50,50,99,0 storm@38,49,75 iris@72,54,57,12
+weave:SKY_PASSAGE:LENGTH	flash@50,50,99,0 ribbon@61,62,72 wing@38,37,62,12
+weave:THUNDER_OF_TANIQUETIL:PACE	sigil@50,50,99,24 storm@50,57,86 hour@50,23,48,24
+weave:THUNDER_OF_TANIQUETIL:ECHO	aura@50,50,99,0 storm@45,54,87 rings@72,27,52,12
+weave:FADING_WILL	rune@61,62,72 hooded@38,37,62,-12
+weave:FADING_WILL:FOCUS	laurel@50,50,99,0 hooded@51,40,82 iris@50,76,51,12
+weave:FADING_WILL:PACE	aura@50,50,99,24 hooded@45,54,87 hour@72,27,52,24
+weave:ENDLESS_DUSK	sigil@50,48,103 eclipse@50,52,81
+weave:FADING_WILL:ECHO	aura@50,50,99,72 hooded@45,54,87 rings@72,27,52,0
+weave:ENDLESS_DUSK:FOCUS	eclipse@38,49,75 iris@72,54,57,12
+weave:FADING_WILL:LENGTH	ribbon@50,45,93 hooded@50,61,64
+weave:ENDLESS_DUSK:PACE	aura@50,50,99,0 eclipse@45,54,87 hour@72,27,52,12
+weave:ENDLESS_DUSK:ECHO	rings@36,38,73 eclipse@59,60,76
+weave:SEVEN_LAMPS	north@50,45,93 lantern@50,61,64,-12
+weave:SEVEN_LAMPS:FOCUS	lantern@38,49,75 iris@72,54,57,0
+weave:SEVEN_LAMPS:PACE	lantern@45,54,87 hour@72,27,52,24
+weave:SEVEN_LAMPS:LENGTH	lantern@51,40,82 ribbon@50,76,51,-12
+weave:SEVEN_LAMPS:ECHO	rings@29,55,58 lantern@64,49,73,-12
+weave:SEVEN_LAMPS:RESOLVE	crown@50,45,93 lantern@50,61,64
+weave:CROWN_OF_NOON	aura@50,48,103 crown@50,52,81
+weave:CROWN_OF_NOON:FOCUS	iris@36,38,73 crown@59,60,76
+weave:CROWN_OF_NOON:PACE	wing@50,50,99,72 crown@38,49,75 hour@72,54,57,0
+weave:CROWN_OF_NOON:LENGTH	crown@45,54,87 ribbon@72,27,52,-12
+weave:CROWN_OF_NOON:ECHO	crown@50,57,86 rings@50,23,48
+weave:CROWN_OF_NOON:RESOLVE	crown@50,57,86 sigil@50,23,48,12
+weave:GARDEN_OF_PEACE	flash@50,48,103 flower@50,52,81
+weave:GARDEN_OF_PEACE:FOCUS	iris@50,45,93 flower@50,61,64
+weave:GARDEN_OF_PEACE:PACE	wing@50,50,99,24 flower@38,49,75 hour@72,54,57,24
+weave:GARDEN_OF_PEACE:LENGTH	sigil@50,50,99,72 flower@50,57,86 ribbon@50,23,48,0
+weave:GARDEN_OF_PEACE:ECHO	flower@50,57,86 rings@50,23,48,0
+weave:GARDEN_OF_PEACE:RESOLVE	flash@50,50,99,72 crown@61,62,72 flower@38,37,62,0
+weave:SONG_OF_THE_HOUSES	grace@36,38,73 lyre@59,60,76,-12
+weave:SONG_OF_THE_HOUSES:FOCUS	lyre@38,49,75 iris@72,54,57
+weave:SONG_OF_THE_HOUSES:PACE	lyre@51,40,82 hour@50,76,51,24
+weave:SONG_OF_THE_HOUSES:LENGTH	lyre@50,57,86 ribbon@50,23,48,-12
+weave:SONG_OF_THE_HOUSES:ECHO	lyre@45,54,87 rings@72,27,52
+weave:SONG_OF_THE_HOUSES:RESOLVE	crown@36,38,73 lyre@59,60,76
+weave:SECRET_ANVIL	anvil@50,57,86 columnfire@50,23,48,0
+weave:SECRET_ANVIL:FOCUS	anvil@45,54,87 iris@72,27,52,-12
+weave:SECRET_ANVIL:PACE	rings@50,50,99,72 hour@50,45,93 anvil@50,61,64,0
+weave:SECRET_ANVIL:LENGTH	ribbon@29,55,58 anvil@64,49,73,-12
+weave:SECRET_ANVIL:ECHO	rays@50,50,99,72 rings@36,38,73 anvil@59,60,76,0
+weave:SECRET_ANVIL:RESOLVE	crown@61,62,72 anvil@38,37,62,12
+weave:PILLAR_OF_IRON	root@36,38,73 pillar@59,60,76,-24
+weave:PILLAR_OF_IRON:FOCUS	iris@36,38,73 pillar@59,60,76
+weave:PILLAR_OF_IRON:PACE	sigil@50,50,99,48 pillar@50,57,86 hour@50,23,48,-24
+weave:PILLAR_OF_IRON:LENGTH	pillar@50,57,86 ribbon@50,23,48,-24
+weave:PILLAR_OF_IRON:ECHO	pillar@45,54,87 rings@72,27,52,24
+weave:PILLAR_OF_IRON:RESOLVE	crown@36,38,73 pillar@59,60,76,24
+weave:SONG_OF_THE_GROVE	root@29,55,58 lyre@64,49,73,-12
+weave:SONG_OF_THE_GROVE:FOCUS	iris@61,62,72 lyre@38,37,62,12
+weave:SONG_OF_THE_GROVE:PACE	lyre@38,49,75 hour@72,54,57,-12
+weave:SONG_OF_THE_GROVE:LENGTH	rays@50,50,99,0 ribbon@36,38,73 lyre@59,60,76,12
+weave:SONG_OF_THE_GROVE:ECHO	lyre@50,57,86 rings@50,23,48,0
+weave:SONG_OF_THE_GROVE:RESOLVE	crown@29,55,58 lyre@64,49,73
+weave:WRATH_OF_THE_WOOD	root@45,54,87 sigil@72,27,52,24
+weave:WRATH_OF_THE_WOOD:FOCUS	root@51,40,82 iris@50,76,51,-12
+weave:WRATH_OF_THE_WOOD:PACE	laurel@50,50,99,0 root@51,40,82 hour@50,76,51,0
+weave:WRATH_OF_THE_WOOD:LENGTH	root@50,57,86 ribbon@50,23,48,-12
+weave:WRATH_OF_THE_WOOD:ECHO	aura@50,50,99,0 root@45,54,87 rings@72,27,52,12
+weave:WRATH_OF_THE_WOOD:RESOLVE	crown@29,55,58 root@64,49,73,0
+weave:FLIGHT_OF_GWAIHIR	wind@50,45,93 bird@50,61,64,-12
+weave:FLIGHT_OF_GWAIHIR:FOCUS	bird@50,57,86 iris@50,23,48,-24
+weave:FLIGHT_OF_GWAIHIR:PACE	hour@29,55,58 bird@64,49,73,12
+weave:FLIGHT_OF_GWAIHIR:LENGTH	aura@50,50,99,72 bird@45,54,87 ribbon@72,27,52,0
+weave:FLIGHT_OF_GWAIHIR:ECHO	bird@45,54,87 rings@72,27,52,0
+weave:FLIGHT_OF_GWAIHIR:RESOLVE	crown@29,55,58 bird@64,49,73,24
+weave:WHITE_HURRICANE	frost@38,49,75 wave@72,54,57,-12
+weave:WHITE_HURRICANE:FOCUS	iris@29,55,58 frost@64,49,73,0
+weave:WHITE_HURRICANE:PACE	frost@50,57,86 hour@50,23,48,0
+weave:WHITE_HURRICANE:LENGTH	frost@45,54,87 ribbon@72,27,52,-12
+weave:WHITE_HURRICANE:ECHO	rings@29,55,58 frost@64,49,73,12
+weave:WHITE_HURRICANE:RESOLVE	crown@36,38,73 frost@59,60,76,24
+weave:SILENT_COMPANY	hood@29,55,58 mask@64,49,73,-12
+weave:SILENT_COMPANY:FOCUS	mask@50,57,86 iris@50,23,48,-12
+weave:SILENT_COMPANY:PACE	mask@51,40,82 hour@50,76,51,0
+weave:SILENT_COMPANY:LENGTH	mask@45,54,87 ribbon@72,27,52,12
+weave:SILENT_COMPANY:ECHO	rings@36,38,73 mask@59,60,76,12
+weave:SILENT_COMPANY:RESOLVE	flash@50,50,99,72 crown@61,62,72 mask@38,37,62,0
+weave:WINTER_THRONE	frost@36,38,73 chess@59,60,76,-12
+weave:WINTER_THRONE:FOCUS	chess@51,40,82 iris@50,76,51,-12
+weave:WINTER_THRONE:PACE	mist@50,50,99,24 hour@29,55,58 chess@64,49,73,24
+weave:WINTER_THRONE:LENGTH	chess@38,49,75 ribbon@72,54,57,-12
+weave:WINTER_THRONE:ECHO	chess@51,40,82 rings@50,76,51,0
+weave:WINTER_THRONE:RESOLVE	sigil@50,50,99,72 chess@50,57,86 crown@50,23,48,0
+weave:PALE_BEACON	north@61,62,72 candle@38,37,62,24
+weave:PALE_BEACON:FOCUS	candle@50,57,86 iris@50,23,48,-24
+weave:PALE_BEACON:PACE	sigil@50,50,99,0 candle@50,57,86 hour@50,23,48,12
+weave:MIDNIGHT_SUN	sun@51,40,82 north@50,76,51,-12
+weave:PALE_BEACON:ECHO	flash@50,50,99,0 rings@61,62,72 candle@38,37,62,12
+weave:MIDNIGHT_SUN:FOCUS	iris@50,45,93 sun@50,61,64
+weave:PALE_BEACON:LENGTH	mist@50,50,99,72 ribbon@29,55,58 candle@64,49,73,0
+weave:MIDNIGHT_SUN:PACE	sigil@50,50,99,72 sun@50,57,86 hour@50,23,48,0
+weave:MIDNIGHT_SUN:ECHO	rings@50,45,93 sun@50,61,64,-12
+weave:GHOST_FLIGHT	mist@50,48,103 feather@50,52,81
+weave:GHOST_FLIGHT:FOCUS	feather@50,57,86 iris@50,23,48
+weave:GHOST_FLIGHT:PACE	feather@51,40,82 hour@50,76,51,-12
+weave:HOWLING_PASS	flash@50,48,103 pass@50,52,81
+weave:GHOST_FLIGHT:ECHO	laurel@50,50,99,72 feather@51,40,82 rings@50,76,51,0
+weave:HOWLING_PASS:FOCUS	pass@45,54,87 iris@72,27,52
+weave:GHOST_FLIGHT:LENGTH	feather@38,49,75 ribbon@72,54,57,24
+weave:HOWLING_PASS:PACE	pass@51,40,82 hour@50,76,51
+weave:HOWLING_PASS:ECHO	rings@29,55,58 pass@64,49,73
+weave:SUMMIT_ROAD	wind@36,38,73 hills@59,60,76,-12
+weave:SUMMIT_ROAD:FOCUS	iris@36,38,73 hills@59,60,76,24
+weave:SUMMIT_ROAD:PACE	aura@50,50,99,48 hills@45,54,87 hour@72,27,52,-24
+weave:AVALANCHE	wave@36,38,73 stone@59,60,76,0
+weave:SUMMIT_ROAD:ECHO	hills@51,40,82 rings@50,76,51,0
+weave:AVALANCHE:FOCUS	stone@38,49,75 iris@72,54,57,24
+weave:SUMMIT_ROAD:LENGTH	laurel@50,50,99,0 hills@51,40,82 ribbon@50,76,51,12
+weave:AVALANCHE:PACE	aura@50,50,99,24 stone@45,54,87 hour@72,27,52,24
+weave:AVALANCHE:ECHO	stone@50,57,86 rings@50,23,48
+weave:SILVER_SALVE	shield@50,45,93 cup@50,61,64,0
+weave:SILVER_SALVE:FOCUS	rays@50,50,99,72 iris@36,38,73 cup@59,60,76,0
+weave:SILVER_SALVE:PACE	sigil@50,50,99,24 cup@50,57,86 hour@50,23,48,24
+weave:OATH_OF_GRANITE	aura@50,48,103 keystone@50,52,81
+weave:SILVER_SALVE:ECHO	rays@50,50,99,0 rings@36,38,73 cup@59,60,76,12
+weave:OATH_OF_GRANITE:FOCUS	keystone@51,40,82 iris@50,76,51
+weave:SILVER_SALVE:LENGTH	cup@50,57,86 ribbon@50,23,48,-24
+weave:OATH_OF_GRANITE:PACE	hour@36,38,73 keystone@59,60,76,-12
+weave:OATH_OF_GRANITE:ECHO	keystone@38,49,75 rings@72,54,57
+weave:ROSE_SANCTUARY	rays@50,50,99,72 root@36,38,73 flower@59,60,76,0
+weave:ROSE_SANCTUARY:FOCUS	laurel@50,50,99,72 flower@51,40,82 iris@50,76,51,0
+weave:ROSE_SANCTUARY:PACE	laurel@50,50,99,48 flower@51,40,82 hour@50,76,51,-24
+weave:WILD_RENEWAL	grace@29,55,58 fern@64,49,73,0
+weave:ROSE_SANCTUARY:ECHO	laurel@50,50,99,0 flower@51,40,82 rings@50,76,51,12
+weave:WILD_RENEWAL:FOCUS	mist@50,50,99,0 iris@29,55,58 fern@64,49,73,12
+weave:ROSE_SANCTUARY:LENGTH	rays@50,50,99,24 ribbon@36,38,73 flower@59,60,76,24
+weave:WILD_RENEWAL:PACE	laurel@50,50,99,24 fern@51,40,82 hour@50,76,51,24
+weave:WILD_RENEWAL:ECHO	mist@50,50,99,24 rings@29,55,58 fern@64,49,73,24
+weave:SILVER_BOUGH	root@36,38,73 leaf@59,60,76,0
+weave:SILVER_BOUGH:FOCUS	aura@50,50,99,0 leaf@45,54,87 iris@72,27,52,12
+weave:SILVER_BOUGH:PACE	rays@50,50,99,0 hour@36,38,73 leaf@59,60,76,12
+weave:STARLIT_GLADE	pine@50,57,86 north@50,23,48,0
+weave:SILVER_BOUGH:ECHO	wing@50,50,99,48 leaf@38,49,75 rings@72,54,57,-24
+weave:STARLIT_GLADE:FOCUS	rings@50,50,99,72 iris@50,45,93 pine@50,61,64,0
+weave:SILVER_BOUGH:LENGTH	wing@50,50,99,0 leaf@38,49,75 ribbon@72,54,57,12
+weave:STARLIT_GLADE:PACE	pine@45,54,87 hour@72,27,52,0
+weave:STARLIT_GLADE:ECHO	rings@36,38,73 pine@59,60,76,0

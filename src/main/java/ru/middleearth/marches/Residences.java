@@ -23,6 +23,11 @@ final class Residences {
             var points=new ArrayList<SpecialPoint>();
             if(!entrance.equals(anchor))points.add(MinasCity.point(SpecialPoint.PATH_START_POS,entrance));
             if(issue(this)==null)for(var bed:beds)points.add(MinasCity.point(SpecialPoint.SLEEPING_POS,bed));
+            if(!beds.isEmpty()&&town.equals(MinasBakery.CITY)){
+                var site=SevenLevels.sites.get(anchor);
+                if(site!=null&&site.kind().equals("market"))
+                    points.add(MinasCity.point(SpecialPoint.SELLING_POS,site.key()));
+            }
             MinasCity.bindRoom(village,id,path,anchor,points);
         }
     }
@@ -35,7 +40,12 @@ final class Residences {
         try(var in=Residences.class.getResourceAsStream("/marches/residences.tsv");
             var reader=new BufferedReader(new InputStreamReader(Objects.requireNonNull(in),StandardCharsets.UTF_8))){
             var ids=new HashSet<BuildingId>();
-            for(String row:reader.lines().toList()){
+            var addresses=new ArrayList<>(reader.lines().toList());
+            try(var extra=new BufferedReader(new InputStreamReader(Objects.requireNonNull(
+                    Residences.class.getResourceAsStream("/marches/alcoves.tsv")),StandardCharsets.UTF_8))){
+                addresses.addAll(extra.lines().toList());
+            }
+            for(String row:addresses){
                 if(row.isBlank()||row.startsWith("#"))continue;
                 String[] a=row.split(" ");
                 var beds=new ArrayList<BlockPos>();
@@ -66,6 +76,16 @@ final class Residences {
     }
     static List<House> houses(String town){return atlas.getOrDefault(town,List.of());}
     static House current(Town t,House h){
+        if(h.beds.isEmpty()&&t.interiors.contains(h.anchor.asLong())){
+            var fit=Quarters.selected(t,h.anchor);
+            if(fit!=null&&fit.bed()!=null&&t.id.equals(fit.town())){
+                var suite=t.apartments.contains(h.anchor.asLong())?Apartments.suites.get(h.anchor):null;
+                var beds=suite!=null&&suite.fit().bed()!=null?List.of(fit.bed(),suite.fit().bed()):List.of(fit.bed());
+                var room=t.citadel.contains(h.anchor.asLong())?Citadel.rooms.get(h.anchor):null;
+                if(room!=null&&room.play()!=null)beds=List.of(fit.bed(),suite.fit().bed(),room.fit().bed());
+                return new House(t.id,h.anchor,fit.door(),beds,h.id,h.path);
+            }
+        }
         if(!t.restored.contains(h.anchor.asLong()))return h;
         var plan=Restoration.plans.get(h.anchor);
         if(plan==null||!t.id.equals(plan.town()))return h;

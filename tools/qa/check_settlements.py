@@ -58,6 +58,26 @@ def check(world):
             key64 -= 1<<64
         if key64 in towns[name].get("restored", []):
             repaired[name,(x,y,z)] = [tuple(map(int,p.split(","))) for p in beds.split(";") if p != "-"]
+    for line in survey.with_name("quarters.tsv").read_text().splitlines():
+        name,anchor,_,_,_,*parts = line.split()
+        heads = [tuple(map(int,item.split("=")[0].split(","))) for item in parts if item.endswith("/head")]
+        if not heads:
+            continue
+        x,y,z = map(int,anchor.split(","))
+        key64 = ((x & 0x3ffffff)<<38) | ((z & 0x3ffffff)<<12) | (y & 4095)
+        if key64 >= 1<<63:
+            key64 -= 1<<64
+        if key64 in towns[name].get("interiors", []):
+            repaired[name,(x,y,z)] = heads
+    from check_repairs import packed, pos as xyz
+    for line in survey.with_name("apartments.tsv").read_text().splitlines():
+        suite,craft,head,*_ = line.split()
+        if craft != "-" and packed(xyz(suite)) in towns["minas_tirith"].get("apartments",[]):
+            repaired["minas_tirith",xyz(suite)].append(xyz(head))
+    for line in survey.with_name("citadel.tsv").read_text().splitlines():
+        suite,role,head,*_ = line.split()
+        if role=="FAMILY" and packed(xyz(suite)) in towns["minas_tirith"].get("citadel",[]):
+            repaired["minas_tirith",xyz(suite)].append(xyz(head))
     for row in survey.with_name("residences.tsv").read_text().splitlines():
         if row.startswith("#") or not row:
             continue
@@ -177,7 +197,7 @@ def check(world):
             if (minas and person["id"].startswith("mt_court_")) or (
                     name == "edoras" and person["id"].startswith("ed_court_")):
                 home = person["id"][3:].rsplit("_", 1)[0] + "_home"
-            if name == "khazad_dum":
+            if name == "khazad_dum" and person["id"].startswith("kd_"):
                 home = "north_hall" if person["home"] < 6 else "south_hall"
             if home.startswith("dwelling_"):
                 housed += 1

@@ -289,11 +289,17 @@ def export(src,dest):
             count+=1
         print(town,count,flush=True)
     review(src,lines)
+    from seven import addresses as seven_addresses
+    lines.extend(Path(__file__).with_name("arches.tsv").read_text().splitlines())
+    lines.extend(seven_addresses())
     dest.write_text(chr(10).join(lines)+chr(10))
 
 def validate(src, dest):
     groups=towns(src)
     remaining={(town,p) for town,m in groups.items() for p,b in m.items() if b.endswith("_bed") or b=="bed"}
+    from seven import addresses as seven_addresses
+    arches=set(Path(__file__).with_name("arches.tsv").read_text().splitlines())
+    arches.update(seven_addresses())
     addresses=set()
     review=0
     for line in dest.read_text().splitlines():
@@ -301,7 +307,7 @@ def validate(src, dest):
         town,*data=line.split()
         reason=data.pop() if data[-1].startswith("!") else None
         anchor,entry,*beds=zip(*[iter(map(int,data))]*3,strict=True)
-        if (town,anchor) in addresses or anchor not in groups[town]:
+        if (town,anchor) in addresses or (anchor not in groups[town] and line not in arches):
             raise ValueError(f"Invalid address {town} {anchor}")
         addresses.add((town,anchor))
         if anchor==entry:

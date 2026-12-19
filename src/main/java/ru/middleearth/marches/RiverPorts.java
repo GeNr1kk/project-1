@@ -143,7 +143,7 @@ final class RiverPorts {
         for(int i=0;i<GOODS.size();i++){
             var g=GOODS.get(i);var item=Marches.item(g.item);
             int slot=10+i*3;
-            int cost=FateMenu.quote(p,c,t,t.quote(g,c.skill,true,r.hour));
+            int cost=FateMenu.purchase(p,c,t,g,r.hour);
             w.icon(slot,item,"Купить · "+g.label+" · "+cost+" серебра · запас "+t.get(g),()->w.transact(r,g,true));
             w.icon(slot+9,item,"Продать · "+g.label+" · "+t.quote(g,c.skill,false,r.hour)+" серебра",()->w.transact(r,g,false));
             String hold=hold(r,g);

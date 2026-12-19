@@ -40,8 +40,10 @@ final class Origins {
             setFaction(player,citizen,choice);
             HeroProgress.apply(player,citizen);
             MarketCommands.link(player,"Открыть книгу героя · распределить очки","/marches hero");
+            MarketCommands.link(player,"Первое поручение · Хлеб для путников","/marches first");
             citizen.note("Родина · "+choice.label); data.setDirty();
             SettlementAtlas.visit(player,data);
+            HistoryMenu.open(player);
             return;
         }
         throw new IllegalArgumentException("Рядом с меткой нет безопасного места. Выберите другой старт.");
@@ -81,6 +83,8 @@ final class Origins {
         require(MarketCommands.here(p,r) && r.dimension.equals("lotr:middle_earth"),"Перейдите в Средиземье.");
         require(c.founded.isEmpty(),"У вас уже есть своё поселение.");
         require(ModList.get().isLoaded("millenaire"),"Для основания нужен Millénaire.");
+        int px=p.getBlockX(),pz=p.getBlockZ();
+        require(!StaticMap.nearCity(px-65,pz-65,px+65,pz+65,300),"Оставьте 300 блоков между границей деревни и городом.");
         require(r.nearest(p.getBlockX(),p.getBlockZ()).distance(p.getBlockX(),p.getBlockZ())>=256,"Отойдите от поселения минимум на 256 блоков.");
         for(var site:SettlementAtlas.index().byId().values())
             require(!StaticMap.villageAllowed(site) || Math.hypot(site.x()-p.getX(),site.z()-p.getZ())>=256,"Слишком близко метка атласа.");

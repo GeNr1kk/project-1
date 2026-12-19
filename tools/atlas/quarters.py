@@ -1,4 +1,4 @@
-"""Fit the two districts against the exact post-0.10.3 atlas, without terrain replacement."""
+"""Fit occupied-city interiors against the static atlas and the 0.10.3 repair plans."""
 from collections import Counter, deque
 from pathlib import Path
 from functools import lru_cache
@@ -189,5 +189,280 @@ def furnish(key):
 special={row.split()[1] for row in rows}
 for key in sorted(homes):
     if fmt(key) not in special:furnish(key)
+# NOG-02. The original address is the basement workbench. Keep its ID,
+# and register a separate bunk upstairs on the street level after installation.
+def street_room(key, north, trade, colour):
+    city, _, beds, repaired = homes[key]
+    assert city == "nogrod" and not beds and not repaired and at(key) == "crafting_table"
+    def point(depth, side, height=0):
+        dx, dz = (side-2, depth) if north else (depth, side+2)
+        return shift(key, dx, 4+height, dz)
+    assert at(point(-7,0)) == "dark_oak_fence_gate"
+    route = ([point(i,0) for i in range(-10,-1) if i != -7] +
+             [point(-2,j) for j in range(-4,0)] + [point(i,-4) for i in range(-1,3)])
+    for p in route:
+        assert solid(shift(p,y=-1)) and (at(p) in air or at(p).endswith("_carpet")) and at(shift(p,y=1)) in air, p
+    before = set(writes)
+    facing = "south" if north else "east"
+    for h,half in enumerate(("lower","upper")):
+        gate = point(-7,0,h)
+        if at(gate) != "dark_oak_fence_gate" or gate in taken:
+            raise ValueError(("unexpected entry",gate))
+        writes[gate] = f"spruce_door/{facing}/{half}"
+    for i,j,h,block_name in [
+        (3,-4,0,f"{colour}_bed/{facing}/foot"), (4,-4,0,f"{colour}_bed/{facing}/head"),
+        (4,-3,0,trade), (3,-5,0,"barrel"), (3,-5,1,"lantern")]:
+        p = point(i,j,h)
+        if not h and (not solid(shift(p,y=-1)) or at(shift(p,y=1)) not in air):
+            raise ValueError(("unsafe fixture", p))
+        if not put(p,block_name):
+            raise ValueError(("occupied",p))
+    access = point(2,-4)
+    assert walkable(access) and walkable(point(3,-3))
+    changes = [fmt(p)+"="+writes[p] for p in sorted(writes.keys()-before)]
+    rows.append(" ".join([city,fmt(key),trade,fmt(access),"0",*changes]))
+
+for key,north,trade,colour in [
+    ((-23881,66,-11032), True, "smithing_table", "blue"),
+    ((-23881,137,-10931), True, "stonecutter", "cyan"),
+    ((-23872,83,-10972), False, "smoker", "red"),
+    ((-23762,103,-11107), False, "smithing_table", "blue"),
+    ((-23760,144,-11598), True, "stonecutter", "cyan"),
+    ((-23453,121,-10827), True, "smoker", "red"),
+    ((-23318,83,-11486), True, "smithing_table", "blue"),
+    ((-23316,99,-12147), False, "stonecutter", "cyan"),
+    ((-23284,139,-10896), True, "smoker", "red"),
+    ((-23207,97,-11170), True, "smithing_table", "blue"),
+]:
+    street_room(key,north,trade,colour)
+
+# DOL-02. Surveyed terraces. Anchor IDs and existing bed ownership stay intact.
+def terraces():
+    survey = Path(__file__).with_name("dol02.tsv")
+    occupied = {row.split()[1] for row in rows}
+    routes = set()
+    for line in survey.read_text(encoding="utf8").splitlines():
+        if not line or line.startswith("#"):
+            continue
+        anchor, camera, path, fixtures = line.split("\t")
+        key = pos(anchor)
+        city, access, beds, repaired = homes[key]
+        if city != "dol_amroth" or not beds or anchor in occupied:
+            raise ValueError(("invalid terrace", anchor))
+        occupied.add(anchor)
+        route = [pos(p) for p in path.split()]
+        for p, q in zip(route, route[1:]):
+            if abs(p[0]-q[0])+abs(p[2]-q[2]) != 1 or abs(p[1]-q[1]) > 1:
+                raise ValueError(("disconnected terrace", p, q))
+        routes.update(v for p in route for v in (p,shift(p,y=1)))
+        changes = []
+        for item in fixtures.split():
+            offset, name = item.split("=")
+            p = shift(key,*pos(offset))
+            if name.startswith("oak_door/"):
+                if at(p)!="oak_door" or at(shift(p,y=-1))!="oak_door":
+                    raise ValueError(("unexpected doorway",p))
+                writes[p] = name
+            elif not put(p,name):
+                raise ValueError(("occupied terrace",p))
+            changes.append(fmt(p)+"="+name)
+        station = changes[0].split("=")[1]
+        if station not in ("smithing_table","smoker","stonecutter"):
+            raise ValueError(("unknown terrace trade",station))
+        rows.append(" ".join([city,anchor,"terrace_"+station,fmt(access),str(int(repaired)),*changes]))
+    for p in routes:
+        if p in writes and not writes[p].startswith("oak_door/"):
+            raise ValueError(("blocked terrace path",p))
+
+terraces()
+# The earlier districts are generated first to keep their exact plans on upgrade.
+import seven
+
+def city_wave():
+    from residences import state
+    groups = {
+        "gondor": {"dol_amroth","pelargir","linhir","osgiliath_east","osgiliath_west","cair_andros","minas_tirith"},
+        "dwarves": {"nogrod","belegost","erebor","baraz_dum","khazad_dum"},
+        "north": {"dale_city","long_lake","edoras"},
+    }
+    region = {town:g for g,towns in groups.items() for town in towns}
+    palettes = {
+        "gondor": ("smoker","stonecutter","smithing_table","smoker"),
+        "dwarves": ("smithing_table","stonecutter","smithing_table","smoker"),
+        "north": ("smoker","smithing_table","stonecutter","smoker"),
+    }
+    for line in (root/"repairs.tsv").read_text().splitlines():
+        city,key,a,b,*edits = line.split()
+        if city not in region or city in cities:continue
+        homes[pos(key)] = city,pos(a),[pos(v) for v in b.split(";") if v!="-"],True
+        for edit in edits:
+            xyz,change = edit.split("=")
+            previous[pos(xyz)] = change.split(">")[1].split("/")[0].split(":")[-1]
+    planned = set(seven.addresses())
+    for line in (root/"residences.tsv").read_text().splitlines():
+        if line in planned:continue
+        parts = line.split(" !")[0].split()
+        if not parts or parts[0] not in region:continue
+        key,a,*beds = zip(*[iter(map(int,parts[1:]))]*3,strict=True)
+        homes.setdefault(key,(parts[0],a,beds,False))
+        taken.update((key,a,*beds))
+    taken.update(previous)
+    for _,a,beds,_ in homes.values():
+        for p in (a,*beds):
+            taken.update(shift(p,y=h) for h in (-1,0,1))
+    for line in Path(__file__).with_name("dol02.tsv").read_text().splitlines():
+        if line and not line.startswith("#"):
+            taken.update(pos(v) for v in line.split("\t")[2].split())
+    original.cache_clear()
+    existing = {row.split()[1] for row in rows}
+
+    @lru_cache(None)
+    def base(p):
+        b = at(p)
+        return solid(p) or b in {"dwarven_bricks_gold","bricks","cobblestone","sandstone","quartz_block","smooth_stone"} or (
+            b.endswith("_slab") and state(p).get("Properties",{}).get("type") in ("top","double"))
+
+    def open_tile(p):
+        return at(p) in air and at(shift(p,y=1)) in air and base(shift(p,y=-1))
+
+    def connected(space,start):
+        seen = {start}
+        todo = [start]
+        while todo:
+            for n in near(todo.pop()):
+                if n in space and n not in seen:
+                    seen.add(n)
+                    todo.append(n)
+        return seen
+
+    for key in sorted(homes):
+        city,a,beds,repaired = homes[key]
+        if city not in region or fmt(key) in existing or not beds or key==a or not open_tile(a):continue
+        if not any(at(b).endswith("_bed") and at(shift(b,y=1)) in air for b in beds):continue
+        floor = {a}
+        todo = [a]
+        while todo:
+            for v in near(todo.pop()):
+                if v in floor or abs(v[0]-a[0])+abs(v[2]-a[2])>6:continue
+                if open_tile(v):
+                    floor.add(v)
+                    todo.append(v)
+        if len(floor)<4:continue
+        def usable(v):
+            if not vacant(v) or not vacant(shift(v,y=1)):return False
+            if not any(base(shift(v,y=h)) for h in range(2,7)):return False
+            if not any(base(n) and base(shift(n,y=1)) for n in near(v)):return False
+            for n in near(v):
+                b = at(n)
+                if b.endswith(("_door","_bed","_gate","_stairs","_chest","_trapdoor")) or b in ("barrel","chest","ladder","furnace"):return False
+                if at(shift(n,y=-1)).endswith("_stairs"):return False
+            return True
+        options = sorted((v for v in floor if usable(v)),key=lambda v:(sum(w in floor for w in near(v)),v))
+        seed = key[0]+7*key[2]+key[1]
+        culture = region[city]
+        for p in options:
+            remaining = floor-{p}
+            if not any(n in remaining for n in near(p)) or connected(remaining,a)!=remaining:continue
+            cabinet = None
+            for q in near(p):
+                if q not in options:continue
+                free = remaining-{q}
+                if all(any(n in free for n in near(v)) for v in (p,q)) and connected(free,a)==free:
+                    cabinet=q
+                    break
+            bench = palettes[culture][seed%4]
+            if not cabinet and bench=="stonecutter":bench="smithing_table"
+            parts = [(p,bench)]
+            if cabinet:
+                parts.append((cabinet,"barrel" if seed%2 or culture=="north" else "bookshelf"))
+                if bench!="stonecutter" and culture!="dwarves":
+                    parts.append((shift(p,y=1),"potted_blue_orchid" if culture=="gondor" else "potted_fern"))
+            parts.append((shift(cabinet or p,y=1),"lantern"))
+            for v,b in parts:
+                if not put(v,b):raise ValueError(("city overlap",city,v))
+            changes = [fmt(v)+"="+b for v,b in parts]
+            rows.append(" ".join([city,fmt(key),"city_"+bench,fmt(a),str(int(repaired)),*changes]))
+            break
+
+    # Fit small rooms from the inside. For a door address, choose the smaller
+    # enclosed side and keep both landings and the full aisle network clear.
+    capitals = {"minas_tirith":"blue", "erebor":"red", "khazad_dum":"gray", "dale_city":"green"}
+    existing = {row.split()[1] for row in rows}
+    def room(start):
+        if not open_tile(start):return set()
+        floor = {start}
+        todo = [start]
+        while todo and len(floor)<=100:
+            for n in near(todo.pop()):
+                if n not in floor and (open_tile(n) or (at(n).endswith('_carpet') and base(shift(n,y=-1)) and at(shift(n,y=1)) in air)):
+                    floor.add(n)
+                    todo.append(n)
+        return floor
+
+    def reserved(p):
+        return any(at(n).endswith(("_stairs","_door","_gate","ladder","chest"))
+                   or at(shift(n,y=-1)).endswith("_stairs") for n in near(p))
+
+    for key,(city,a,beds,repaired) in sorted(homes.items()):
+        if city not in capitals or fmt(key) in existing or key==a:continue
+        # The brick galleries in Dale are open porches. Erebor's upper
+        # guard walk also has a roof, doors and a continuous stone floor.
+        if not beds and (city=="dale_city" or (city=="erebor" and key[1]==120)):continue
+        if not beds and at(key).endswith("_door"):
+            sides = [p for p in near(key) if open_tile(p)]
+            if len(sides)!=2:continue
+            a = min(sides,key=lambda p:len(room(p)))
+        floor = room(a)
+        if not open_tile(a) or not 3<=len(floor)<=100:continue
+        # A wall torch can occupy the space next to the head. Either bed half
+        # provides access, but every previously reachable bed needs a free side.
+        def bedside(b):
+            facing = state(b).get("Properties",{}).get("facing")
+            if not facing:return set(near(b))
+            foot = near(b)[("west","north","east","south").index(facing)]
+            return set(near(b)+near(foot))
+        aisles = [bedside(b)&floor for b in beds]
+        if beds and not any(aisles):continue
+        options = [p for p in floor if p!=a and vacant(p) and vacant(shift(p,y=1))
+                   and sum((x-y)**2 for x,y in zip(p,a))<=121  # Restoration.settle range
+                   and not reserved(p) and sum(n in floor for n in near(p))<=3
+                   and any(solid(shift(p,y=h)) or at(shift(p,y=h)).endswith(("_slab","_stairs")) for h in range(2,8))]
+        options.sort(key=lambda p:(sum(n in floor for n in near(p)),-sum(abs(x-y) for x,y in zip(p,a)),p))
+        seed = sum(key)
+        def layout():
+            for pair in ([()] if beds else [(p,q) for p in options for q in near(p) if q in options]):
+                for bench in options:
+                    if bench in pair:continue
+                    def clear(placed):
+                        free = floor-set(placed)
+                        return (len(free)>=2 and any(n in free and open_tile(n) for n in near(bench)) and connected(free,a)==free and
+                                all(any(n in free for n in near(p)) for p in placed) and
+                                all(space&free for space in aisles if space))
+                    placed = [*pair,bench]
+                    if not clear(placed):continue
+                    cabinet = next((n for n in near(bench) if n in options and n not in placed and clear(placed+[n])),None)
+                    station = palettes[region[city]][seed%4]
+                    if not cabinet and station=="stonecutter":station="smithing_table"
+                    parts = [(bench,station)]
+                    if cabinet:parts.append((cabinet,"bookshelf" if seed%2 else "barrel"))
+                    parts.append((shift(cabinet or bench,y=1),"lantern"))
+                    if pair:
+                        foot,head = pair
+                        facing = ("east","south","west","north")[near(foot).index(head)]
+                        color = capitals[city]+"_bed/"+facing
+                        parts.extend([(foot,color+"/foot"),(head,color+"/head")])
+                    return parts
+        parts = layout()
+        if not parts:continue
+        for p,b in parts:
+            if not put(p,b):raise ValueError(("overlap",city,p))
+        taken.add(a)
+        changes = [fmt(v)+"="+b for v,b in parts]
+        rows.append(" ".join([city,fmt(key),"city_"+parts[0][1],fmt(a),str(int(repaired)),*changes]))
+
+city_wave()
+seven.furnish(rows,writes,original,fmt)
+import living
+living.furnish(root, rows, writes, previous, taken, at, original, fmt, pos, shift, near)
 print(Counter(row.split()[0] for row in rows),Counter(row.split()[2] for row in rows),len(writes))
 (root/"quarters.tsv").write_text("\n".join(rows)+"\n",encoding="utf8")

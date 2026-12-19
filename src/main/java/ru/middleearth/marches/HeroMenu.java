@@ -40,7 +40,9 @@ final class HeroMenu extends ChestMenu {
         put(22,1,String.valueOf(h.xp));
         put(23,h.points+1,String.valueOf(h.skills));
         // Slot counts also carry path bonuses for the live stat previews.
-        put(24,1+(int)(2*h.paths.bonus(Paths.Effect.DAMAGE)),owner.getGameProfile().getName());
+        String name=owner.getGameProfile().getName();
+        if(c.history.unlocked(c.history.title))name+=" · "+c.history.title.label;
+        put(24,1+(int)(2*h.paths.bonus(Paths.Effect.DAMAGE)),name);
         put(25,1+h.paths.points(Paths.Effect.HEALTH),String.valueOf(c.lore.size()));
         put(26,1+h.paths.points(Paths.Effect.LOCK),String.valueOf(c.skill/15+h.paths.points(Paths.Effect.BARGAIN)));
     }
@@ -54,17 +56,21 @@ final class HeroMenu extends ChestMenu {
         super.broadcastChanges();
     }
     @Override public void clicked(int n,int button,ClickType type,Player p){
-        if(!stillValid(p)||p.containerMenu!=this||n<0||n>17||button!=0||type!=ClickType.PICKUP)return;
+        if(!stillValid(p)||p.containerMenu!=this||n<0||n>18||button!=0||type!=ClickType.PICKUP)return;
         var ledger=Marches.ledger(owner.server);var c=ledger.realm.citizen(owner.getStringUUID());
         int used=Arrays.stream(plan).sum();
         if(n<7){
             if(used<c.hero.points&&c.hero.score(c.race,Hero.Stat.values()[n])+plan[n]<Hero.MAX)plan[n]++;
         }else if(n<14){if(plan[n-7]>0)plan[n-7]--;}
         else if(n==14){
-            if(c.hero.allocate(c.race,plan)){HeroProgress.apply(owner,c);ledger.setDirty();}
+            if(c.hero.allocate(c.race,plan)){
+                HeroProgress.apply(owner,c);ledger.setDirty();
+                if(FirstSteps.step(c)==FirstSteps.Step.LAND)
+                    MarketCommands.link(owner,"Выбрать первый участок","/marches first");
+            }
             Arrays.fill(plan,0);
         }else if(n==15)Arrays.fill(plan,0);
-        else if(used==0){if(n==16)LoreMenu.open(owner);else LoreMenu.paths(owner);return;}
+        else if(used==0){if(n==18)HistoryMenu.open(owner);else if(n==16)LoreMenu.open(owner);else LoreMenu.paths(owner);return;}
         sync();sendAllDataToRemote();
     }
 }

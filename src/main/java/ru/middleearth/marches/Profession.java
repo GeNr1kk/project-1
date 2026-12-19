@@ -15,6 +15,11 @@ enum Profession {
     COOK("Повар","Кухня",8,18,FLOUR,2,BREAD,3),
     SMITH("Кузнец","Кузнечный двор",8,18,ORE,2,TOOLS,2),
     INNKEEPER("Трактирщик","Трактир",12,22,FLOUR,1,BREAD,2),
+    CARPENTER("Столяр","Столярный верстак",7,16,WOOD,3,TOOLS,1),
+    SADDLER("Шорник","Кожевенная мастерская",9,17,LEATHER,2,TOOLS,1),
+    TOOLMAKER("Инструментальщик","Наковальня мастера",7,15,ORE,3,TOOLS,3),
+    MILLHAND("Мастер помола","Мучная лавка",5,13,GRAIN,4,FLOUR,4),
+    OVENKEEPER("Пекарь квартала","Домашняя печь",6,14,FLOUR,3,BREAD,5),
     BAKER("Пекарь","Городская пекарня",0,24,GRAIN,3,BREAD,1);
 
     final String title,station;
@@ -24,7 +29,25 @@ enum Profession {
         this.title=title;this.station=station;this.start=start;this.end=end;
         this.input=input;this.used=used;this.output=output;this.made=made;
     }
+    String baseJob(){
+        return switch(this){
+            case CARPENTER -> "builder";
+            case TOOLMAKER,SADDLER -> "smith";
+            case MILLHAND,OVENKEEPER -> "cook";
+            default -> throw new IllegalStateException(name());
+        };
+    }
+    String fixture(){
+        return switch(this){
+            case CARPENTER,MILLHAND -> "crafting_table";
+            case TOOLMAKER -> "anvil";
+            case SADDLER -> "cauldron";
+            case OVENKEEPER -> "furnace";
+            default -> throw new IllegalStateException(name());
+        };
+    }
     static Profession of(Town t,Resident v){
+        if(v.craft!=null&&v.job.equals(v.craft.baseJob()))return v.craft;
         boolean dwarves="dwarves".equals(t.culture);
         return switch(v.job){
             case "grower" -> GROWER;
