@@ -21,6 +21,7 @@ public final class GondorFeature extends Feature<NoneFeatureConfiguration> {
         int x0=ctx.origin().getX()&~15,z0=ctx.origin().getZ()&~15;
         var relief=wide?new ArdaRelief(plan,x0,z0):null;
         var plot=west?ArdaHomes.plot(x0,z0,plan,relief):null;
+        var trees=west&&plot==null?ForestCanopy.candidates(plan,x0,z0,relief):java.util.List.<ForestCanopy.Root>of();
         if(west)Westlands.biomes(world,x0,z0);
         var local=plan.homes.stream().filter(h->Math.abs(h.x()-x0-8)<=20&&Math.abs(h.z()-z0-8)<=20).toList();
         for(int x=x0;x<x0+16;x++)for(int z=z0;z<z0+16;z++){
@@ -33,7 +34,7 @@ public final class GondorFeature extends Feature<NoneFeatureConfiguration> {
                 int h=relief.height(x,z,true);
                 Westlands.underground(c,plan,h);
                 if(Math.max(Math.abs(x),Math.abs(z))>=190){
-                    Westlands.surface(c,plan,h,plot,relief);
+                    Westlands.surface(c,plan,h,plot,trees);
                     continue;
                 }
             }

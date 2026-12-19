@@ -72,7 +72,7 @@ final class Westlands {
         if(i>=196||h<79||Math.abs(Math.floorMod(z,128)-64-5*Math.sin(i*.04))>2.5)return 0;
         return 12+i/2;
     }
-    static void surface(Column c,GondorPlan p,int h,ArdaHomes.Plot plot,ArdaRelief relief){
+    static void surface(Column c,GondorPlan p,int h,ArdaHomes.Plot plot,java.util.List<ForestCanopy.Root> trees){
         int x=c.x(),z=c.z();
         if(ArdaHomes.place(c,plot,h))return;
         String zone=zone(x,z);
@@ -90,15 +90,9 @@ final class Westlands {
         c.put(h,b);
         for(int i=h+1;i<=68;i++)c.put(i,cold&&i==68?ICE:WATER);
         if(h<72||h>119||cold||ash||b==SAND)return;
-        int ax=x&~7,az=z&~7,u=ax+3+p.noise(ax,az,2),v=az+3+p.noise(az,ax,2);
-        int radius=Math.max(Math.abs(x-u),Math.abs(z-v));
-        if(radius<=3&&p.noise(ax+1,az,wood?1:gold?2:zone.equals("rohan")?30:10)==0){
-            int top=relief.height(u,v,true);
-            if(Math.abs(top-h)>3||top<72||top>119)return;
-            top+= (wood?10:gold?14:5)+p.noise(az,ax,5);
-            if(radius==0)for(int y=h+1;y<=top;y++)c.put(y,gold?BIRCH_LOG:wood?DARK_OAK_LOG:OAK_LOG);
-            for(int y=radius==0?top+1:top-2;y<=top+3-radius;y++)
-                c.put(y,(wood?DARK_OAK_LEAVES:OAK_LEAVES).defaultBlockState().setValue(LeavesBlock.PERSISTENT,true));
-        }else if(p.noise(x,z,wood?4:9)==0)c.put(h+1,wood?FERN:SHORT_GRASS);
+        int herb=p.noise(x+47,z,100);
+        if(wood&&herb<4)c.put(h+1,herb<2?BROWN_MUSHROOM:RED_MUSHROOM);
+        else if(herb<(wood?29:gold?17:10))c.put(h+1,wood?FERN:gold&&herb<5?DANDELION:SHORT_GRASS);
+        ForestCanopy.paint(c,p,h,trees);
     }
 }
